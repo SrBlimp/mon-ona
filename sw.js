@@ -1,7 +1,7 @@
 /* Service worker: permet jugar sense connexió.
  * Les dades de l'Ona són a IndexedDB/localStorage i NO es toquen mai des d'aquí:
  * actualitzar l'aplicació només canvia els fitxers en memòria cau. */
-const VERSION = 'om-v2.14.0';
+const VERSION = 'om-v2.14.1';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/main.css',
   'js/config.js', 'js/core/util.js', 'js/core/schema.js', 'js/core/merge.js', 'js/core/storage.js', 'js/core/store.js', 'js/core/cloud.js', 'js/vendor/supabase.js', 'js/core/speech.js', 'js/core/sound.js', 'js/core/adaptive.js', 'js/core/rewards.js',

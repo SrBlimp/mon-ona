@@ -165,7 +165,7 @@ async def main():
         check('local data kept after sign out', await pg.evaluate('OM.store.state.wallet.stars') == 100)
         # 5) Administrador (sense infants propis): crea el seu infant a la pantalla d'inici i consulta-ho tot
         await pg.evaluate("""(() => { const d = JSON.parse(localStorage.getItem('MOCKDB')); const s = OM.schema.defaultState();
-            s.profile = { name: 'Martí', gender: 'm', nameSet: true }; s.wallet.stars = 42; d.progress.find(x => x.child_id === 'k-seed').state = s;
+            s.profile = { name: 'Martí', gender: 'm', nameSet: true, grade: 'p2' }; s.wallet.stars = 42; s.settings.albumTheme = 'football'; s.settings.team = 'gir'; s.settings.areaGrade = { math: 'p3' }; s.settings.letterCase = 'upper'; s.inventory.pet = Object.assign(s.inventory.pet, { name: 'Flama', gender: 'f' }); d.progress.find(x => x.child_id === 'k-seed').state = s;
             localStorage.setItem('MOCKDB', JSON.stringify(d)); })()""")
         await login(pg, 'admin@exemple.cat', 'clauA')
         await pg.wait_for_selector('#kid-name')
@@ -181,9 +181,16 @@ async def main():
         check('Pol starts fresh (Ona data not mixed)', await pg.evaluate('OM.store.state.wallet.stars') == 0)
         await to_account(pg); await pg.wait_for_selector('#adm-load')
         await pg.click('#adm-load'); await pg.wait_for_selector('[data-aview]')
-        rows = await pg.eval_on_selector_all('#adm tbody tr', 'els => els.map(e => e.innerText)')
+        rows = await pg.eval_on_selector_all('#adm tbody tr.adm-kid', 'els => els.map(e => e.innerText)')
         check('admin sees all families', len(rows) == 3 and any('pares2' in r for r in rows) and any('pares1' in r for r in rows), str(rows))
+        # v2.14.1: configuració de cada infant sota la seva fila (mascota, àlbum, curs, lletra...)
+        cfg = await pg.inner_text('tr.adm-kid:has-text("Martí") + tr.adm-cfg')
+        check('admin sees child config (pet, album, team)', 'la Flama' in cfg and 'futbol' in cfg and 'Girona' in cfg, cfg)
+        check('admin sees child config (grades, letter case)', 'Matemàtiques: 3r' in cfg and 'Lletra de pal' in cfg, cfg)
+        check('admin grade column uses state grade', '2n' in await pg.inner_text('tr.adm-kid:has-text("Martí")'))
+        check('admin config only loads parts of state', await pg.evaluate("OM.cloud.adminSettings(['k-seed']).then(r => !('wallet' in r['k-seed']) && r['k-seed'].pet.name === 'Flama')"))
         await pg.screenshot(path=os.path.join(HERE, 'cloud_admin.png'))
+        await pg.locator('#adm').screenshot(path=os.path.join(HERE, 'cloud_admin_list.png'))
         await pg.click('tr:has-text("Martí") [data-aview]'); await pg.wait_for_selector('.viewbanner')
         check('admin views other family child', await pg.evaluate('OM.store.state.wallet.stars') == 42 and 'pares2' in await pg.inner_text('.viewbanner'))
         await pg.click('.ptab[data-t="endview"]'); await pg.wait_for_selector('#adm-load')

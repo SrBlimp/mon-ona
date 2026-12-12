@@ -36,6 +36,18 @@
       let rows = db[table].filter((r) => visible(db, r)).filter((r) => filters.every((f) => f(r)));
       let out = null, error = null;
       if (op === 'select') out = rows.map((r) => ({ ...r }));
+      // v2.14.1: camins JSON de PostgREST a select ('alias:col->a->b'), com fa cloud.adminSettings
+      if (op === 'select' && cols && cols.includes('->')) out = out.map((r) => {
+        const o = {};
+        cols.split(',').map((x) => x.trim()).forEach((c) => {
+          const m = c.match(/^(?:(\w+):)?(\w+)((?:->\w+)*)$/);
+          if (!m) return;
+          let v = r[m[2]];
+          m[3].split('->').filter(Boolean).forEach((k) => { v = v == null ? null : (v[k] === undefined ? null : v[k]); });
+          o[m[1] || (m[3] ? m[3].split('->').pop() : m[2])] = v;
+        });
+        return o;
+      });
       else if (op === 'insert') {
         const r = { id: 'k-' + Date.now().toString(36) + (uuid++), created_at: new Date().toISOString(), ...payload };
         if (r.parent_id !== me()) error = { message: 'new row violates row-level security policy' };

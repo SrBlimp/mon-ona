@@ -461,6 +461,19 @@
       if (error) throw new Error(friendlyError(error));
       return data || [];
     },
+    /** v2.14.1: configuració principal de cada infant (perfil, ajustos i drac), llegida del progrés al núvol.
+     *  Només baixa aquestes tres parts de l'estat (no l'historial). RLS ja deixa llegir `progress` als administradors.
+     *  Retorna { childId: { profile, settings, pet, app } }. */
+    async adminSettings(ids) {
+      if (!ids || !ids.length) return {};
+      const { data, error } = await this.client.from('progress')
+        .select('child_id,profile:state->profile,settings:state->settings,pet:state->inventory->pet,app:state->appVersion')
+        .in('child_id', ids);
+      if (error) throw new Error(friendlyError(error));
+      const out = {};
+      (data || []).forEach((r) => { out[r.child_id] = { profile: r.profile || {}, settings: r.settings || {}, pet: r.pet || {}, app: r.app || '' }; });
+      return out;
+    },
     /* ---------------- Comptes de família (només administradors, v2.4) ----------------
      * Ho fa l'Edge Function `admin-users` (supabase/functions/admin-users/index.ts), que comprova la taula `admins`
      * i és l'única que té la clau secreta. Accions: list, create {email, password}, update {id, email?, password?}, disable/enable {id}, delete {id, confirm:'ELIMINAR'}. */

@@ -88,6 +88,7 @@ Amb Supabase configurat, **no es pot jugar sense haver iniciat sessió**:
 - Si `js/config.js` és buit, l'app funciona com abans, sense comptes i només amb les dades del dispositiu.
 5. L'administrador veu, a la mateixa pestanya, la secció **Administració: tots els infants** → *Veure progrés* obre el resum,
    els conceptes i l'historial d'aquell infant en **mode consulta** (no es pot modificar res). *Sortir de la consulta* torna a les vostres dades.
+   Sota cada infant hi ha també la seva configuració principal (drac, tema de l'àlbum, idioma, lletra, cursos per món...), llegida del progrés al núvol (v2.14.1).
 
 ## 7. Comptes de família des de l'app (opcional, v2.4)
 

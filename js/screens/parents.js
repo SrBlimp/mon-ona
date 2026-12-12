@@ -13,6 +13,44 @@
     C().GRADES.map((g) => '<option value="' + g + '"' + (sel === g ? ' selected' : '') + '>' + C().GRADE_LONG[g] + '</option>').join('');
   const gradeName = (g) => (g && C().GRADE_NAME[g]) || '—';
 
+  /* v2.14.1: resum de la configuració d'un infant per a la llista d'administració (només lectura).
+   * `k` = { profile, settings, pet, app } de cloud.adminSettings (undefined si encara no té progrés al núvol). */
+  function kidConfig(k, err) {
+    if (!k) return '<span class="muted small">' + (err ? 'Configuració no disponible.' : 'Encara no ha desat res al núvol: es fa servir la configuració inicial.') + '</span>';
+    const s = k.settings || {}, p = k.pet || {}, A = OM.albumArt;
+    const chip = (t, cls, title) => '<span class="chip' + (cls ? ' ' + cls : '') + '"' + (title ? ' title="' + U.esc(title) + '"' : '') + '>' + t + '</span>';
+    const out = [];
+    // Drac: nom amb l'article (en Marrac, la Flama, l'Ària)
+    const pn = String(p.name || 'Marrac');
+    const pa = /^[aeiouàèéíòóúh]/i.test(pn) ? 'l\'' + pn : (p.gender === 'f' ? 'la ' : 'en ') + pn;
+    out.push(chip('🐉 ' + U.esc(pa) + (p.gender === 'f' ? ' (dragona)' : ''), 'mid', 'Nom de la mascota'));
+    // Àlbum (v2.14)
+    const th = (A && A.THEMES.includes(s.albumTheme)) ? s.albumTheme : 'classic';
+    let alb = { classic: '📒 Àlbum: adhesius', heroes: '🦸 Àlbum: superherois', football: '⚽ Àlbum: futbol' }[th];
+    if (th === 'football') {
+      const t = A ? A.team(s.team || 'g-green') : null;
+      const tn = String(s.teamName || '').trim();
+      alb += ' · ' + U.esc(tn ? tn + (t ? ' (' + A.teamLabel(t) + ')' : '') : (t ? A.teamLabel(t) + (t.nick ? ', ' + t.nick : '') : s.team || ''));
+    }
+    out.push(chip(alb, 'mid', 'Tema de l\'àlbum'));
+    // Idioma i lectura
+    out.push(chip(s.fumetLang === 'en' ? '💬 El drac parla en anglès' : '💬 El drac parla en català', '', 'Idioma de la mascota'));
+    if (s.fumetLang !== 'en') out.push(chip('🗽 Món de l\'anglès: ' + ({ ca: 'instruccions en català', en: 'instruccions en anglès' }[s.enInstr] || 'instruccions automàtiques'), '', 'Idioma de les instruccions al món de l\'anglès'));
+    out.push(chip('🔤 ' + ({ upper: 'Lletra de pal', lower: 'Majúscules i minúscules' }[s.letterCase] || 'Lletra automàtica'), '', 'Tipus de lletra'));
+    // Cursos i parades (només si no són els valors per defecte)
+    const ag = s.areaGrade || {};
+    const agl = Object.keys(ag).filter((a) => ag[a] && NAME[a]).map((a) => NAME[a] + ': ' + gradeName(ag[a]));
+    if (agl.length) out.push(chip('🎓 ' + U.esc(agl.join(' · ')), 'warn', 'Curs diferent en alguns mons'));
+    if (s.showNext) out.push(chip('🚀 Reptes del curs següent', 'warn'));
+    if (s.unlockAll) out.push(chip('🔓 Totes les parades obertes', 'warn'));
+    if (Array.isArray(s.disabled) && s.disabled.length) out.push(chip('🚫 ' + s.disabled.length + (s.disabled.length === 1 ? ' parada desactivada' : ' parades desactivades'), 'warn'));
+    if (+s.maxDailyMinutes > 0) out.push(chip('⏱️ Màxim ' + (+s.maxDailyMinutes) + ' min al dia', 'warn'));
+    if (s.autoInstructions === false) out.push(chip('🔇 Sense instruccions automàtiques', 'warn'));
+    if (s.speechRecognition) out.push(chip('🎤 Reconeixement de veu', 'warn'));
+    if (k.app) out.push(chip('v' + U.esc(String(k.app)), '', 'Versió de l\'aplicació amb què ha desat'));
+    return '<div class="chips">' + out.join('') + '</div>';
+  }
+
   /* ---------- Accés amb PIN ---------- */
   async function askPin() {
     const st = OM.store.state.settings;
@@ -549,8 +587,13 @@
         const al = U.$('#adm-load', b);
         if (al) al.onclick = () => busy(al, async () => {
           const list = await C.adminList();
-          U.$('#adm', b).innerHTML = '<div class="scroll"><table class="tbl"><thead><tr><th>Família (correu)</th><th>Infant</th><th>Curs</th><th>Últim desament</th><th></th></tr></thead><tbody>' +
-            (list.length ? list.map((c) => '<tr><td>' + U.esc(c.parent_email) + '</td><td><b>' + U.esc(c.name) + '</b> ' + (c.gender === 'm' ? '👦' : '👧') + '</td><td>' + gradeName(c.grade) + '</td><td>' + (c.saved_at ? U.fmtDate(Date.parse(c.saved_at)) : '—') + '</td><td><button class="btn sm" data-aview="' + c.id + '" data-label="' + U.esc(c.name + ' · ' + c.parent_email) + '"' + (c.saved_at ? '' : ' disabled') + '>👀 Veure progrés</button></td></tr>').join('') : '<tr><td colspan="4" class="muted">No hi ha cap infant.</td></tr>') + '</tbody></table></div>';
+          // v2.14.1: configuració principal de cada infant (del progrés al núvol); si falla, la llista es mostra igualment.
+          let cfg = {}, cfgErr = '';
+          try { cfg = await C.adminSettings(list.filter((c) => c.saved_at).map((c) => c.id)); } catch (ex) { cfgErr = ex.message; }
+          U.$('#adm', b).innerHTML = (cfgErr ? '<p class="cbox small">⚠️ No s\'ha pogut llegir la configuració dels infants: ' + U.esc(cfgErr) + '</p>' : '') +
+            '<div class="scroll"><table class="tbl admtbl"><thead><tr><th>Família (correu)</th><th>Infant</th><th>Curs</th><th>Últim desament</th><th></th></tr></thead><tbody>' +
+            (list.length ? list.map((c) => { const k = cfg[c.id]; return '<tr class="adm-kid"><td>' + U.esc(c.parent_email) + '</td><td><b>' + U.esc(c.name) + '</b> ' + (c.gender === 'm' ? '👦' : '👧') + '</td><td>' + gradeName((k && k.profile.grade) || c.grade) + '</td><td>' + (c.saved_at ? U.fmtDate(Date.parse(c.saved_at)) : '—') + '</td><td><button class="btn sm" data-aview="' + c.id + '" data-label="' + U.esc(c.name + ' · ' + c.parent_email) + '"' + (c.saved_at ? '' : ' disabled') + '>👀 Veure progrés</button></td></tr>' +
+              '<tr class="adm-cfg"><td colspan="5">' + kidConfig(k, cfgErr) + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="muted">No hi ha cap infant.</td></tr>') + '</tbody></table></div>';
           U.$$('[data-aview]', b).forEach((y) => { y.onclick = () => busy(y, async () => { const st2 = await C.fetchForView(y.dataset.aview); if (!st2) throw new Error('Sense progrés al núvol.'); OM.store.view(st2, y.dataset.label); OM.ui.go('parents', { ok: true, tab: 'summary' }); }); });
         });
         /* v2.4: comptes de família (Edge Function admin-users). */
