@@ -1628,6 +1628,23 @@ button.stk { cursor: pointer; }
 .house-egg .egg-svg { width: 52px; height: 66px; flex: none; }
 .house-egg span { display: flex; flex-direction: column; } .house-egg b { font-size: 20px; } .house-egg small { opacity: .75; }
 .house-side #to-sky { margin-top: 10px; }
+/* v2.15: endreçar la casa */
+.house-tidy, .house-move { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .house-tidy .btn, .house-move .btn { flex: 1 1 auto; }
+.house-move b { width: 100%; font-size: 18px; }
+/* v2.15: habitacions de la casa */
+.house-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.room-nav { display: flex; align-items: stretch; gap: 8px; }
+.rn-arrow { flex: none; width: 56px; border-radius: 18px; background: #fff; box-shadow: var(--shadow); font-size: 22px; color: var(--violet); }
+.rn-tab { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 6px 10px; border-radius: 18px; background: #fff; box-shadow: var(--shadow); font: 600 19px var(--ui); }
+.rn-tab i { font-style: normal; font-size: 28px; font-family: var(--emoji); }
+.rn-tab small { min-width: 26px; padding: 1px 7px; border-radius: 99px; background: #efeaff; font-size: 14px; }
+.rn-tab.on { background: var(--violet); color: #fff; } .rn-tab.on small { background: rgba(255, 255, 255, .25); }
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+  .r-win { font-size: 46px; }
+  .room-nav { gap: 6px; } .rn-arrow { width: 44px; } .rn-tab { min-height: 46px; padding: 4px 6px; gap: 4px; } .rn-tab span { display: none; } .rn-tab i { font-size: 24px; }
+}
+@media (max-width: 700px), (max-height: 500px) and (orientation: landscape) { .room.crowd .furn:not(.unplaced) { font-size: 34px; } .room.crowd2 .furn:not(.unplaced) { font-size: 28px; } }
+.room.tidying .furn { transition: left .6s ease-in-out, top .6s ease-in-out, font-size .6s; pointer-events: none; }
 .rhatch { display: flex; flex-direction: column; align-items: center; padding: 10px 26px 14px; border-radius: 28px; background: #fffaf0; box-shadow: var(--shadow); animation: fadeUp .6s; }
 .rh-ic { font-size: 84px; font-family: var(--emoji); line-height: 1.1; animation: starIn .8s .4s backwards; } .rhatch b { font-size: 24px; } .rhatch small { font-size: 16px; opacity: .75; }
 /* Pujada de nivell, constel·lació, reptes */

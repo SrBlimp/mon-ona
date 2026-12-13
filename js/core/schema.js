@@ -62,7 +62,7 @@
       inventory: {
         owned: ['color-green', 'wall-sky', 'floor-wood'],
         pet: { name: 'Marrac', gender: 'm', color: 'color-green', hat: '', acc: '', grown: 0 },   // v2.12 grown: etapa de creixement ja celebrada
-        house: { wall: 'wall-sky', floor: 'floor-wood', items: [] },
+        house: { wall: 'wall-sky', floor: 'floor-wood', items: [], room: 0, rooms: {} },   // v2.15: room = habitació on s'és; rooms = paret i terra de les altres (items[].r = habitació)
       },
       history: [],            // [{t, area, unit, concept, dur, n, first, hints, errors, stars}]
       stats: { daily: {} },   // 'AAAA-MM-DD' -> {ms:{en,math,read,play}, acts, ex, first, hints, errors}

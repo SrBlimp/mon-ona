@@ -129,7 +129,7 @@
     if (!ok) return false;
     OM.store.change((st) => {
       st.wallet.coins -= it.price;
-      if (it.type === 'furn') { st.inventory.house.items.push({ id: it.id, x: 45 + Math.random() * 10, y: 55 + Math.random() * 10, placed: false }); if (!st.inventory.owned.includes(it.id)) st.inventory.owned.push(it.id); }
+      if (it.type === 'furn') { st.inventory.house.items.push({ id: it.id, x: 45 + Math.random() * 10, y: 55 + Math.random() * 10, placed: false, r: st.inventory.house.room || 0 }); if (!st.inventory.owned.includes(it.id)) st.inventory.owned.push(it.id); }
       else st.inventory.owned.push(it.id);
       if (!st.medals.shop) st.medals.shop = Date.now();
     }, { now: true, reason: 'compra' });
@@ -343,24 +343,99 @@
     return '<button class="house-egg nav-item">' + OM.bonus.eggSvg(e.color, e.n) + '<span><b>🥚 ' + e.n + '/' + OM.rewards.HATCH + '</b><small>' + U.esc(OM.Lt('Criatures: ', 'Creatures: ') + born + '/' + all.length) + '</small></span></button>';
   }
 
+  /* v2.15: la casa té habitacions; cadascuna amb la seva paret i el seu terra (la sala fa servir house.wall/floor). */
+  const ROOMS = [
+    { ico: '🛋️', ca: 'La sala', en: 'Living room', to: 'a la sala', toEn: 'to the living room', wall: 'wall-sky', floor: 'floor-wood', win: '🪟' },
+    { ico: '🛏️', ca: 'El dormitori', en: 'Bedroom', to: 'al dormitori', toEn: 'to the bedroom', wall: 'wall-lemon', floor: 'floor-carpet', win: '🪟' },
+    { ico: '🌳', ca: 'El jardí', en: 'Garden', to: 'al jardí', toEn: 'to the garden', wall: 'wall-sky', floor: 'floor-grass', win: '☀️' },
+  ];
+  const roomOf = (it) => U.clamp(+it.r || 0, 0, ROOMS.length - 1);
+  /** Paret i terra de l'habitació r. */
+  function roomLook(h, r) {
+    if (!r) return { wall: h.wall, floor: h.floor };
+    const o = (h.rooms || {})[r] || {};
+    return { wall: o.wall || ROOMS[r].wall, floor: o.floor || ROOMS[r].floor };
+  }
+  /* Objectes que «pengen» o volen: en endreçar van a la paret; la resta, al terra. */
+  const WALL_ICONS = ['🪐', '🛸', '🚁', '🌠', '🌟', '🎭', '🦋', '🦉', '🦜', '🖼️', '🌈', '🌙', '⭐', '💡', '⏰', '🎈'];
+  /**
+   * Llocs on es pot posar un objecte (en % de l'habitació): una graella de files de baix a dalt que no tapa
+   * la finestra ni en Marrac. w i h són la mida d'un objecte en % de l'habitació (es mesura a la pantalla).
+   * Si no n'hi caben n, la graella es fa més atapeïda (fins a un cert punt).
+   */
+  function houseSlots(n, w, h, avoid) {
+    avoid = avoid || [[10, 12, 15, 20], [74, 56, 22, 40]];
+    const hits = (x, y, cw, ch) => avoid.some(([rx, ry, rw, rh]) => x < rx + rw && x + cw > rx && y < ry + rh && y + ch > ry);
+    for (let f = 1; ; f *= 0.9) {
+      const cw = w * f + 1.5, ch = h * f + 1, slots = [];
+      for (let y = 94 - ch; y >= 3; y -= ch) for (let x = 3; x + cw <= 98; x += cw) if (!hits(x, y, cw, ch)) slots.push({ x, y });
+      if (slots.length >= n || f <= 0.4) { slots.cw = cw; slots.ch = ch; slots.tight = f < 1; return slots; }
+    }
+  }
+  const spare = () => ({ x: 3 + Math.random() * 70, y: 60 + Math.random() * 25 });
+  const fix = (p) => ({ x: Math.round(U.clamp(p.x, 2, 92) * 10) / 10, y: Math.round(U.clamp(p.y, 4, 88) * 10) / 10 });
+  /** Endreçar: els objectes iguals junts; els de terra des de baix i els de paret des de dalt. */
+  function tidyLayout(items, w, h, avoid) {
+    const order = (id) => { const k = CATALOG.findIndex((c) => c.id === id); return k < 0 ? 999 : k; };
+    const idx = items.map((_, i) => i).sort((a, b) => order(items[a].id) - order(items[b].id) || a - b);
+    const isWall = (i) => WALL_ICONS.includes((item(items[i].id) || {}).icon);
+    const slots = houseSlots(items.length, w, h, avoid), out = [];
+    idx.filter((i) => !isWall(i)).forEach((i) => { out[i] = slots.shift() || spare(); });
+    slots.sort((p, q) => p.y - q.y || p.x - q.x);
+    idx.filter(isWall).forEach((i) => { out[i] = slots.shift() || spare(); });
+    const res = out.map(fix); res.tight = slots.tight; return res;
+  }
+  /** Barrejar: cada objecte a un lloc lliure qualsevol de la graella (sense trepitjar-se). */
+  function shuffleLayout(items, w, h, avoid) {
+    const all = houseSlots(items.length, w, h, avoid), slots = U.shuffle(all);
+    const res = items.map(() => fix(slots.shift() || spare())); res.tight = all.tight; return res;
+  }
+  /** Un lloc lliure per a un objecte que arriba d'una altra habitació. */
+  function freeSpot(others, w, h, avoid) {
+    const s = houseSlots(others.length + 1, w, h, avoid);
+    return fix(s.find((p) => !others.some((o) => Math.abs(o.x - p.x) < s.cw * 0.8 && Math.abs(o.y - p.y) < s.ch * 0.8)) || spare());
+  }
+
   /* ---------- Casa decorable (clicar objecte i després clicar on posar-lo) ---------- */
   OM.screens.house = {
     render(root) {
       OM.ui.setTitle('🏡 La meva casa');
       let selected = null;
+      let undo = null;   // v2.15: com era l'habitació abans d'endreçar o barrejar (per a «Desfer»)
+      const cur = () => U.clamp(+OM.store.state.inventory.house.room || 0, 0, ROOMS.length - 1);
       function draw() {
-        const h = OM.store.state.inventory.house;
-        const walls = CATALOG.filter((x) => x.type === 'wall' && owned(x.id)), floors = CATALOG.filter((x) => x.type === 'floor' && owned(x.id));
-        root.innerHTML = '<div class="house"><div class="room" style="--wall:' + WALLS[h.wall] + ';--floor:' + FLOORS[h.floor] + '"><div class="r-wall"><span class="r-win">🪟</span></div><div class="r-floor"></div>' +
-          h.items.map((it, i) => '<button class="furn ' + (selected === i ? 'sel' : '') + (it.placed ? '' : ' unplaced') + '" data-i="' + i + '" style="left:' + it.x + '%;top:' + it.y + '%">' + icoHtml(item(it.id)) + '</button>').join('') +
-          '<div class="r-mascot">' + OM.mascot.svg() + '</div></div>' +
+        const h = OM.store.state.inventory.house, r = cur(), look = roomLook(h, r), R = ROOMS[r];
+        const mine = h.items.map((it, i) => [it, i]).filter(([it]) => roomOf(it) === r);
+        const walls = CATALOG.filter((x) => x.type === 'wall' && (owned(x.id) || x.id === R.wall)), floors = CATALOG.filter((x) => x.type === 'floor' && (owned(x.id) || x.id === R.floor));
+        const count = (k) => h.items.filter((it) => roomOf(it) === k).length;
+        root.innerHTML = '<div class="house"><div class="house-main">' +
+          '<div class="room-nav"><button class="rn-arrow nav-item" id="rn-prev" aria-label="' + U.esc(OM.Lt('Habitació anterior', 'Previous room')) + '">◀</button>' +
+          ROOMS.map((x, k) => '<button class="rn-tab nav-item' + (k === r ? ' on' : '') + '" data-room="' + k + '"><i>' + x.ico + '</i><span>' + U.esc(OM.Lt(x.ca, x.en)) + '</span><small>' + count(k) + '</small></button>').join('') +
+          '<button class="rn-arrow nav-item" id="rn-next" aria-label="' + U.esc(OM.Lt('Habitació següent', 'Next room')) + '">▶</button></div>' +
+          '<div class="room' + (mine.length > 10 ? ' crowd' : '') + (mine.length > 16 ? ' crowd2' : '') + '" data-room="' + r + '" style="--wall:' + WALLS[look.wall] + ';--floor:' + FLOORS[look.floor] + '"><div class="r-wall"><span class="r-win">' + R.win + '</span></div><div class="r-floor"></div>' +
+          mine.map(([it, i]) => '<button class="furn ' + (selected === i ? 'sel' : '') + (it.placed ? '' : ' unplaced') + '" data-i="' + i + '" style="left:' + it.x + '%;top:' + it.y + '%">' + icoHtml(item(it.id)) + '</button>').join('') +
+          '<div class="r-mascot">' + OM.mascot.svg() + '</div></div></div>' +
           '<div class="house-side"><p class="house-help">' + (h.items.length ? (selected != null ? '👉 Ara toca el lloc on el posaràs.' : '👆 Toca un objecte i després toca el lloc on el posaràs.') : 'Encara no tens mobles. Compra\'n a la botiga!') + '</p>' +
-          (selected != null ? '<button class="btn nav-item" id="store-it">📦 Guardar a la capsa</button>' : '') +
+          (selected != null ? '<button class="btn nav-item" id="store-it">📦 Guardar a la capsa</button>' +
+            '<div class="house-move"><b>🚪 ' + OM.Lt('Portar-lo', 'Move it') + '</b>' + ROOMS.map((x, k) => k === r ? '' : '<button class="btn nav-item" data-to="' + k + '">' + x.ico + ' ' + U.esc(OM.Lt(x.ca, x.en)) + '</button>').join('') + '</div>' : '') +
+          (mine.length ? '<div class="house-tidy"><button class="btn nav-item" id="tidy">🧹 ' + OM.Lt('Endreçar', 'Tidy up') + '</button><button class="btn nav-item" id="mix">🎲 ' + OM.Lt('Barrejar', 'Shuffle') + '</button>' +
+            (undo ? '<button class="btn nav-item" id="untidy">↩️ ' + OM.Lt('Desfer', 'Undo') + '</button>' : '') + '</div>' : '') +
           eggBox() +
-          '<h3>Paret</h3><div class="swrow">' + walls.map((w) => '<button class="sw nav-item ' + (h.wall === w.id ? 'on' : '') + '" data-wall="' + w.id + '" style="background:' + WALLS[w.id] + '" aria-label="' + U.esc(w.name) + '"></button>').join('') + '</div>' +
-          '<h3>Terra</h3><div class="swrow">' + floors.map((w) => '<button class="sw nav-item ' + (h.floor === w.id ? 'on' : '') + '" data-floor="' + w.id + '" style="background:' + FLOORS[w.id] + '" aria-label="' + U.esc(w.name) + '"></button>').join('') + '</div>' +
+          '<h3>Paret</h3><div class="swrow">' + walls.map((w) => '<button class="sw nav-item ' + (look.wall === w.id ? 'on' : '') + '" data-wall="' + w.id + '" style="background:' + WALLS[w.id] + '" aria-label="' + U.esc(w.name) + '"></button>').join('') + '</div>' +
+          '<h3>Terra</h3><div class="swrow">' + floors.map((w) => '<button class="sw nav-item ' + (look.floor === w.id ? 'on' : '') + '" data-floor="' + w.id + '" style="background:' + FLOORS[w.id] + '" aria-label="' + U.esc(w.name) + '"></button>').join('') + '</div>' +
           '<button class="btn primary big nav-item" id="to-shop">🛍️ Botiga</button><button class="btn big nav-item" id="to-sky">🌌 ' + OM.Lt('El cel d\'estrelles', 'The starry sky') + '</button></div></div>';
         const room = U.$('.room', root);
+        /** Zones que no s'han de tapar (finestra o sol, i en Marrac), en % de l'habitació, mesurades a la pantalla. */
+        const avoid = () => {
+          const rr = room.getBoundingClientRect();
+          return ['.r-win', '.r-mascot'].map((q) => { const b = U.$(q, room).getBoundingClientRect(); return [(b.left - rr.left) / rr.width * 100 - 1, (b.top - rr.top) / rr.height * 100 - 1, b.width / rr.width * 100 + 2, b.height / rr.height * 100 + 2]; });
+        };
+        /** Mida del moble més gran que hi ha a la vista (amplada i alçada en % de l'habitació). */
+        const itemSize = () => {
+          const rr = room.getBoundingClientRect(), list = U.$$('.furn:not(.unplaced)', room), bs = (list.length ? list : U.$$('.furn', room)).map((b) => b.getBoundingClientRect());
+          if (!bs.length) return [9, 15];
+          return [Math.max(...bs.map((b) => b.width)) / rr.width * 100, Math.max(...bs.map((b) => b.height)) / rr.height * 100];
+        };
         U.$$('.furn', root).forEach((b) => {
           b.onclick = (e) => { e.stopPropagation(); if (b._suppressClick) return; selected = selected === +b.dataset.i ? null : +b.dataset.i; OM.sound.play('click'); draw(); };
           // També es pot arrossegar.
@@ -368,30 +443,84 @@
           b.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY }; b.setPointerCapture(e.pointerId); });
           b.addEventListener('pointermove', (e) => {
             if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) < 10) return;
-            const r = room.getBoundingClientRect();
-            b.style.left = U.clamp(((e.clientX - r.left) / r.width) * 100, 3, 92) + '%'; b.style.top = U.clamp(((e.clientY - r.top) / r.height) * 100, 5, 88) + '%';
+            const rr = room.getBoundingClientRect();
+            b.style.left = U.clamp(((e.clientX - rr.left) / rr.width) * 100, 3, 92) + '%'; b.style.top = U.clamp(((e.clientY - rr.top) / rr.height) * 100, 5, 88) + '%';
             b._moved = true;
           });
           b.addEventListener('pointerup', () => {
-            if (b._moved) { const i = +b.dataset.i; OM.store.change((st) => { const it = st.inventory.house.items[i]; it.x = parseFloat(b.style.left); it.y = parseFloat(b.style.top); it.placed = true; }); b._suppressClick = true; setTimeout(() => { b._suppressClick = false; }, 50); OM.sound.play('pop'); }
+            if (b._moved) { const i = +b.dataset.i; const had = undo; undo = null; OM.store.change((st) => { const it = st.inventory.house.items[i]; it.x = parseFloat(b.style.left); it.y = parseFloat(b.style.top); it.placed = true; }); b._suppressClick = true; setTimeout(() => { b._suppressClick = false; }, 50); OM.sound.play('pop'); if (had) U.$('#untidy', root) && U.$('#untidy', root).remove(); }
             start = null; b._moved = false;
           });
         });
         room.onclick = (e) => {
           if (selected == null) return;
-          const r = room.getBoundingClientRect();
-          const x = U.clamp(((e.clientX - r.left) / r.width) * 100 - 3, 2, 92), y = U.clamp(((e.clientY - r.top) / r.height) * 100 - 5, 4, 88);
-          OM.store.change((st) => { const it = st.inventory.house.items[selected]; it.x = x; it.y = y; it.placed = true; }, { now: true });
+          const rr = room.getBoundingClientRect();
+          const x = U.clamp(((e.clientX - rr.left) / rr.width) * 100 - 3, 2, 92), y = U.clamp(((e.clientY - rr.top) / rr.height) * 100 - 5, 4, 88);
+          undo = null; OM.store.change((st) => { const it = st.inventory.house.items[selected]; it.x = x; it.y = y; it.placed = true; }, { now: true });
           selected = null; OM.sound.play('pop'); draw();
         };
-        U.$$('[data-wall]', root).forEach((b) => { b.onclick = () => { OM.store.change((st) => { st.inventory.house.wall = b.dataset.wall; }, { now: true }); draw(); }; });
-        U.$$('[data-floor]', root).forEach((b) => { b.onclick = () => { OM.store.change((st) => { st.inventory.house.floor = b.dataset.floor; }, { now: true }); draw(); }; });
+        // Paret i terra de l'habitació on s'és.
+        const setLook = (k, v) => OM.store.change((st) => {
+          const hh = st.inventory.house, rr = cur();
+          if (!rr) hh[k] = v; else { hh.rooms = hh.rooms || {}; hh.rooms[rr] = Object.assign({}, hh.rooms[rr], { [k]: v }); }
+        }, { now: true });
+        U.$$('[data-wall]', root).forEach((b) => { b.onclick = () => { setLook('wall', b.dataset.wall); draw(); }; });
+        U.$$('[data-floor]', root).forEach((b) => { b.onclick = () => { setLook('floor', b.dataset.floor); draw(); }; });
+        // Canviar d'habitació (pestanyes i fletxes).
+        const goRoom = (k) => {
+          k = (k + ROOMS.length) % ROOMS.length; if (k === cur()) return;
+          OM.store.change((st) => { st.inventory.house.room = k; }, { now: true });
+          selected = null; undo = null; OM.sound.play('click'); draw();
+          OM.speech.say([OM.L(ROOMS[k].ca, ROOMS[k].en)]);
+        };
+        U.$$('[data-room]', root).forEach((b) => { if (b.classList.contains('rn-tab')) b.onclick = () => goRoom(+b.dataset.room); });
+        U.$('#rn-prev', root).onclick = () => goRoom(cur() - 1);
+        U.$('#rn-next', root).onclick = () => goRoom(cur() + 1);
+        // Portar l'objecte triat a una altra habitació.
+        U.$$('[data-to]', root).forEach((b) => {
+          b.onclick = () => {
+            const k = +b.dataset.to, items = OM.store.state.inventory.house.items, sz = itemSize();
+            const p = freeSpot(items.filter((it, i) => i !== selected && roomOf(it) === k && it.placed), sz[0], sz[1], avoid());
+            const nm = item(items[selected].id);
+            undo = null; OM.store.change((st) => { Object.assign(st.inventory.house.items[selected], { r: k, x: p.x, y: p.y, placed: true }); }, { now: true });
+            selected = null; OM.sound.play('pop'); draw();
+            OM.speech.say([OM.L('Molt bé! ' + (nm ? nm.name : 'Ho') + ' ja és ' + ROOMS[k].to + '.', 'Great! ' + (nm ? nm.en : 'It') + ' is now in ' + ROOMS[k].toEn.replace(/^to /, '') + '.')]);
+          };
+        });
         U.$('#to-shop', root).onclick = () => OM.ui.go('shop', { tab: 'house' });
         U.$('#to-sky', root).onclick = () => OM.ui.go('sky', { from: 'house' });
         const eg = U.$('.house-egg', root);
         if (eg) eg.onclick = () => { const left = OM.rewards.HATCH - (OM.store.state.egg.n || 0); OM.sound.play('pop'); OM.speech.say([OM.L('Quan facis ' + left + (left === 1 ? ' activitat' : ' activitats') + ' més, naixerà una criatura d\'aquest ou.', 'After ' + left + ' more ' + (left === 1 ? 'activity' : 'activities') + ', a creature will hatch from this egg.')]); };
+        // v2.15: endreçar, barrejar i desfer (només l'habitació on s'és), amb animació.
+        const move = (pos, line) => {
+          room.classList.add('tidying');
+          U.$$('.furn', room).forEach((b) => { const p = pos[+b.dataset.i]; if (p) { b.style.left = p.x + '%'; b.style.top = p.y + '%'; b.classList.remove('unplaced', 'sel'); } });
+          OM.speech.say([line]);
+          setTimeout(() => { if (root.isConnected && U.$('.room.tidying', root)) draw(); }, 650);
+        };
+        const arrange = (layout, ca, en) => {
+          const all = OM.store.state.inventory.house.items, ids = all.map((_, i) => i).filter((i) => roomOf(all[i]) === cur());
+          const sz = itemSize(), got = layout(ids.map((i) => all[i]), sz[0], sz[1], avoid()), pos = {};
+          ids.forEach((i, k) => { pos[i] = got[k]; });
+          undo = {}; ids.forEach((i) => { undo[i] = { x: all[i].x, y: all[i].y, placed: all[i].placed }; });
+          OM.store.change((st) => { ids.forEach((i) => Object.assign(st.inventory.house.items[i], pos[i], { placed: true })); }, { now: true });
+          selected = null; OM.sound.play('pop');
+          // Si no hi caben bé, en Marrac suggereix fer servir les altres habitacions.
+          move(pos, got.tight ? OM.L(ca + ' Hi ha moltes coses: en pots portar algunes a una altra habitació.', en + ' There are lots of things here: you can move some to another room.') : OM.L(ca, en));
+        };
+        const td = U.$('#tidy', root);
+        if (td) td.onclick = () => arrange(tidyLayout, 'Ja està! Tot endreçat i ben posat.', 'All done! Everything is nice and tidy.');
+        const mx = U.$('#mix', root);
+        if (mx) mx.onclick = () => arrange(shuffleLayout, 'Tatxan! Tot canviat de lloc.', 'Ta-da! Everything moved around.');
+        const ut = U.$('#untidy', root);
+        if (ut) ut.onclick = () => {
+          const prev = undo; undo = null;
+          OM.store.change((st) => { Object.keys(prev).forEach((i) => { if (st.inventory.house.items[i]) Object.assign(st.inventory.house.items[i], prev[i]); }); }, { now: true });
+          selected = null; OM.sound.play('click');
+          move(prev, OM.L('Tot torna a ser com abans.', 'Everything is back the way it was.'));
+        };
         const si = U.$('#store-it', root);
-        if (si) si.onclick = () => { OM.store.change((st) => { const it = st.inventory.house.items[selected]; it.placed = false; it.x = 4 + (selected % 8) * 5; it.y = 90; }, { now: true }); selected = null; draw(); };
+        if (si) si.onclick = () => { undo = null; OM.store.change((st) => { const it = st.inventory.house.items[selected]; it.placed = false; it.x = 4 + (selected % 8) * 5; it.y = 90; }, { now: true }); selected = null; draw(); };
       }
       draw();
       OM.ui.say([OM.L('Aquesta és la teva casa. La pots decorar al teu gust!', 'This is your house. You can decorate it any way you like!')]);

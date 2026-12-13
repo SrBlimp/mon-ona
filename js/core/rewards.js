@@ -178,7 +178,7 @@
         else {
           const it = prize.item;
           if (!st.inventory.owned.includes(it.id)) st.inventory.owned.push(it.id);
-          if (it.type === 'furn') st.inventory.house.items.push({ id: it.id, x: 45 + Math.random() * 10, y: 55 + Math.random() * 10, placed: false });
+          if (it.type === 'furn') st.inventory.house.items.push({ id: it.id, x: 45 + Math.random() * 10, y: 55 + Math.random() * 10, placed: false, r: st.inventory.house.room || 0 });
         }
         MEDALS.forEach((m) => { if (!st.medals[m.id] && m.test(st)) { st.medals[m.id] = Date.now(); prize.medals.push(m); } });
       }, { now: true, reason: 'cofre' });
@@ -240,7 +240,7 @@
         if (st.egg.n >= HATCH) {
           const c = creature(st.egg.cur);
           if (!st.egg.hatched[c.id]) st.egg.hatched[c.id] = now;
-          st.inventory.house.items.push({ id: 'crea-' + c.id, x: 30 + Math.random() * 40, y: 62 + Math.random() * 14, placed: true });
+          st.inventory.house.items.push({ id: 'crea-' + c.id, x: 30 + Math.random() * 40, y: 62 + Math.random() * 14, placed: true, r: st.inventory.house.room || 0 });
           out.hatched = c;
           st.egg.cur = nextCreature(st); st.egg.n = 0;
         }
