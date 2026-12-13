@@ -587,6 +587,9 @@
         const al = U.$('#adm-load', b);
         if (al) al.onclick = () => busy(al, async () => {
           const list = await C.adminList();
+          // v2.14.2: els que han jugat fa menys temps, a dalt (últim desament més recent); els que no han desat mai, al final.
+          const at = (c) => (c.saved_at ? Date.parse(c.saved_at) || 0 : 0);
+          list.sort((a, b2) => at(b2) - at(a) || String(a.name).localeCompare(String(b2.name), 'ca'));
           // v2.14.1: configuració principal de cada infant (del progrés al núvol); si falla, la llista es mostra igualment.
           let cfg = {}, cfgErr = '';
           try { cfg = await C.adminSettings(list.filter((c) => c.saved_at).map((c) => c.id)); } catch (ex) { cfgErr = ex.message; }

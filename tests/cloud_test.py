@@ -183,6 +183,12 @@ async def main():
         await pg.click('#adm-load'); await pg.wait_for_selector('[data-aview]')
         rows = await pg.eval_on_selector_all('#adm tbody tr.adm-kid', 'els => els.map(e => e.innerText)')
         check('admin sees all families', len(rows) == 3 and any('pares2' in r for r in rows) and any('pares1' in r for r in rows), str(rows))
+        # v2.14.2: ordenats per últim desament, el més recent a dalt (sense desament, al final)
+        order = await pg.evaluate("""OM.cloud.adminList().then(l => l.map(c => c.saved_at ? Date.parse(c.saved_at) : 0))""")
+        names = await pg.eval_on_selector_all('#adm tbody tr.adm-kid td:nth-child(2) b', 'els => els.map(e => e.textContent)')
+        byname = await pg.evaluate("""OM.cloud.adminList().then(l => Object.fromEntries(l.map(c => [c.name, c.saved_at ? Date.parse(c.saved_at) : 0])))""")
+        shown = [byname[n] for n in names]
+        check('admin list sorted by last save (newest first)', shown == sorted(shown, reverse=True) and len(set(order)) > 1, str(list(zip(names, shown))))
         # v2.14.1: configuració de cada infant sota la seva fila (mascota, àlbum, curs, lletra...)
         cfg = await pg.inner_text('tr.adm-kid:has-text("Martí") + tr.adm-cfg')
         check('admin sees child config (pet, album, team)', 'la Flama' in cfg and 'futbol' in cfg and 'Girona' in cfg, cfg)
