@@ -449,13 +449,20 @@
     for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) pieces.push({ r, c, rot: ex.rotate ? U.pick([90, 180, 270]) : 0, placed: false });
     const order = U.shuffle(pieces.map((_, i) => i));
     const pieceHTML = (p) => '<span class="pz-in" style="width:' + pw + 'px;height:' + ph + 'px"><span class="pz-art" style="width:' + ex.aw + 'px;height:' + ex.ah + 'px;transform:translate(' + (-p.c * pw) + 'px,' + (-p.r * ph) + 'px)">' + ex.art + '</span></span>';
+    // v2.15.1: el dibuix sencer es veu sempre com a model (petit, amb la quadrícula) i, més fluix, de fons al tauler.
+    const ghostOp = typeof ex.ghost === 'number' ? ex.ghost : (ex.ghost ? 0.4 : 0);
+    const MW = 200, mk = MW / ex.aw;
+    const model = ex.model ? '<div class="pz-model"><span class="pz-mlabel">👀 ' + OM.Lt('Model', 'Picture') + '</span>' +
+      '<span class="pz-mpic" style="width:' + MW + 'px;height:' + Math.round(ex.ah * mk) + 'px;--gc:' + (100 / C) + '%;--gr:' + (100 / R) + '%">' +
+      '<span class="pz-art" style="width:' + ex.aw + 'px;height:' + ex.ah + 'px;transform:scale(' + mk + ');transform-origin:0 0">' + ex.art + '</span><span class="pz-mgrid"></span></span></div>' : '';
     const wrap = U.h('<div class="puzzlebox" style="--pw:' + pw + 'px;--ph:' + ph + 'px">' +
-      '<div class="pz-board" style="width:' + ex.aw + 'px;height:' + ex.ah + 'px">' + (ex.ghost ? '<span class="pz-ghost">' + ex.art + '</span>' : '') +
+      '<div class="pz-board" style="width:' + ex.aw + 'px;height:' + ex.ah + 'px">' + (ghostOp ? '<span class="pz-ghost" style="opacity:' + ghostOp + '">' + ex.art + '</span>' : '') +
       pieces.map((p, i) => '<button class="pz-slot nav-item" data-s="' + i + '" style="left:' + p.c * pw + 'px;top:' + p.r * ph + 'px;width:' + pw + 'px;height:' + ph + 'px"></button>').join('') + '</div>' +
-      '<div class="pz-tray">' + order.map((i) => '<button class="pz-piece opt" data-p="' + i + '" style="--rot:' + pieces[i].rot + 'deg">' + pieceHTML(pieces[i]) + '</button>').join('') + '</div></div>');
+      '<div class="pz-side">' + model +
+      '<div class="pz-tray">' + order.map((i) => '<button class="pz-piece opt" data-p="' + i + '" style="--rot:' + pieces[i].rot + 'deg' + (pieces[i].rot % 180 ? ';margin:' + (pw - ph) / 2 + 'px ' + (ph - pw) / 2 + 'px' : '') + '">' + pieceHTML(pieces[i]) + '</button>').join('') + '</div></div></div>');
     root.appendChild(wrap);
     // Escala el tauler perquè càpiga a pantalles petites.
-    const fit = () => { const board = U.$('.pz-board', wrap); const max = Math.min(wrap.clientWidth - 20, 560); const maxH = window.innerHeight <= 500 ? window.innerHeight - 150 : Infinity; const k = Math.min(1, max / ex.aw, maxH / ex.ah); wrap.style.setProperty('--k', k); board.style.transform = 'scale(' + k + ')'; board.style.marginBottom = (ex.ah * (k - 1)) + 'px'; board.style.marginRight = (ex.aw * (k - 1)) + 'px'; const tray = U.$('.pz-tray', wrap); if (tray) tray.style.zoom = k < 1 ? Math.max(0.55, k) : ''; };
+    const fit = () => { const board = U.$('.pz-board', wrap); const max = Math.min(wrap.clientWidth - 20, 560); const maxH = window.innerHeight <= 500 ? window.innerHeight - 150 : Infinity; const k = Math.min(1, max / ex.aw, maxH / ex.ah); wrap.style.setProperty('--k', k); board.style.transform = 'scale(' + k + ')'; board.style.marginBottom = (ex.ah * (k - 1)) + 'px'; board.style.marginRight = (ex.aw * (k - 1)) + 'px'; const side = U.$('.pz-side', wrap); if (side) side.style.zoom = k < 1 ? Math.max(0.55, k) : ''; };
     setTimeout(fit, 0);
     const pEls = U.$$('.pz-piece', wrap), slots = U.$$('.pz-slot', wrap);
     let sel = null, done = false;
@@ -486,7 +493,7 @@
       } else {
         flash(el, 'wrong'); flash(slots[si], 'bad');
         ctl.answer(false, { el, silent: true });
-        sayL('Aquesta peça no va aquí. Fixa\'t en els colors de les vores.', 'This piece does not go here. Look at the colors on the edges.');
+        sayL('Aquesta peça no va aquí. Busca el seu dibuix al model.', 'This piece does not go here. Find its picture in the big picture.');
       }
     }
     return {

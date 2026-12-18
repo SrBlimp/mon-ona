@@ -876,14 +876,23 @@ body.case-upper #screen .loginbox .lb-adult, body.case-upper #screen .loginbox .
 /* Trencaclosques */
 .puzzlebox { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start; justify-content: center; width: 100%; }
 .pz-board { position: relative; flex: none; border-radius: 10px; background: #f3efff; box-shadow: 0 0 0 6px #fff, var(--shadow); transform-origin: top left; }
-.pz-ghost { position: absolute; inset: 0; opacity: .22; filter: grayscale(.6); pointer-events: none; }
+.pz-ghost { position: absolute; inset: 0; opacity: .22; filter: grayscale(.35); pointer-events: none; }
+.pz-side { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.pz-model { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 10px 10px; border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+.pz-mlabel { font-weight: 700; font-size: 18px; color: var(--violet); }
+.pz-mpic { position: relative; display: block; overflow: hidden; border-radius: 6px; }
+.pz-mgrid { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8);
+  background-image: linear-gradient(to right, rgba(255, 255, 255, .85) 1.5px, transparent 1.5px), linear-gradient(to bottom, rgba(255, 255, 255, .85) 1.5px, transparent 1.5px);
+  background-size: var(--gc) var(--gr); }
 .pz-slot { position: absolute; padding: 0; border: 2px dashed rgba(124, 108, 255, .45); border-radius: 0; background: transparent; }
 .pz-slot.drop-hover { background: rgba(124, 108, 255, .15); }
 .pz-slot.glow { background: rgba(255, 210, 63, .35); }
 .pz-tray { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 560px; }
 .pz-piece { padding: 0; min-height: 0; border-radius: 6px; overflow: hidden; transform: rotate(var(--rot)); transition: transform .25s; cursor: grab; touch-action: none; box-shadow: 0 4px 0 rgba(43, 33, 71, .2); }
 .pz-piece.sel { box-shadow: 0 0 0 5px var(--violet); }
-.pz-piece.placed { position: absolute; inset: 0; border-radius: 0; box-shadow: none; }
+/* (v2.15.1) passar-hi per sobre o prémer-la no ha de desfer el gir de la peça */
+.pz-piece.opt:hover:not(:disabled), .pz-piece.opt:active:not(:disabled) { transform: rotate(var(--rot)); }
+.pz-piece.placed { position: absolute; inset: 0; margin: 0 !important; border-radius: 0; box-shadow: none; }
 .pz-piece.locked { pointer-events: none; }
 .pz-in { display: block; overflow: hidden; position: relative; }
 .pz-art { position: absolute; left: 0; top: 0; display: block; }
@@ -1522,6 +1531,7 @@ button { touch-action: manipulation; }
   .fit-board { width: min(420px, calc(100vh - 140px)); height: min(420px, calc(100vh - 140px)); }
   .fit-piece { width: 84px; height: 84px; padding: 6px; } .fit-tray { gap: 8px; max-width: 280px; }
   .puzzlebox { flex-wrap: nowrap; gap: 16px; } .pz-tray { max-width: 300px; }
+  .pz-side { gap: 10px; } .pz-model { zoom: .7; }
 }
 @media (max-width: 700px) { .readword, .readsent { max-width: 100%; overflow-wrap: anywhere; } }
 @media (max-width: 1100px) { .opt .emo[style*="nowrap"] { white-space: normal !important; word-break: break-all; } }

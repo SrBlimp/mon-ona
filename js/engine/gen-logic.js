@@ -20,10 +20,10 @@
   const emo = (e, cls) => V.emo(e, cls);
   const pal = (n) => U.sample(LG().palette, n);
 
-  /** Escena per a trencaclosques (html absolut de w×h px). */
-  function sceneArt(sc, w, h) {
-    return '<span class="scene-art" style="width:' + w + 'px;height:' + h + 'px;background:' + sc.bg + '">' +
-      sc.items.map(([e, x, y, s]) => '<span class="sa-it" style="left:' + x + '%;top:' + y + '%;font-size:' + Math.round(s * w / 480) + 'px">' + e + '</span>').join('') + '</span>';
+  /** Dibuix per a trencaclosques (v2.15.1): un personatge o objecte amb parts clares (pictures de logic.js), a w×h px. */
+  function pictureArt(pic, w, h) {
+    return '<span class="scene-art" style="width:' + w + 'px;height:' + h + 'px;background:' + pic.bg + '">' +
+      '<svg viewBox="0 0 480 360" width="' + w + '" height="' + h + '" style="display:block">' + pic.svg + '</svg></span>';
   }
 
   /* ---------- Sèries ---------- */
@@ -837,28 +837,32 @@
   G['lg.puzzle'] = (ctx) => {
     const L = ctx.level;
     const [rows, cols] = [[2, 2], [2, 3], [3, 3], [3, 4], [4, 4]][L - 1];
-    const sc = U.pick(LG().scenes);
+    const fresh = LG().pictures.filter((p) => !(ctx.used && ctx.used.has('pz:' + p.id)));
+    const pic = U.pick(fresh.length ? fresh : LG().pictures);
+    if (ctx.used) ctx.used.add('pz:' + pic.id);
     const aw = 480, ah = 360;
+    // v2.15.1: sempre hi ha el dibuix de model i el dibuix de fons al tauler (més fluix com més nivell).
     return {
-      kind: 'puzzle', rows, cols, aw, ah, art: sceneArt(sc, aw, ah), ghost: L <= 2, rotate: L >= 5,
-      say: [T('Fes el trencaclosques! Toca una peça i després el lloc on va, o arrossega-la.', 'Do the puzzle! Click a piece and then where it goes, or drag it.')],
-      hint: [T('Comença per les cantonades. Fixa\'t en els colors del cel i del terra.', 'Start with the corners. Look at the colors of the sky and the ground.')],
+      kind: 'puzzle', rows, cols, aw, ah, art: pictureArt(pic, aw, ah), ghost: [0.5, 0.42, 0.34, 0.27, 0.22][L - 1], model: true, rotate: L >= 5,
+      say: [T('Fes el trencaclosques! Mira el dibuix de model. Toca una peça i després el lloc on va, o arrossega-la.', 'Do the puzzle! Look at the picture. Click a piece and then where it goes, or drag it.')],
+      hint: [T('Mira quina part del dibuix és la peça: un ull, la boca, una roda... i busca-la al model.', 'Look at which part of the picture the piece shows: an eye, the mouth, a wheel... and find it in the model.')],
       praise: [T('Trencaclosques acabat!', 'Puzzle finished!')],
     };
   };
   G['lg.piece'] = (ctx) => {
     const L = ctx.level;
     const [rows, cols] = [[2, 2], [2, 3], [3, 3], [3, 3], [3, 4]][L - 1];
-    const sc = U.pick(LG().scenes);
+    const pic = U.pick(LG().pictures);
     const aw = 360, ah = 270, pw = aw / cols, ph = ah / rows;
+    const art = pictureArt(pic, aw, ah);
     const hole = U.rand(0, rows * cols - 1);
-    const piece = (i, rot) => '<span class="pz-opt" style="width:' + pw + 'px;height:' + ph + 'px;transform:rotate(' + (rot || 0) + 'deg)"><span class="pz-art" style="width:' + aw + 'px;height:' + ah + 'px;transform:translate(' + (-(i % cols) * pw) + 'px,' + (-Math.floor(i / cols) * ph) + 'px)">' + sceneArt(sc, aw, ah) + '</span></span>';
+    const piece = (i, rot) => '<span class="pz-opt" style="width:' + pw + 'px;height:' + ph + 'px;transform:rotate(' + (rot || 0) + 'deg)"><span class="pz-art" style="width:' + aw + 'px;height:' + ah + 'px;transform:translate(' + (-(i % cols) * pw) + 'px,' + (-Math.floor(i / cols) * ph) + 'px)">' + art + '</span></span>';
     const others = U.sample(Array.from({ length: rows * cols }, (_, i) => i).filter((i) => i !== hole), L <= 2 ? 2 : 3);
     const opts = U.shuffle([{ v: 'ok', h: piece(hole) }].concat(others.map((i, k) => ({ v: 'd' + k, h: piece(i) }))).concat(L >= 4 ? [{ v: 'r', h: piece(hole, 180) }] : []));
     return {
       kind: 'choice', layout: 'row',
       say: [T('Al dibuix li falta una peça. Quina és la que hi encaixa?', 'A piece is missing from the picture. Which one fits?')],
-      prompt: { html: '<div class="pz-hole" style="width:' + aw + 'px;height:' + ah + 'px">' + sceneArt(sc, aw, ah) + '<span class="pz-gap" style="left:' + (hole % cols) * pw + 'px;top:' + Math.floor(hole / cols) * ph + 'px;width:' + pw + 'px;height:' + ph + 'px"></span></div>' },
+      prompt: { html: '<div class="pz-hole" style="width:' + aw + 'px;height:' + ah + 'px">' + art + '<span class="pz-gap" style="left:' + (hole % cols) * pw + 'px;top:' + Math.floor(hole / cols) * ph + 'px;width:' + pw + 'px;height:' + ph + 'px"></span></div>' },
       options: opts.map((o) => ({ value: o.v, html: o.h })), answer: 'ok',
       hint: [T('Mira què hi ha al voltant del forat: quins colors i dibuixos continuen?', 'Look around the hole: which colors and pictures continue?')],
       praise: [T('Encaixa perfectament!', 'It fits perfectly!')],
