@@ -276,4 +276,87 @@
       destroy() { locked = true; window.removeEventListener('resize', size); },
     };
   };
+
+  /* =====================================================================
+   * COMPLETAR AMB EL TECLAT (v2.16): lletres o números que falten en una paraula o en una operació.
+   *   ex.gaps: ['a', '12'...] (una casella .gbox per forat, en ordre data-g), ex.keys: tecles de pantalla,
+   *   ex.line: línia opcional sota l'enunciat (p. ex. la paraula amb forats), ex.numeric, ex.lang.
+   * Es pot fer amb el teclat físic o tocant les tecles de la pantalla; ⌫ esborra i ✔ (o Enter) comprova.
+   * ===================================================================== */
+  W.gap = function (ex, root, ctl) {
+    promptBox(ex, root, ctl);
+    if (ex.line) root.appendChild(U.h('<div class="gapline">' + ex.line + '</div>'));
+    const upper = ex.lang === 'ca' && !ex.numeric && OM.text && OM.text.mode() === 'upper';
+    const shown = (c) => (upper ? String(c).toLocaleUpperCase('ca') : String(c));
+    const boxes = U.$$('.gbox', root).sort((a, b) => +a.dataset.g - +b.dataset.g);
+    const vals = ex.gaps.map(() => '');
+    boxes.forEach((b, i) => { b.style.setProperty('--n', ex.gaps[i].length); b.setAttribute('role', 'textbox'); b.setAttribute('aria-label', OM.Lt('Forat ' + (i + 1), 'Gap ' + (i + 1))); });
+    const kb = U.h('<div class="gapkeys' + (ex.numeric ? ' numeric' : '') + '"><div class="typebtns"></div><div class="gapact">' +
+      '<button class="keycap wide nav-item" data-bs aria-label="Esborrar">⌫</button>' + W._okBtn('✔ Enter') + '</div></div>');
+    root.appendChild(kb);
+    const keyBtns = {};
+    ex.keys.forEach((c) => {
+      const b = U.h('<button class="keycap nav-item">' + U.esc(shown(c)) + '</button>');
+      b.onclick = () => { OM.sound.play('click'); put(c); };
+      U.$('.typebtns', kb).appendChild(b);
+      keyBtns[c] = b;
+    });
+    U.$('[data-bs]', kb).onclick = back;
+    U.$('[data-ok]', kb).onclick = check;
+    let done = false, timer = null;
+    const cur = () => vals.findIndex((v, i) => v.length < ex.gaps[i].length);
+    function draw() {
+      const c = cur();
+      boxes.forEach((b, i) => { b.textContent = shown(vals[i]); b.classList.toggle('cur', i === c && !done); b.classList.toggle('filled', !!vals[i]); });
+    }
+    function put(c) {
+      if (done) return;
+      const i = cur();
+      if (i < 0) return;
+      vals[i] += c;
+      draw();
+      clearTimeout(timer);
+      if (cur() < 0) timer = setTimeout(check, 350);   // tot ple: es comprova sol
+    }
+    function back() {
+      if (done) return;
+      clearTimeout(timer);
+      for (let i = vals.length - 1; i >= 0; i--) if (vals[i]) { vals[i] = vals[i].slice(0, -1); break; }
+      draw();
+    }
+    const same = (a, b) => (ex.numeric ? String(a) === String(b) : U.norm(a) === U.norm(b));
+    function check() {
+      clearTimeout(timer);
+      if (done) return;
+      if (cur() >= 0) { flash(boxes[cur()], 'wrong', 500); return; }
+      const bad = ex.gaps.map((g, i) => !same(vals[i], g));
+      if (!bad.some(Boolean)) {
+        done = true; draw();
+        boxes.forEach((b) => b.classList.add('right'));
+        ctl.answer(true, { el: boxes[0] });
+        return;
+      }
+      bad.forEach((x, i) => { if (x) { flash(boxes[i], 'wrong', 600); vals[i] = ''; } });
+      ctl.answer(false, { el: boxes[bad.indexOf(true)] });
+      setTimeout(draw, 300);
+    }
+    draw();
+    return {
+      key(e) {
+        if (done || e.metaKey || e.ctrlKey || e.altKey) return false;
+        if (e.key === 'Enter') { check(); return true; }
+        if (e.key === 'Backspace') { back(); return true; }
+        if (e.key.length === 1 && (ex.numeric ? /\d/.test(e.key) : /[\p{L}·]/u.test(e.key))) { put(e.key.toLocaleLowerCase('ca')); return true; }
+        return false;
+      },
+      hint(level) {
+        const i = Math.max(0, cur());
+        const want = ex.gaps[i] ? ex.gaps[i].charAt(vals[i].length) : '';
+        if (level >= 2 && keyBtns[want]) keyBtns[want].classList.add('glow');
+        if (level >= 3 && cur() >= 0) { vals[i] = ex.gaps[i].slice(0, Math.max(1, vals[i].length + 1)); draw(); }
+      },
+      reveal() { done = true; clearTimeout(timer); ex.gaps.forEach((g, i) => { vals[i] = g; }); draw(); boxes.forEach((b) => b.classList.add('reveal')); },
+      destroy() { done = true; clearTimeout(timer); },
+    };
+  };
 })();

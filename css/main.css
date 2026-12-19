@@ -1759,3 +1759,34 @@ button.stk { cursor: pointer; }
   .stk.acb { width: 100px; min-height: 150px; } .ac-ghost { min-height: 150px; }
   .alcard.mini .ac-top { font-size: 11px; }
 }
+
+/* v2.16: completar amb el teclat (lletres o números que falten) i sí o no */
+.gapline { display: flex; justify-content: center; margin: 4px 0; }
+.gapnum .gw-l { min-width: 120px; }
+.gbox:empty::before { content: '\00a0'; }
+.gbox { min-width: calc(var(--n, 1) * 0.75em + 28px); text-align: center; cursor: text; }
+.gbox.cur { outline: 4px solid var(--violet); outline-offset: 3px; }
+.gbox.filled { animation: none; }
+.gbox.right { background: #dcfce7; color: #166534; border-color: #22c55e; }
+.gbox.reveal { background: #fff7d6; }
+.gbox.wrong { animation: shake .5s; background: #ffe1e1; }
+.gapkeys { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 8px; }
+.gapkeys.numeric .typebtns { max-width: 420px; }
+.gapact { display: flex; gap: 14px; align-items: center; }
+.keycap.glow { box-shadow: 0 0 0 5px #ffd84d, 0 5px 0 rgba(43, 33, 71, .16); }
+.tf-cand { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; padding: 10px 22px; border-radius: 22px; border: 4px dashed var(--violet); background: #faf7ff; min-height: 80px; }
+.tf-cand .tf-q { font-size: 40px; }
+.tf-ic { font-size: 44px; margin-right: 8px; }
+@media (max-width: 700px) {
+  .gapkeys .keycap { min-width: 48px; height: 52px; font-size: 26px; }
+  .tf-ic { font-size: 32px; }
+}
+/* v2.16: completar amb el teclat amb el mòbil girat: l'enunciat (i la paraula) a l'esquerra i les tecles a la dreta */
+@media (max-height: 500px) and (orientation: landscape) {
+  .act-body.kind-gap { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row dense; align-content: center; align-items: center; justify-items: center; gap: 6px 18px; }
+  .act-body.kind-gap > .prompt, .act-body.kind-gap > .gapline { grid-column: 1; }
+  .act-body.kind-gap > .gapkeys { grid-column: 2; grid-row: 1 / span 2; margin: 0; gap: 8px; }
+  .act-body.kind-gap .typebtns { max-width: 300px; gap: 6px; }
+  .act-body.kind-gap .keycap { min-width: 44px; height: 44px; font-size: 24px; }
+  .act-body.kind-gap .gw-l { min-width: 44px; height: 54px; font-size: 36px; }
+}

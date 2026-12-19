@@ -35,26 +35,23 @@
   }
 
   /* ---------- Pla de la sessió ---------- */
-  /** Retorna una llista de longitud `n` amb 'base' | 'maze' | 'alt'. El primer exercici sempre és el propi de la parada.
-   *  Un laberint només a les parades triades (hasMaze) i una alternativa (bombolles o parada germana).
-   *  5è–6è: menys varietat (un laberint i, de tant en tant, una alternativa). */
+  /** Retorna una llista de longitud `n` amb 'base' | 'var'. El primer exercici sempre és el propi de la parada.
+   *  v2.16 (petició de l'autor: «una o dues activitats del mateix tipus és suficient»): el joc propi de la parada surt
+   *  com a molt dues vegades; a les posicions 'var' la sessió tria una altra manera de jugar (vegeu `pool` i Session.next):
+   *  completar amb el teclat, sí o no, bombolles/pregunta, una parada germana i, a les parades triades, el laberint.
+   *  Cap tipus de joc es repeteix més de dues vegades (el laberint, una). */
   function plan(unit, n) {
     const out = Array.from({ length: n }, () => 'base');
     if (!unit || !(unit.kind === 'lesson' || unit.kind === 'gate') || n < 4) return out;
-    const gi = typeof unit.gi === 'number' ? unit.gi : 1;
-    // v2.11.1: el laberint barrejat només surt a algunes parades (vegeu hasMaze), un per partida.
-    const want = hasMaze(unit) ? ['maze'] : [];
-    if (gi <= 6 || Math.random() < 0.5) want.push('alt');
-    if (!want.length || (want.length === 1 && gi <= 6)) want.push('sib'); // sense laberint: un joc d'una parada germana
-    // Posicions no consecutives entre 1 i n-1.
-    let free = U.shuffle(Array.from({ length: n - 1 }, (_, i) => i + 1));
-    const pos = [];
-    for (const p of free) { if (pos.length >= want.length) break; if (!pos.some((q) => Math.abs(q - p) < 2)) pos.push(p); }
-    free = free.filter((p) => !pos.includes(p));
-    while (pos.length < want.length && free.length) pos.push(free.shift());
-    pos.sort((a, b) => a - b);
-    U.shuffle(want).forEach((t, k) => { if (pos[k] != null) out[pos[k]] = t; });
+    const second = U.rand(2, n - 1);
+    for (let i = 1; i < n; i++) if (i !== second) out[i] = 'var';
     return out;
+  }
+  /** Maneres de jugar disponibles per a les posicions 'var' d'una parada. */
+  function pool(unit) {
+    const p = ['gap', 'tf', 'alt', 'sib'];
+    if (hasMaze(unit)) p.push('maze');   // v2.11.1: el laberint barrejat només a algunes parades, un per partida
+    return p;
   }
 
   /* ---------- Mesura de les opcions (perquè càpiguen en una casella o una bombolla) ---------- */
@@ -212,10 +209,117 @@
     });
   }
 
+  /* ---------- v2.16: completar amb el teclat (lletres o números que falten) ---------- */
+  const plain = (html) => String(html || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim();
+  // Interrogant d'un forat dins de l'enunciat: <span class="... gap ...">?</span> (operacions, sèries, paraules amb una lletra que falta).
+  const MARK = /<span class="([^"]*\b(?:gap|seq-q|qv-gap)\b[^"]*)"([^>]*)>\?<\/span>/;
+  const isNum = (t) => /^\d{1,4}$/.test(t);
+  const isWord = (t) => /^[\p{L}·'’-]{2,12}$/u.test(t);
+  function langOf(ex, o) {
+    const sy = o && Array.isArray(o.say) && o.say.find((x) => x && x.lang);
+    if (sy) return sy.lang;
+    return ex.lang || (ex.area === 'en' ? 'en' : 'ca');
+  }
+  /** Paraula amb 1–2 lletres per completar (es trien lletres sense accent ni punt volat). */
+  function wordLine(w, lang, level) {
+    const letters = Array.from(w);
+    const slots = letters.map((c, i) => i).filter((i) => /^[a-z]$/.test(letters[i].toLowerCase()) && letters[i].toLowerCase() === letters[i].toLowerCase().normalize('NFD'));
+    if (!slots.length) return null;
+    const k = level >= 3 && letters.length >= 5 && slots.length >= 2 ? 2 : 1;
+    let pick = U.shuffle(slots.slice());
+    const sel = [];
+    for (const i of pick) { if (sel.length >= k) break; if (!sel.some((j) => Math.abs(j - i) < 2)) sel.push(i); }
+    sel.sort((a, b) => a - b);
+    const up = lang === 'ca' && OM.text && OM.text.mode && OM.text.mode() === 'upper';
+    const sh = (c) => U.esc(up ? c.toLocaleUpperCase('ca') : (lang === 'ca' ? c : c));
+    let g = 0;
+    const html = '<div class="gapword' + (lang === 'en' ? ' en' : '') + '">' + letters.map((c, i) => (sel.includes(i) ? '<span class="gw-l gap gbox" data-g="' + (g++) + '"></span>' : '<span class="gw-l">' + sh(c) + '</span>')).join('') + '</div>';
+    return { html, gaps: sel.map((i) => letters[i].toLowerCase()) };
+  }
+  function gapFrom(ex) {
+    const prompt = (ex.prompt && ex.prompt.html) || '';
+    let ans = null, word = null, lang = ex.lang || (ex.area === 'en' ? 'en' : 'ca');
+    if (ex.kind === 'type') {
+      if (ex.numeric) ans = String(ex.answer);
+      else if (isWord(String(ex.answer)) && !ex.model) word = String(ex.answer);
+    } else if (ex.kind === 'choice') {
+      if (['audio', 'patterns'].includes(ex.mode) || ex.options.some((o) => o.speaker)) return null;
+      const good = ex.options.find((o) => String(o.value) === String(ex.answer));
+      if (!good) return null;
+      const t = plain(good.html), texts = ex.options.map((o) => plain(o.html));
+      if (new Set(texts).size !== texts.length) return null;
+      if (isNum(t) && texts.every((x) => /^\d{1,5}$/.test(x))) ans = t;
+      else if (/^\p{L}{1,2}$/u.test(t) && MARK.test(prompt)) { ans = t.toLowerCase(); lang = langOf(ex, good); }
+      else if (isWord(t) && texts.every((x) => isWord(x))) { word = t.toLowerCase(); lang = langOf(ex, good); }
+    } else if (ex.kind === 'build') {
+      const c = asChoice(ex);
+      if (!c) return null;
+      const t = plain((c.options.find((o) => o.value === c.answer) || {}).html);
+      if (isNum(t) || /^\p{L}{1,3}$/u.test(t)) { ans = t.toLowerCase(); if (!MARK.test(c.prompt.html)) return null; return gapEx(ex, { html: c.prompt.html.replace(MARK, (m, cls, rest) => '<span class="' + cls + ' gbox" data-g="0"' + rest + '></span>'), sayBtn: c.prompt.sayBtn }, null, [ans], lang, [L('Escriu la peça que falta.', 'Type the missing piece.')]); }
+      return null;
+    }
+    if (ans != null && ans !== '') {
+      const numeric = isNum(ans);
+      if (MARK.test(prompt)) {
+        const html = prompt.replace(MARK, (m, cls, rest) => '<span class="' + cls + ' gbox" data-g="0"' + rest + '></span>');
+        return gapEx(ex, { html, sayBtn: ex.prompt.sayBtn }, null, [ans], lang, [numeric ? L('Escriu el número que falta.', 'Type the missing number.') : L('Escriu la lletra que falta.', 'Type the missing letter.')]);
+      }
+      if (!numeric) return null;
+      return gapEx(ex, ex.prompt, '<div class="gapnum"><span class="gw-l gap gbox" data-g="0"></span></div>', [ans], lang, [L('Escriu el número amb el teclat.', 'Type the number on the keyboard.')]);
+    }
+    if (word) {
+      const wl = wordLine(word, lang, ex.level || 1);
+      if (!wl) return null;
+      return gapEx(ex, ex.prompt, wl.html, wl.gaps, lang, [wl.gaps.length > 1 ? L('Completa la paraula: escriu les lletres que falten.', 'Complete the word: type the missing letters.') : L('Completa la paraula: escriu la lletra que falta.', 'Complete the word: type the missing letter.')], word);
+    }
+    return null;
+  }
+  function gapEx(ex, prompt, line, gaps, lang, intro, word) {
+    const numeric = gaps.every((g) => /^\d+$/.test(g));
+    let keys;
+    if (numeric) keys = '1234567890'.split('');
+    else {
+      const need = Array.from(new Set(gaps.join('').split('')));
+      const pool = (lang === 'en' ? 'aeioumpstlnrcbd' : 'aeioumpstlnrcbd').split('').filter((c) => !need.includes(c));
+      keys = U.shuffle(need.concat(U.sample(pool, Math.max(2, 6 - need.length))));
+    }
+    const wsay = word ? [{ text: word, lang }] : [];
+    return keep(ex, {
+      kind: 'gap', variant: 'gap', prompt: { html: (prompt && prompt.html) || '', sayBtn: (prompt && prompt.sayBtn) || (wsay.length ? wsay : ex.say) },
+      line: line || '', gaps, keys, numeric, lang,
+      say: (ex.kind === 'choice' || ex.kind === 'type' ? (ex.say || []) : []).concat(intro).concat(wsay),
+      hint: ex.hint || [L('Mira-ho bé i torna-ho a provar.', 'Look carefully and try again.')],
+      answer: gaps.join('|'),
+    });
+  }
+
+  /* ---------- v2.16: sí o no (és aquesta la resposta?) ---------- */
+  function tfFrom(ex) {
+    const c = asChoice(ex);
+    if (!c || c.options.length < 2) return null;
+    const good = c.options.find((o) => o.value === c.answer);
+    const yes = Math.random() < 0.5;
+    const cand = yes ? good : U.pick(c.options.filter((o) => o !== good));
+    if (!cand || !good) return null;
+    return keep(ex, {
+      kind: 'choice', variant: 'tf', layout: 'row', tf: true,
+      prompt: { html: ((c.prompt && c.prompt.html) || '') + '<div class="tf-cand"><span class="tf-q">🤔</span>' + cand.html + '</div>', sayBtn: (c.prompt && c.prompt.sayBtn) || c.say },
+      say: (c.say || []).concat(cand.say || []).concat([L('És aquesta la resposta? Sí o no?', 'Is this the answer? Yes or no?')]),
+      options: [{ html: '<span class="tf-ic">👍</span><b>' + U.esc(OM.Lt('Sí', 'Yes')) + '</b>', value: 'yes', key: 'S' }, { html: '<span class="tf-ic">👎</span><b>' + U.esc(OM.Lt('No', 'No')) + '</b>', value: 'no', key: 'N' }],
+      answer: yes ? 'yes' : 'no',
+      hint: c.hint,
+    });
+  }
+
+  /** Tipus de joc d'un exercici (per no repetir-ne cap més de dues vegades a la mateixa partida). */
+  const sig = (ex) => (!ex ? '' : ex.variant === 'choice' ? 'choice' : ex.variant || (ex.kind + (ex.kind === 'choice' && ex.mode ? ':' + ex.mode : '')));
+
   /** Aplica una variant a un exercici generat. Retorna l'exercici nou o null si aquest exercici no s'hi presta. */
   function apply(ex, slot) {
     if (!ex || slot === 'base') return null;
     try {
+      if (slot === 'gap') return gapFrom(ex);
+      if (slot === 'tf') return tfFrom(ex);
       if (slot === 'maze') {
         if (ex.kind === 'build') return mazeFromBuild(ex);
         if (ex.kind === 'type') return mazeFromType(ex);
@@ -235,7 +339,7 @@
     return null;
   }
   /** Indica si val la pena tornar a generar l'exercici per intentar la variant (el tipus s'hi presta). */
-  const canTry = (ex, slot) => !!ex && slot !== 'sib' && (slot === 'maze' ? ['choice', 'sort', 'pairs', 'build', 'type'] : ['choice', 'sort', 'pairs', 'build']).includes(ex.kind) && !(ex.kind === 'sort' && ex.mode === 'share');
+  const canTry = (ex, slot) => !!ex && slot !== 'sib' && (slot === 'gap' ? ['choice', 'build', 'type'] : slot === 'maze' ? ['choice', 'sort', 'pairs', 'build', 'type'] : ['choice', 'sort', 'pairs', 'build']).includes(ex.kind) && !(ex.kind === 'sort' && ex.mode === 'share');
 
   /* ---------- Parades germanes ----------
    * Per a les parades amb un joc que no es pot convertir en laberint ni en bombolles, de quines parades del mateix
@@ -279,5 +383,5 @@
     return list.length ? U.pick(list) : null;
   }
 
-  OM.variety = { plan, apply, canTry, asChoice, sibling, hasMaze, MIX, _size: size };
+  OM.variety = { plan, apply, canTry, asChoice, sibling, hasMaze, sig, pool, MIX, _size: size };
 })();

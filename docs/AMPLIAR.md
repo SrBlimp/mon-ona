@@ -128,6 +128,8 @@ Cada sessió barreja el joc de la parada amb un laberint i unes bombolles del ma
 
 v2.11.1: el laberint barrejat només surt a les parades que retorna `OM.variety.hasMaze(unit)` (1 de cada 3 a infantil, 1 de cada 6 a 1r–3r, 1 de cada 10 a 4t–6è, comptades per món i curs en l'ordre del mapa; `MAZE_EVERY` a `variety.js`). A les altres, la posició `sib` fa servir un exercici d'una parada germana del mateix món i curs amb un altre tipus de joc.
 
+v2.16: **cap tipus de joc més de 2 vegades per partida** (el laberint, 1). `plan()` posa el joc propi de la parada a la posició 0 i a una altra; la resta són `var`, i `Session.next` hi prova, per ordre de menys usades, `gap` (completar amb el teclat la lletra o el número que falta: component `gap` de `widgets3.js`), `tf` (sí o no: «És aquesta la resposta?»), `alt` (bombolles o pregunta), `sib` (parada germana, transformada si el seu joc ja ha sortit 2 vegades) i `maze` (només a les parades de `hasMaze`). El tipus de joc el dona `OM.variety.sig(ex)`. `gap` surt d'opcions numèriques, d'operacions i sèries amb un forat `<span class="... gap">?</span>`, de paraules (es treuen 1–2 lletres sense accent) i de `type` numèrics.
+
 ## Afegir un component d'exercici nou
 
 Afegiu `OM.widgets.nomNou = function (ex, root, ctl) { ...; return { key(e), hint(level), reveal() }; }`.

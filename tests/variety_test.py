@@ -1,6 +1,6 @@
-"""Varietat dins de les parades (v2.9): laberints de respostes, bombolles i preguntes derivades.
+"""Varietat dins de les parades (v2.9; v2.16: completar amb el teclat, sí o no i cap joc més de 2 vegades per partida).
 Comprova:
-  1. quants tipus de joc diferents surten a cada parada (infantil–4t: com a mínim 3 de mitjana; 5è–6è: menys),
+  1. quants tipus de joc diferents surten a cada parada (mínim 3,5 de mitjana) i que cap tipus es repeteix més de 2 vegades,
   2. que totes les variants de totes les parades són vàlides i es dibuixen sense errors (pista i solució incloses),
   3. que es poden resoldre amb clics/tocs (un error no compta com a bo; la resposta bona sí),
   4. que cap text parlat nou fa servir el verb «voler».
@@ -17,14 +17,15 @@ async (grade) => {
   const res = [];
   for (const a of OM.curriculum.areas()) {
     for (const u of OM.curriculum.units(a).filter(u => u.kind === 'lesson' && u.g === grade)) {
-      let tot = 0;
+      let tot = 0, rep = 0;
       for (let s = 0; s < 6; s++) {
-        const sess = new OM.Session(u, { length: 6 });
-        const set = new Set();
-        while (!sess.done) { const ex = sess.next(); set.add(ex.variant || ex.kind); }
-        tot += set.size;
+        const sess = new OM.Session(u, { length: 6 + (s % 3) });
+        const c = {};
+        while (!sess.done) { const ex = sess.next(); const k = OM.variety.sig(ex); c[k] = (c[k] || 0) + 1; }
+        tot += Object.keys(c).length;
+        if (Object.values(c).some(v => v > 2)) { if (sess.length === 6) rep += 100; else rep++; }
       }
-      res.push([u.id, tot / 6]);
+      res.push([u.id, tot / 6, rep]);
     }
   }
   return res;
@@ -39,7 +40,7 @@ async () => {
   const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-5000px;top:0;width:1200px'; document.body.appendChild(host);
   const units = OM.curriculum.AREAS.flatMap(a => OM.curriculum.worlds[a].units.filter(u => u.kind === 'lesson' || u.kind === 'gate'));
   const txt = (say) => (say || []).map(x => typeof x === 'string' ? x : (x && x.text) || '').join(' ');
-  for (const u of units) for (const slot of ['maze', 'alt']) for (const L of [1, 3, 5]) {
+  for (const u of units) for (const slot of ['maze', 'alt', 'gap', 'tf']) for (const L of [1, 3, 5]) {
     OM.store.state.profile.grade = u.g;   // les portes barregen les parades del seu curs
     if (u.concept) OM.store.state.mastery[u.concept] = Object.assign(OM.adaptive.get(u.concept), { level: L });
     const sess = new OM.Session(u, { length: 4 });
@@ -59,6 +60,12 @@ async () => {
         const vals = ex.targets.map(t => t.value).concat(ex.decoys.map(d => d.value));
         if (!ex.ordered && new Set(vals).size !== vals.length) out.fails.push(tag + ': valors repetits ' + vals);
         if (ex.ordered && ex.decoys.some(d => ex.targets.some(t => t.value === d.value))) out.fails.push(tag + ': parany igual que una peça');
+      }
+      if (ex.kind === 'gap') {
+        if (!ex.gaps.length || ex.gaps.some(g => !g)) out.fails.push(tag + ': forats buits');
+        if (!ex.numeric && ex.gaps.join('').split('').some(c => !ex.keys.includes(c))) out.fails.push(tag + ': falta una tecla');
+        const tmp = document.createElement('div'); tmp.innerHTML = (ex.prompt.html || '') + (ex.line || '');
+        if (tmp.querySelectorAll('.gbox').length !== ex.gaps.length) out.fails.push(tag + ': caselles ≠ forats');
       }
       if (ex.kind === 'qpop' || ex.kind === 'choice') {
         const vals = ex.options.map(o => String(o.value));
@@ -84,7 +91,7 @@ async () => {
   const out = { ok: 0, fails: [], kinds: {} };
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:1300px;height:900px;overflow:auto;background:#fff;z-index:999'; document.body.appendChild(host);
   const ids = ['m-add10', 'm-count', 'r-g2', 'r-build', 'r-type', 'r-sortvc', 'en-food', 'en-colors', 'lg-story', 'lg-sortcolor', 'lg-relate', 'lg-diff', 'fe-calm', 'sc-seasons', 'so-transport', 'm-order', 'e3-order', 'ar-colors', 'm3-tables', 'r3-synant'];
-  for (const id of ids) for (const slot of ['maze', 'alt']) for (let rep = 0; rep < 3; rep++) {
+  for (const id of ids) for (const slot of ['maze', 'alt', 'gap', 'tf']) for (let rep = 0; rep < 3; rep++) {
     const u = OM.curriculum.unit(id); if (!u) { out.fails.push(id + ': no existeix'); continue; }
     const sess = new OM.Session(u, { length: 2 }); sess.plan = ['base', slot];
     sess.next(); const ex = sess.next();
@@ -113,6 +120,17 @@ async () => {
         }
         // Teclat: no ha de petar després d'acabar.
         w.key({ key: 'ArrowRight' });
+      } else if (ex.kind === 'gap') {
+        // Error a propòsit (un caràcter que no és) i després la resposta bona amb el teclat; tocant les tecles també.
+        const k = (c) => w.key({ key: c });
+        const bad = ex.numeric ? (ex.gaps[0][0] === '9' ? '8' : '9') : (ex.gaps[0][0] === 'z' ? 'x' : 'z');
+        k(bad); for (let i = 1; i < ex.gaps.join('').length; i++) k(ex.gaps.join('')[i]);   // el primer caràcter ja és dolent
+        k('Enter'); await sleep(50);
+        if (!res.wrong) out.fails.push(tag + ': l\'error no compta');
+        if (res.right) out.fails.push(tag + ': un error compta com a bo');
+        await sleep(350);
+        for (const c of ex.gaps.join('')) { const b = $$('.gapkeys .keycap').find(x => x.textContent.toLowerCase() === c); if (b) b.click(); else k(c); }
+        await sleep(450);
       } else {
         const bub = $$(ex.kind === 'qpop' ? '.qbub' : '.opt');
         const wi = ex.options.findIndex(o => String(o.value) !== String(ex.answer));
@@ -147,6 +165,14 @@ async def main():
             if not r: continue
             avg = sum(x[1] for x in r) / len(r)
             low = [x for x in r if x[1] < 2.5]
+            strict = [x[0] for x in r if x[2] >= 100]
+            reps = [x[0] for x in r if x[2]]
+            print(f'  parades amb un joc repetit més de 2 vegades: {len(reps)} {reps[:10]} (en partides de 6: {len(strict)})')
+            # Partides de 6 (nivells 1–2): mai cap joc més de 2 vegades. Partides de 7–8 (nivells alts) a parades on totes les germanes
+            # són del mateix tipus (p. ex. I3, tot d'opcions): hi pot sortir un 3r cop; falla si passa a més d'un 30 % de les parades.
+            if strict: print('  FALLA: repetició en partides de 6'); fails += len(strict)
+            if len(reps) > len(r) * 0.3: print('  FALLA: massa repeticions'); fails += 1
+            if avg < 3.5: print('  FALLA: mitjana < 3,5'); fails += 1
             print(f'{g}: {len(r)} parades, mitjana {avg:.2f} tipus, amb <2,5: {len(low)} {[(a, round(v, 2)) for a, v in low][:12]}')
             # v2.11.1: menys laberints (1/3 infantil, 1/6 1r–3r, 1/10 4t–6è); la varietat la mantenen les bombolles i les parades germanes.
             if g in ('i3', 'i4', 'i5', 'p1', 'p2') and avg < 2.7: print('  FALLA: mitjana < 2,7'); fails += 1
