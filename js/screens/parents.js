@@ -544,6 +544,8 @@
         b.innerHTML = '<h2>Compte i infants</h2>' +
           '<div class="kpis">' + kpi('Compte', C.user.email) + kpi('En aquest dispositiu juga', linked ? s.profile.name : (C.foreignLink() ? s.profile.name + ' (d\'un altre compte)' : 'Cap infant del compte (dades locals)')) + kpi('Estat', linked ? statusTxt : '—') + (C.isAdmin ? kpi('Rol', 'Administrador (infants i comptes de família)') : '') + '</div>' +
           '<div class="bkbtns"><button class="btn" id="ac-sync">🔄 Sincronitzar ara</button><button class="btn" id="ac-out">Tancar sessió</button></div>' +
+          '<h3>Dispositius amb la sessió oberta</h3><p class="muted small">Ordinadors, tauletes i mòbils on s\'ha entrat amb aquest compte. Si en tanqueu un, deixarà de sincronitzar en menys d\'una hora i demanarà el correu i la contrasenya; el que s\'hi hagi jugat es queda guardat en aquell dispositiu.</p>' +
+          '<div id="sess"><p class="muted">Carregant…</p></div><div class="bkbtns"><button class="btn" id="ac-others">🚪 Tancar la sessió en tots els altres dispositius</button></div>' +
           '<h3>Infants del compte</h3><div class="scroll"><table class="tbl"><thead><tr><th>Nom</th><th>Nen/nena</th><th>Curs</th><th>Últim desament al núvol</th><th></th></tr></thead><tbody>' +
           (C.children.length ? C.children.map((c) => '<tr><td><b>' + U.esc(c.name) + '</b>' + (c.id === linked ? ' <span class="chip ok">juga aquí</span>' : '') + '</td><td>' + (c.gender === 'm' ? 'Nen' : 'Nena') + '</td><td>' + gradeName(c.id === linked ? s.profile.grade || c.grade : c.grade) + '</td><td>' + (c.saved_at ? U.fmtDate(Date.parse(c.saved_at)) : '—') + '</td><td class="acts">' +
             (c.id !== linked ? '<button class="btn sm" data-use="' + c.id + '">▶ Jugar en aquest dispositiu</button><button class="btn sm" data-view="' + c.id + '">👀 Veure progrés</button>' : '') +
@@ -562,6 +564,35 @@
         const busy = async (btn, fn) => { const t = btn.textContent; btn.disabled = true; btn.textContent = '…'; try { await fn(); } catch (ex) { OM.ui.toast(ex.message, 4000); } finally { btn.disabled = false; btn.textContent = t; } };
         U.$('#ac-sync', b).onclick = (e) => busy(e.target, async () => { await C.refreshChildren(); const r = await C.syncActive(); await C.flush(); OM.ui.toast({ pulled: 'S\'ha baixat la versió més nova del núvol', pushed: 'Progrés pujat al núvol', same: 'Ja estava sincronitzat', skip: 'Res a sincronitzar', error: C.status.msg }[r] || 'Fet'); draw(); });
         U.$('#ac-out', b).onclick = async () => { const ok = await OM.ui.modal({ title: 'Tancar sessió?', html: '<p>Caldrà tornar a entrar el correu i la contrasenya per jugar en aquest ordinador. El progrés es manté guardat al dispositiu i al núvol.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar sessió', value: true, cls: 'primary' }], cancelValue: false }); if (ok) { await C.signOut(); OM.ui.go('start'); } };
+        // v2.17: dispositius amb la sessió oberta (supabase/v2.17-sessions.sql). Si les funcions no hi són, només queda el botó de tancar-les totes.
+        const sessBox = U.$('#sess', b);
+        const drawSessions = async () => {
+          let list;
+          try { list = await C.listSessions(); } catch (ex) {
+            sessBox.innerHTML = '<p class="cbox small">' + (ex.missing ? 'Per veure la llista de dispositius, cal executar una vegada <b>supabase/v2.17-sessions.sql</b> a Supabase (SQL Editor). Mentrestant, podeu tancar la sessió en tots els altres dispositius alhora.' : '⚠️ No s\'ha pogut carregar la llista: ' + U.esc(ex.message)) + '</p>';
+            return;
+          }
+          if (!sessBox.isConnected) return;
+          sessBox.innerHTML = '<div class="scroll"><table class="tbl"><thead><tr><th>Dispositiu</th><th>Últim ús</th><th>Entrada</th><th></th></tr></thead><tbody>' +
+            list.map((x) => '<tr><td>' + x.device.icon + ' <b>' + U.esc(x.device.name) + '</b>' + (x.is_current ? ' <span class="chip ok">aquest dispositiu</span>' : '') + '</td><td>' + (x.last_seen ? U.fmtDate(Date.parse(x.last_seen)) : '—') + '</td><td>' + (x.created_at ? U.fmtDate(Date.parse(x.created_at)) : '—') + '</td><td class="acts">' +
+              (x.is_current ? '' : '<button class="btn sm" data-sout="' + U.esc(x.id) + '">🚪 Tancar</button>') + '</td></tr>').join('') +
+            (list.length ? '' : '<tr><td colspan="4" class="muted">No hi ha cap sessió oberta.</td></tr>') + '</tbody></table></div>';
+          U.$$('[data-sout]', sessBox).forEach((y) => {
+            y.onclick = async () => {
+              const x = list.find((z) => z.id === y.dataset.sout);
+              const ok = await OM.ui.modal({ title: 'Tancar la sessió?', html: '<p>Es tancarà la sessió a <b>' + U.esc(x.device.name) + '</b>. En menys d\'una hora deixarà de sincronitzar i demanarà el correu i la contrasenya. El progrés que hi hagi es queda guardat en aquell dispositiu.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar la sessió', value: true, cls: 'primary' }], cancelValue: false });
+              if (!ok) return;
+              busy(y, async () => { await C.revokeSession(x.id); OM.ui.toast('Sessió tancada: ' + x.device.name, 4000); await drawSessions(); });
+            };
+          });
+        };
+        drawSessions();
+        U.$('#ac-others', b).onclick = async (e) => {
+          const btn = e.currentTarget;
+          const ok = await OM.ui.modal({ title: 'Tancar la sessió en els altres dispositius?', html: '<p>Aquest dispositiu continuarà connectat. Els altres deixaran de sincronitzar en menys d\'una hora i demanaran el correu i la contrasenya. El progrés que hi hagi es queda guardat en cada dispositiu.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar-les', value: true, cls: 'primary' }], cancelValue: false });
+          if (!ok) return;
+          busy(btn, async () => { await C.signOutOthers(); OM.ui.toast('Sessió tancada en els altres dispositius ✔', 4000); await drawSessions(); });
+        };
         U.$('#addkid', b).onsubmit = (e) => { e.preventDefault(); busy(e.submitter || U.$('#addkid button', b), async () => { const r = await C.addChild(U.$('#ak-name', b).value, U.$('#ak-g', b).value, U.$('#ak-grade', b).value); OM.ui.toast(r.name + (r.gender === 'm' ? ' afegit ✔' : ' afegida ✔')); draw(); }); };
         const up = U.$('#ac-upload', b);
         if (up) up.onclick = (e) => busy(e.target, async () => { await C.uploadLocalAsNew(); OM.ui.toast('Progrés pujat al núvol ✔'); draw(); });

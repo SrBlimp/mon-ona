@@ -34,6 +34,29 @@
     return m || 'Error desconegut.';
   }
 
+  /** v2.17: nom aproximat d'un dispositiu a partir del navegador (user agent) que guarda Supabase.
+   *  L'iPad amb Safari es presenta com un Mac: no es poden distingir. */
+  function describeDevice(ua) {
+    ua = String(ua || '');
+    if (!ua) return { icon: '❔', name: 'Dispositiu desconegut' };
+    let os = '', icon = '💻';
+    if (/iPhone/.test(ua)) { os = 'iPhone'; icon = '📱'; }
+    else if (/iPad/.test(ua)) { os = 'iPad'; icon = '📱'; }
+    else if (/Android/.test(ua)) { os = /Mobile/.test(ua) ? 'mòbil Android' : 'tauleta Android'; icon = '📱'; }
+    else if (/CrOS/.test(ua)) os = 'Chromebook';
+    else if (/Macintosh|Mac OS X/.test(ua)) os = 'Mac o iPad';
+    else if (/Windows/.test(ua)) os = 'Windows';
+    else if (/Linux/.test(ua)) os = 'Linux';
+    let br = '';
+    if (/Edg\//.test(ua)) br = 'Edge';
+    else if (/OPR\/|Opera/.test(ua)) br = 'Opera';
+    else if (/Firefox\/|FxiOS/.test(ua)) br = 'Firefox';
+    else if (/Chrome\/|CriOS/.test(ua)) br = 'Chrome';
+    else if (/Safari\//.test(ua)) br = 'Safari';
+    const name = [br, os].filter(Boolean).join(' · ') || 'Navegador desconegut';
+    return { icon, name };
+  }
+
   /* v2.2: curs de l'infant. La columna `grade` de `children` és opcional (supabase/v2.2-curs.sql):
    * si encara no s'ha creat, l'app funciona igual (el curs viatja dins de l'estat). */
   const GRADES = ['i3', 'i4', 'i5', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
@@ -168,6 +191,31 @@
       this.user = null; this.children = []; this.isAdmin = false;
       lsSet(LS_CHILDREN, null); lsSet(LS_ADMIN, null); lsSet(LS_USER, null);
       this.setStatus('signedout');
+    },
+    /* v2.17: sessions obertes del compte en altres dispositius.
+     * Tancar-les totes alhora ho fa Supabase Auth directament (`scope: 'others'`).
+     * Veure-les i tancar-ne una de concreta necessita les funcions `my_sessions` i `revoke_my_session`
+     * (supabase/v2.17-sessions.sql): si encara no s'han creat, `listSessions` llança un error amb `missing = true`.
+     * Un dispositiu tancat deixa de sincronitzar quan ha de renovar la sessió (com a molt 1 h): llavors demana tornar a entrar. */
+    async signOutOthers() {
+      const { error } = await this.client.auth.signOut({ scope: 'others' });
+      if (error) throw new Error(friendlyError(error));
+    },
+    async listSessions() {
+      const { data, error } = await this.client.rpc('my_sessions');
+      if (error) {
+        const m = String(error.message || '') + ' ' + String(error.code || '');
+        const ex = new Error(/my_sessions|PGRST202|42883|schema cache/i.test(m) ? 'Falta crear les funcions de les sessions a Supabase (supabase/v2.17-sessions.sql).' : friendlyError(error));
+        ex.missing = /my_sessions|PGRST202|42883|schema cache/i.test(m);
+        throw ex;
+      }
+      return (data || []).map((r) => Object.assign({}, r, { device: describeDevice(r.user_agent) }));
+    },
+    async revokeSession(id) {
+      const { data, error } = await this.client.rpc('revoke_my_session', { sid: id });
+      if (error) throw new Error(friendlyError(error));
+      if (!data) throw new Error('Aquesta sessió ja estava tancada.');
+      return true;
     },
     async checkAdmin() {
       const { data, error } = await this.client.from('admins').select('user_id').eq('user_id', this.user.id).maybeSingle();

@@ -98,20 +98,36 @@
             // MOCK_AUTH=invalid: la sessió ja no és vàlida (p. ex. contrasenya canviada)
             const m = localStorage.getItem('MOCK_AUTH');
             if (m === 'down') return { data: { session: null }, error: { name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' } };
-            if (m === 'invalid') { localStorage.removeItem('MOCKSESSION'); return { data: { session: null }, error: { name: 'AuthApiError', status: 400, message: 'Invalid Refresh Token' } }; }
-            return { data: { session: sess() } };
+            const cur = sess();
+            // v2.17: sessió tancada des d'un altre dispositiu → la renovació falla com a Supabase.
+            const revoked = cur && cur.sid && !(load().sessions || []).some((x) => x.id === cur.sid);
+            if (m === 'invalid' || revoked) { localStorage.removeItem('MOCKSESSION'); return { data: { session: null }, error: { name: 'AuthApiError', status: 400, message: 'Invalid Refresh Token' } }; }
+            return { data: { session: cur } };
           },
           onAuthStateChange(fn) { listeners.push(fn); return { data: { subscription: { unsubscribe() {} } } }; },
           async signInWithPassword({ email, password }) {
             const u = users(load()).find((x) => x.email === email && x.pw === password);
             if (!u) return { data: {}, error: { message: 'Invalid login credentials' } };
             if (u.disabled) return { data: {}, error: { message: 'User is banned' } };
-            const s = { user: { id: u.id, email: u.email } };
+            // v2.17: cada entrada crea una sessió (com auth.sessions), amb el navegador que l'ha oberta.
+            const db = load(); db.sessions = db.sessions || [];
+            const now = new Date().toISOString();
+            const s = { user: { id: u.id, email: u.email }, sid: 's-' + Date.now().toString(36) + '-' + (++uuid) };
+            db.sessions.push({ id: s.sid, user_id: u.id, created_at: now, last_seen: now, user_agent: navigator.userAgent });
+            save(db);
             localStorage.setItem('MOCKSESSION', JSON.stringify(s));
             listeners.forEach((f) => f('SIGNED_IN', s));
             return { data: { user: s.user, session: s }, error: null };
           },
-          async signOut() { localStorage.removeItem('MOCKSESSION'); listeners.forEach((f) => f('SIGNED_OUT', null)); return { error: null }; },
+          async signOut(opts) {
+            const cur = sess(), db = load(), scope = (opts && opts.scope) || 'global';
+            if (cur && db.sessions) {
+              db.sessions = db.sessions.filter((x) => x.user_id !== cur.user.id || (scope === 'others' && x.id === cur.sid) || (scope === 'local' && x.id !== cur.sid));
+              save(db);
+            }
+            if (scope === 'others') return { error: null };
+            localStorage.removeItem('MOCKSESSION'); listeners.forEach((f) => f('SIGNED_OUT', null)); return { error: null };
+          },
         },
         from(t) { return query(t, me); },
         // Edge Function admin-users (supabase/functions/admin-users/index.ts). MOCK_FN=missing → 404 (no desplegada).
@@ -159,8 +175,19 @@
             return err(400, 'Acció desconeguda.');
           },
         },
-        async rpc(name) {
+        async rpc(name, args) {
           const db = load();
+          // v2.17: funcions de supabase/v2.17-sessions.sql. MOCK_RPC=missing → encara no s'han creat.
+          if (name === 'my_sessions' || name === 'revoke_my_session') {
+            await new Promise((r) => setTimeout(r, 30));
+            if (localStorage.getItem('MOCK_RPC') === 'missing') return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.' + name + ' without parameters in the schema cache' } };
+            const cur = sess(); db.sessions = db.sessions || [];
+            if (!cur) return { data: null, error: { message: 'JWT expired' } };
+            if (name === 'my_sessions') return { data: db.sessions.filter((x) => x.user_id === cur.user.id).map((x) => ({ id: x.id, created_at: x.created_at, last_seen: x.last_seen, user_agent: x.user_agent, is_current: x.id === cur.sid })).sort((a, b) => b.last_seen.localeCompare(a.last_seen)), error: null };
+            const n = db.sessions.length;
+            db.sessions = db.sessions.filter((x) => !(x.id === args.sid && x.user_id === cur.user.id));
+            save(db); return { data: db.sessions.length < n, error: null };
+          }
           if (name !== 'admin_list_children' || !db.admins.some((a) => a.user_id === me())) return { data: [], error: null };
           return { data: db.children.map((c) => { const p = db.progress.find((x) => x.child_id === c.id); return { id: c.id, name: c.name, gender: c.gender, parent_email: users(db).find((u) => u.id === c.parent_id).email, saved_at: p ? p.saved_at : null, created_at: c.created_at }; }), error: null };
         },

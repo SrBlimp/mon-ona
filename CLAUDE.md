@@ -124,6 +124,7 @@ OM_URL=http://localhost:8001/index.html python3 drag_stuck.py    # (v2.13.2) arr
 OM_URL=http://localhost:8001/index.html python3 sky_back.py      # (v2.13.2) el cel d'estrelles té «Tornar» (Trofeus amb la mateixa pestanya, casa) i no hereta .sky dels globus
 OM_URL=http://localhost:8001/index.html python3 album_themes_test.py  # (v2.14) temes de l'àlbum (clàssic, superherois, futbol), tria d'equip, carta especial, fusió; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 house_tidy.py  # (v2.15) casa amb habitacions: endreçar, barrejar, desfer, portar a una altra habitació, paret per habitació (5 mides); captures a SHOTS=...
+python3 sessions_test.py   # (v2.17) dispositius amb la sessió oberta: llista, tancar-ne un, tancar els altres, sense SQL; Supabase simulat
 # també: flow.py flow2.py parents_tour.py robust.py adapt.py instr_lang.py lang_all.py said.py case_problems.py name_test.py
 ```
 
