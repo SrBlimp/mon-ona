@@ -54,6 +54,7 @@ el-mon-de-lona/
 │   │   ├── gen-high.js     v2.8: cicle superior 5è–6è (m5.*, r5.*, e5.*, sc5.*, so5.*, ro5.*)
 │   │   ├── gen-art.js      v2.8: món de l'art i la música (ar.*)
 │   │   ├── gen-plus.js     v2.11: generador genèric de bancs (`px`: pic, quiz, sort, order, pairs) i px.* procedimentals
+│   │   ├── gen-abac.js     v2.18: món de l'àbac (àbac japonès: llegir, posar, sumar i restar amb boles, tutor pas a pas)
 │   │   ├── gen-robot.js    v2.7: món dels robots (ro.*: programar, caçar l'error, bucles, condicions, sèries, deduccions)
 │   │   ├── gen-early.js    v2.5: parades noves d'I3 i I5 (m.size, m.many, m.dice, m.ordinal, m.before, m.days, m.measure, r.vocab, r.long, r.same)
 │   │   └── session.js      Sessions curtes amb dificultat ajustada exercici a exercici
@@ -63,6 +64,7 @@ el-mon-de-lona/
 │   │   ├── mascot.js       En Marrac (SVG animat i personalitzable) i frases de felicitació
 │   │   ├── widgets.js      Components d'exercici: triar, escriure, ordenar, manipular, memòria, monedes, teclat, repetir, fletxes
 │   │   ├── widgets2.js     v2.0: classificar, trobar, pintar, sudoku, programar, recorreguts, trencaclosques, tangram, recta, què falta, parelles, llums, base 10, posar l'hora
+│   │   ├── abacus.js       v2.18: àbac interactiu (tocar, arrossegar, teclat), component `abacus` i pantalla de l'àbac lliure
 │   │   └── fx.js           Confeti i efectes
 │   ├── screens/            PANTALLES
 │   │   ├── home.js         Inici, menú principal, mapa d'aventures, descans

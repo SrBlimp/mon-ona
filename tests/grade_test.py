@@ -91,6 +91,7 @@ async def main():
         await pg.evaluate("OM.store.change(s => { s.profile.grade = 'p2'; }, { now: true })")
         p2 = await pg.evaluate(SNAP)
         for a, info in p2['out'].items():
+            if a == 'abac': continue   # camí propi, igual per a tots els cursos (v2.18)
             check(a + ' (2n): només parades d\'1r i 2n', set(info['gis']) <= {3, 4}, str(set(info['gis'])))
             check(a + ' (2n): cap parada jugada tancada', set(info['played']) <= set(info['open']))
         await pg.evaluate("OM.store.change(s => { s.profile.grade = 'i4'; }, { now: true })")
@@ -128,10 +129,10 @@ async def main():
 
         # 8) 6è (v2.8: ja té mons): l'inici es mostra sense avís de «preparant»
         await pg.evaluate("OM.store.change(s => { s.profile.grade = 'p6'; }, { now: true }); OM.ui.go('home')"); await pg.wait_for_timeout(300)
-        check('6è: l\'inici mostra els 7 mons de 6è', await pg.locator('.world-card').count() == 7 and 'preparant' not in await pg.inner_text('#screen'))
+        check('6è: l\'inici mostra els 8 mons de 6è (amb l\'àbac, v2.18)', await pg.locator('.world-card').count() == 8 and 'preparant' not in await pg.inner_text('#screen'))
         await pg.evaluate("OM.store.change(s => { s.profile.grade = 'p3'; }, { now: true }); OM.ui.go('home')"); await pg.wait_for_timeout(300)
         cards = await pg.evaluate("OM.curriculum.areas()")
-        check('3r: surten els mons amb parades de 2n per repassar (no el de les emocions, que acaba a 2n)', cards == ['read', 'math', 'en', 'logic', 'sci', 'soc', 'art'], str(cards))
+        check('3r: surten els mons amb parades de 2n per repassar (no el de les emocions, que acaba a 2n)', cards == ['read', 'math', 'en', 'logic', 'sci', 'soc', 'art', 'abac'], str(cards))
 
         # 9) Pares → Configuració: canviar el curs
         await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.wait_for_selector('#s-grade')
@@ -141,7 +142,7 @@ async def main():
         check('Pares: curs de números = 1r', await pg.evaluate("OM.store.state.settings.areaGrade.math") == 'p1')
         await pg.select_option('select[data-agrade="math"]', ''); await pg.wait_for_timeout(200)
         check('Pares: curs de números torna al general', 'math' not in await pg.evaluate("OM.store.state.settings.areaGrade"))
-        check('Pares (v2.3): un sol desplegable de curs per món, sense ajust', await pg.locator('select[data-off]').count() == 0 and await pg.locator('select[data-agrade]').count() == len(await pg.evaluate('OM.curriculum.AREAS')))
+        check('Pares (v2.3): un sol desplegable de curs per món, sense ajust', await pg.locator('select[data-off]').count() == 0 and await pg.locator('select[data-agrade]').count() == await pg.evaluate('OM.curriculum.AREAS.filter(a => !OM.curriculum.worlds[a].path).length'))
         check('Pares (v2.3): els ajustos antics es conserven a l\'estat', await pg.evaluate("(() => { OM.store.change(s => { s.settings.areaOffset.math = -1; }, { now: true }); return OM.store.state.settings.areaOffset.math; })()") == -1)
         await pg.screenshot(path='grade_parents.png', full_page=False)
 

@@ -50,7 +50,9 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
 - **Cursos (v2.2):** `profile.grade` (`i3`…`i5`, `p1`…`p6`) obligatori (pantalla `grade`; `ui.go` hi porta si falta). Cada parada té `g`
   (taula `GRADE_OF` de `curriculum.js` o `{ g: 'p3' }` al constructor); `C.units(area)` retorna curs anterior + curs + (opcional) següent;
   `C.areas()` els mons del curs; `settings.areaGrade` curs de cada món (Pares → «Curs de cada món»), `settings.showNext` reptes del curs següent.
-  Mai es tanca una parada jugada. Mons: `read math en logic feel sci soc robot art` (v2.3: 🌱 el jardí de les emocions, I3–2n; v2.6: 🔬 ciència i 🗺️ la gent i els llocs; v2.7: 3r–4t a tots els mons i 🤖 el taller dels robots des de 4t, on passa la lògica; v2.8: 5è–6è i 🎨 l'art i la música, I3–6è).
+  Mai es tanca una parada jugada. Mons: `read math en logic feel sci soc robot art` (v2.3: 🌱 el jardí de les emocions, I3–2n; v2.6: 🔬 ciència i 🗺️ la gent i els llocs; v2.7: 3r–4t a tots els mons i 🤖 el taller dels robots des de 4t, on passa la lògica; v2.8: 5è–6è i 🎨 l'art i la música, I3–6è; v2.18: 🧮 `abac`, l'àbac, I5–6è).
+  Un món amb `path: true` (`abac`) és un **camí propi**: igual per a tots els cursos, sempre des de la primera etapa; `C.gradeOf` hi retorna `''`
+  i no surt a «Curs de cada món». A I3–I4 només surt si els pares l'activen (`settings.showAbac`).
 - **Motor adaptatiu** (`js/core/adaptive.js`): model per concepte, nivells 1–5, Leitner (caixes de 0‑1‑2‑4‑7‑14‑30‑60 dies, `LEITNER_DAYS`). Una unitat pot tenir `lvlMin`;
   la sessió fa servir `max(dificultat, lvlMin)`. L'ajust ±2 per àrea (`settings.areaOffset`) es va retirar a la 2.3 (es conserva a l'estat, no s'aplica).
 - **Generadors** (`OM.gen[...]`, a `js/engine/gen-*.js`) reben `{unit, concept, level, used}` i retornen un exercici JSON
@@ -70,8 +72,8 @@ index.html  sw.js  manifest.webmanifest  README.md  CLAUDE.md  PROJECT_STATUS.md
 .nojekyll  .gitignore                                            (pendents d'afegir: vegeu PROJECT_STATUS.md §7)
 js/core/     util schema merge storage store cloud speech sound adaptive rewards
 js/content/  english catalan math logic more feel science society mid high plus-inf plus-prim plus-prim2 plus-prim3 rewards-data album-themes curriculum   (dades pures)
-js/engine/   gen-english gen-math gen-reading gen-logic gen-more gen-feel gen-early gen-sci gen-soc gen-mid gen-robot gen-high gen-art gen-plus session variety
-js/ui/       viz mascot fx core widgets widgets2 widgets3 album-art
+js/engine/   gen-english gen-math gen-reading gen-logic gen-more gen-feel gen-early gen-sci gen-soc gen-mid gen-robot gen-high gen-art gen-plus gen-abac session variety
+js/ui/       viz mascot fx core widgets widgets2 widgets3 abacus album-art
 js/screens/  activity home media rewards bonus parents
 js/games/    minigames.js       js/app.js       js/config.js     js/vendor/supabase.js
 assets/fonts/  assets/icons/
@@ -125,6 +127,7 @@ OM_URL=http://localhost:8001/index.html python3 sky_back.py      # (v2.13.2) el 
 OM_URL=http://localhost:8001/index.html python3 album_themes_test.py  # (v2.14) temes de l'àlbum (clàssic, superherois, futbol), tria d'equip, carta especial, fusió; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 house_tidy.py  # (v2.15) casa amb habitacions: endreçar, barrejar, desfer, portar a una altra habitació, paret per habitació (5 mides); captures a SHOTS=...
 python3 sessions_test.py   # (v2.17) dispositius amb la sessió oberta: llista, tancar-ne un, tancar els altres, sense SQL; Supabase simulat
+OM_URL=http://localhost:8001/index.html python3 abac_test.py    # (v2.18) món de l'àbac: cursos, exercicis vàlids ca/en, jugar les 12 parades, àbac lliure, pistes, pares; captures a SHOTS=...
 # també: flow.py flow2.py parents_tour.py robust.py adapt.py instr_lang.py lang_all.py said.py case_problems.py name_test.py
 ```
 

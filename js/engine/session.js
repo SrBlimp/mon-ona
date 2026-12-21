@@ -39,7 +39,7 @@
       const src = this.sources ? U.pick(this.sources) : this.unit;
       // Algunes parades reprenen un concepte ja treballat amb més dificultat (lvlMin).
       const level = Math.max(OM.adaptive.difficulty(src.concept, src.area), src.lvlMin || 1);
-      const ctx = { unit: src, concept: src.concept, area: src.area, level, used: this.used, prevMode: this.prevMode, index: this.i };
+      const ctx = { unit: src, concept: src.concept, area: src.area, level, used: this.used, prevMode: this.prevMode, index: this.i, session: this.kind };
       const gen = OM.gen[src.gen];
       let ex;
       try { ex = gen(ctx); } catch (e) { console.error('Generador', src.gen, e); ex = null; }
@@ -137,7 +137,8 @@
   function dailyUnit() {
     const sources = [];
     C().areas().forEach((a) => {   // v2.2: només els mons del curs
-      const lessons = C().available(a).filter((u) => u.kind === 'lesson');
+      // v2.18: d'un món de camí propi (l'àbac), només les lliçons ja fetes: les noves s'han d'aprendre primer amb el tutor.
+      const lessons = C().available(a).filter((u) => u.kind === 'lesson' && (!C().worlds[a].path || C().unitProgress(u).plays));
       if (lessons.length) sources.push(...U.sample(lessons, Math.min(a === 'logic' ? 1 : 2, lessons.length)));
     });
     return { unit: { id: 'daily', area: 'play', kind: 'daily', title: 'Repte del dia', icon: '🎁', concept: '' }, sources };

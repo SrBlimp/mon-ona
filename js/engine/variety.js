@@ -316,7 +316,7 @@
 
   /** Aplica una variant a un exercici generat. Retorna l'exercici nou o null si aquest exercici no s'hi presta. */
   function apply(ex, slot) {
-    if (!ex || slot === 'base') return null;
+    if (!ex || slot === 'base' || ex.noVary) return null;   // v2.18 noVary: exercicis que només tenen sentit tal com són
     try {
       if (slot === 'gap') return gapFrom(ex);
       if (slot === 'tf') return tfFrom(ex);
@@ -369,6 +369,7 @@
   function sibling(unit, slot, baseKind) {
     if (slot === 'sib' && OM.curriculum) {
       // Qualsevol parada d'exercicis del mateix món i curs (no contes ni minijocs), d'un altre generador.
+      if (OM.curriculum.worlds[unit.area].path) return null;   // v2.18: en un camí propi no es barregen parades que encara no toquen
       const list = OM.curriculum.worlds[unit.area].units.filter((u) => u.kind === 'lesson' && u.g === unit.g && u.id !== unit.id && u.gen !== unit.gen && !/maze|route/.test(u.gen) && OM.gen[u.gen]);
       return list.length ? U.pick(list) : null;
     }

@@ -25,6 +25,9 @@
   const S = (id, storyId, icon, g) => Object.assign(story(id, storyId, icon), { g, added: '2.11' });
   const E = (id, theme, title, icon, g) => Object.assign(en(id, theme, title, icon), { g, added: '2.11' });
 
+  // v2.18: lliçons del món de l'àbac (g = etapa).
+  const A = (id, title, icon, c, g) => L(id, title, icon, 'abac.' + c, 'abac', { g });
+
   const worlds = {
     en: {
       id: 'en', title: 'El món de l\'anglès', titleEn: 'The world of English', sub: 'American English Adventure', icon: '🗽', color: '#2f7cf6', bg: 'world-en',
@@ -514,6 +517,22 @@
         X('ro6-data', 'Dades i fulls de càlcul', '📈', 'p6'), X('ro6-robots', 'Robots del món real', '🦾', 'p6'),
       ],
     },
+    // v2.18: el món de l'àbac (àbac japonès d'ús general). `path: true` = camí propi, igual per a tots els cursos: es comença
+    // sempre per la primera etapa. `g` hi fa només d'etapa (pàgina de l'àlbum), no de curs. Generador: gen-abac.js.
+    abac: {
+      id: 'abac', path: true, title: 'El món de l\'àbac', titleEn: 'The world of the abacus', sub: 'Càlcul amb les mans i amb el cap', icon: '🧮', color: '#0f766e', bg: 'world-abac',
+      deco: ['🔴', '🟢', '➕', '🪵', '🔢', '➖', '💡', '🟠'],
+      units: [
+        // Etapa 1: coneixem l'àbac
+        A('ab-zero', 'Hola, àbac!', '👋', 'zero', 'i5'), A('ab-one', 'De l\'1 al 4', '🟢', 'one', 'i5'), A('ab-five', 'La bola del 5', '🖐️', 'five', 'i5'),
+        A('ab-nine', 'Del 6 al 9', '🔴', 'nine', 'i5'), A('ab-mix', 'Del 0 al 9', '🔢', 'mix', 'i5'), A('ab-tens', 'Desenes i unitats', '🔟', 'tens', 'i5'),
+        Object.assign(gate('ab-gate-1', 'La porta de les boles', '🚪'), { g: 'i5' }),
+        // Etapa 2: sumes i restes directes (sense amics del 5 ni del 10)
+        A('ab-add', 'Sumem amb boles', '➕', 'add', 'p1'), A('ab-sub', 'Restem amb boles', '➖', 'sub', 'p1'), A('ab-chain', 'Una darrere l\'altra', '🔗', 'chain', 'p1'),
+        A('ab-two', 'Dues columnes', '🏛️', 'two', 'p1'),
+        Object.assign(gate('ab-gate-2', 'El pont de les columnes', '🌉'), { g: 'p1' }),
+      ],
+    },
     // v2.8: el món de l'art i la música (I3–6è)
     art: {
       id: 'art', title: 'El taller de l\'art i la música', titleEn: 'The art and music studio', sub: 'Colors, línies, instruments i ritmes', icon: '🎨', color: '#db2777', bg: 'world-art',
@@ -600,10 +619,11 @@
     u.gi = GRADES.indexOf(u.g);
   }));
   // Cursos on surt cada món (el de la lògica passa al món dels robots a partir de 4t).
-  const WORLD_GRADES = { en: ['i3', 'p6'], math: ['i3', 'p6'], read: ['i3', 'p6'], logic: ['i3', 'p3'], feel: ['i3', 'p2'], sci: ['i5', 'p6'], soc: ['p1', 'p6'], robot: ['p4', 'p6'], art: ['i3', 'p6'] };
+  const WORLD_GRADES = { en: ['i3', 'p6'], math: ['i3', 'p6'], read: ['i3', 'p6'], logic: ['i3', 'p3'], feel: ['i3', 'p2'], sci: ['i5', 'p6'], soc: ['p1', 'p6'], robot: ['p4', 'p6'], art: ['i3', 'p6'], abac: ['i5', 'p6'] };
   Object.entries(WORLD_GRADES).forEach(([a, r]) => { worlds[a].from = r[0]; worlds[a].to = r[1]; });
   // Nom de la regió del mapa de cada curs.
   const REGIONS = {
+    abac: ['', '', '🧮 Coneixem l\'àbac', '➕ Sumem i restem', '', '', '', '', ''],   // per etapes (àlbum)
     math: ['🐣 El niu dels números', '🐄 La granja', '🌉 El riu', '🐉 La cova del drac', '🏔️ El cim', '🧊 El país del gel', '🎪 El circ dels números', '🏰 El castell dels números', '🚀 Els números de l\'espai'],
     read: ['🌼 El prat de les vocals', '🌲 El bosc de les síl·labes', '🍄 El camí de les paraules', '🏰 El castell de les paraules', '🧙‍♀️ La torre dels contes', '🌊 El riu de les rimes', '📜 La biblioteca màgica', '🗝️ La cambra dels secrets', '🐲 La muntanya del drac lector'],
     en: ['🌳 El parc de Hello', '🏡 El barri', '🏙️ La gran ciutat', '🚢 El port', '🌉 El gran pont', '🚂 El tren de la costa', '🌵 El desert', '🏞️ Els parcs nacionals', '🌌 El cel de les estrelles'],
@@ -623,10 +643,13 @@
     /** Curs de l'infant ('' si encara no l'ha triat). */
     grade() { const g = OM.store.state.profile.grade; return GRADES.includes(g) ? g : ''; },
     /** Curs que s'aplica a una àrea: el de l'àrea si els pares n'han triat un, si no el general. */
-    gradeOf(area) { const g = (OM.store.state.settings.areaGrade || {})[area]; return GRADES.includes(g) ? g : C.grade(); },
+    // Als mons de camí propi (`path`) no hi ha curs: '' (i gradeIdx, -1).
+    gradeOf(area) { if (worlds[area] && worlds[area].path) return ''; const g = (OM.store.state.settings.areaGrade || {})[area]; return GRADES.includes(g) ? g : C.grade(); },
     gradeIdx(area) { return GRADES.indexOf(C.gradeOf(area)); },
     /** Mons que surten amb el curs actual (només els que tenen parades per a aquest curs). */
-    areas() { return C.AREAS.filter((a) => { const w = worlds[a], gi = C.gradeIdx(a); return gi < 0 || (gi >= GRADES.indexOf(w.from) && gi <= GRADES.indexOf(w.to) && C.units(a).length > 0); }); },
+    areas() { return C.AREAS.filter((a) => { const w = worlds[a], gi = C.gradeIdx(a); if (w.path) return C.pathOn(a); return gi < 0 || (gi >= GRADES.indexOf(w.from) && gi <= GRADES.indexOf(w.to) && C.units(a).length > 0); }); },
+    /** Un món de camí propi surt a partir del seu primer curs, o abans si els pares ho activen (`settings.showAbac`). */
+    pathOn(area) { const g = GRADES.indexOf(C.grade()); return (g < 0 || g >= GRADES.indexOf(worlds[area].from) || !!OM.store.state.settings.showAbac) && C.units(area).length > 0; },
     /** Parades visibles del món: curs anterior (repàs) + curs actual (+ el següent si els pares ho activen),
      *  ordenades per curs. Sense curs triat (abans de triar-lo o en mode consulta d'un infant antic): totes, en l'ordre de sempre. */
     units(area) {
@@ -678,8 +701,8 @@
       worlds[area].units.forEach((u) => { if (u.kind === 'lesson' && !seen.has(u.concept)) seen.set(u.concept, u); });
       return Array.from(seen.values());
     },
-    areaName: { en: 'Anglès', math: 'Matemàtiques', read: 'Lectura', logic: 'Lògica', feel: 'Emocions', sci: 'Ciència', soc: 'Gent i llocs', robot: 'Robots', art: 'Art i música' },
-    AREAS: ['read', 'math', 'en', 'logic', 'feel', 'sci', 'soc', 'robot', 'art'],
+    areaName: { en: 'Anglès', math: 'Matemàtiques', read: 'Lectura', logic: 'Lògica', feel: 'Emocions', sci: 'Ciència', soc: 'Gent i llocs', robot: 'Robots', art: 'Art i música', abac: 'Àbac' },
+    AREAS: ['read', 'math', 'en', 'logic', 'feel', 'sci', 'soc', 'robot', 'art', 'abac'],
     stories() {
       const S = [].concat(OM.content.catalan.stories, OM.content.english.stories);
       return S.sort((a, b) => a.level - b.level);

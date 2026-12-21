@@ -63,7 +63,7 @@ async def main():
         await pg.evaluate("OM.store.change(s => { s.settings.fumetLang = 'ca'; }, { now: true })")
         # 3. Jugar a la pantalla
         await pg.evaluate("OM.ui.go('home')"); await pg.wait_for_selector('.world-card')
-        check("1r: 8 mons a l'inici", await pg.locator('.world-card').count() == 8, str(await pg.locator('.world-card').count()))
+        check("1r: 9 mons a l'inici (amb l'àbac, v2.18)", await pg.locator('.world-card').count() == 9, str(await pg.locator('.world-card').count()))
         await pg.wait_for_timeout(300); await pg.screenshot(path='worlds_home_1512.png')
         ids = await pg.evaluate("['sci', 'soc'].flatMap(a => OM.curriculum.worlds[a].units.filter(u => u.kind === 'lesson').map(u => u.id))")
         for uid in ids:
@@ -86,7 +86,7 @@ async def main():
         # 4. Pares
         await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.wait_for_selector('select[data-agrade]')
         n = await pg.locator('select[data-agrade]').count()
-        check('Pares: un curs per a cada món (' + str(n) + ')', n == await pg.evaluate('OM.curriculum.AREAS.length'))
+        check('Pares: un curs per a cada món (' + str(n) + ')', n == await pg.evaluate('OM.curriculum.AREAS.filter(a => !OM.curriculum.worlds[a].path).length'))
         await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'summary' })"); await pg.wait_for_timeout(500)
         check('Pares: el resum es mostra', await pg.locator('.kpis').count() >= 1)
         csv = await pg.evaluate("OM.screens && OM.screens.parents && OM.screens.parents._csv ? OM.screens.parents._csv() : ''")

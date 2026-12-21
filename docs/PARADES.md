@@ -2,6 +2,8 @@
 
 Cada món té 50 parades des de la versió 2.0, més les parades d'I4 de la 2.1 (214 en total). Les marcades amb ✨ són noves a la 2.0. Les marcades amb 🆕 són de la 2.1 i es van inserir darrere de parades que l'Ona ja havia jugat, perquè fossin les següents que li sortissin (vegeu `added` a `docs/AMPLIAR.md`). Tots els exercicis es generen de nou cada vegada i s'adapten al nivell (1–5) de cada concepte.
 
+> Els mons i les parades afegits entre la 2.2 i la 2.17 no són en aquesta llista (vegeu `js/content/curriculum.js`). El món de l'àbac (2.18) és al final.
+
 ## 🌳 El món de les lletres
 
 | # | Parada | Activitats |
@@ -236,3 +238,22 @@ Cada món té 50 parades des de la versió 2.0, més les parades d'I4 de la 2.1 
 | 57 | ✨ ❄️ Mosaics simètrics | Completar figures simètriques amb un mirall vertical, horitzontal o doble. |
 | 58 | ✨ ⭐ El cim de les estrelles | Porta: repàs barrejat de les parades anteriors del mateix món. |
 
+
+## 🧮 El món de l'àbac (v2.18)
+
+Camí propi, igual per a tots els cursos (d'I5 a 6è; a I3–I4 si els pares l'activen). La primera activitat de cada lliçó la guia el tutor, pas a pas.
+
+| # | Parada | Què s'hi treballa |
+|---|---|---|
+| 1 | 👋 Hola, àbac! | Les parts de l'àbac, el zero i com es deixa a zero. |
+| 2 | 🟢 De l'1 al 4 | Les boles de baix: valen 1. |
+| 3 | 🖐️ La bola del 5 | La bola de dalt: val 5. |
+| 4 | 🔴 Del 6 al 9 | La bola del 5 i les d'1 alhora. |
+| 5 | 🔢 Del 0 al 9 | Llegir i posar qualsevol xifra. |
+| 6 | 🔟 Desenes i unitats | Nombres de dues xifres: una columna per a cada una. |
+| 7 | 🚪 La porta de les boles | Porta: repàs barrejat de l'etapa 1. |
+| 8 | ➕ Sumem amb boles | Sumes directes d'una columna. |
+| 9 | ➖ Restem amb boles | Restes directes d'una columna. |
+| 10 | 🔗 Una darrere l'altra | Sumes i restes encadenades. |
+| 11 | 🏛️ Dues columnes | Sumes i restes directes amb nombres de dues xifres. |
+| 12 | 🌉 El pont de les columnes | Porta: repàs barrejat de l'etapa 2. |

@@ -6,6 +6,7 @@
   const C = () => OM.curriculum;
 
   const TERRITORIES = {
+    abac: ['🧮 Coneixem l\'àbac', '➕ Sumem i restem'],
     en: ['🌳 El parc de Hello', '🏙️ La gran ciutat', '🚢 El port', '🌌 El cel de les estrelles'],
     math: ['🐄 La granja', '🌉 El riu', '🐉 La cova del drac', '🏔️ El cim', '🧊 El país del gel', '🎪 El circ dels números'],
     read: ['🌼 El prat de les vocals', '🌲 El bosc de les síl·labes', '🏰 El castell de les paraules', '🧙‍♀️ La torre dels contes', '🌊 El riu de les rimes'],
@@ -312,7 +313,8 @@
       const pathD = pos.map((q, i) => (i ? 'S' + (q.x - 8 * Math.cos(i * 0.78)) + ' ' + (q.y - STEP / 2) + ' ' : 'M') + q.x + ' ' + q.y).join(' ');
       let html = '<div class="map ' + w.bg + '" style="height:' + H + 'px">' +
         '<div class="map-head"><h1>' + w.icon + ' ' + U.esc(w.title) + '</h1><span class="map-sub">' + U.esc(w.sub) + '</span>' +
-        '<span class="map-stats">⭐ ' + st.stars + '/' + st.max + ' · Nivell ' + lv.toFixed(1).replace('.', ',') + '</span></div>' +
+        '<span class="map-stats">⭐ ' + st.stars + '/' + st.max + ' · Nivell ' + lv.toFixed(1).replace('.', ',') + '</span>' +
+        (area === 'abac' ? '<div class="ab-freebtn"><button class="btn nav-item" id="abfree">🧮 ' + U.esc(OM.Lt('Àbac lliure', 'Free abacus')) + '</button></div>' : '') + '</div>' +
         '<svg class="map-path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + pathD + '" /></svg>';
       // Decoració
       for (let i = 0; i < units.length; i += 2) {
@@ -340,6 +342,7 @@
       });
       html += '</div>';
       root.innerHTML = html;
+      if (area === 'abac') U.$('#abfree', root).onclick = () => { OM.sound.play('whoosh'); OM.ui.go('abacus'); };
       U.$$('.node', root).forEach((b) => {
         const u = C().unit(b.dataset.u);
         b.onclick = () => {

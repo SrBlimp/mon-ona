@@ -34,16 +34,17 @@
         enInstr: 'auto',        // idioma de les instruccions al món de l'anglès: 'auto' | 'ca' | 'en'
         autoInstructions: true,
         unlockAll: false,
-        areaOffset: { en: 0, math: 0, read: 0, logic: 0, feel: 0, sci: 0, soc: 0, robot: 0, art: 0 },  // ajust manual de dificultat (-2..+2)
+        areaOffset: { en: 0, math: 0, read: 0, logic: 0, feel: 0, sci: 0, soc: 0, robot: 0, art: 0, abac: 0 },  // ajust manual de dificultat (-2..+2)
         disabled: [],           // ids d'unitats desactivades pels pares
         areaGrade: {},          // v2.2: curs diferent per a una àrea ({ math: 'i5' }); buit = el curs general
         showNext: false,        // v2.2: mostrar també les parades del curs següent (reptes per a valents)
+        showAbac: false,        // v2.18: mostrar el món de l'àbac també a I3 i I4 (d'I5 a 6è surt sempre)
         albumTheme: 'classic',  // v2.14: tema de l'àlbum: 'classic' (adhesius) | 'heroes' (superherois inventats) | 'football' (cromos inventats)
         team: 'g-green',        // v2.14: equipació dels cromos (id de TEAMS a js/content/album-themes.js)
         teamName: '',           // v2.14: nom de l'equip escrit pels pares (opcional)
         albumLook: { skin: 0, hair: '' },  // v2.14: aspecte de l'infant a la carta especial ('' = segons nena o nen)
       },
-      progress: { en: {}, math: {}, read: {}, logic: {}, feel: {}, sci: {}, soc: {}, robot: {}, art: {} },   // v2.0: s'hi afegeix «logic» (fillDefaults ho omple a les dades antigues)   // unitId -> {stars, best, plays, last}
+      progress: { en: {}, math: {}, read: {}, logic: {}, feel: {}, sci: {}, soc: {}, robot: {}, art: {}, abac: {} },   // v2.0: s'hi afegeix «logic» (fillDefaults ho omple a les dades antigues)   // unitId -> {stars, best, plays, last}
       mastery: {},            // conceptId -> model adaptatiu
       srs: {},                // itemKey -> {box, due, seen, ok}
       wallet: { stars: 0, coins: 0, xp: 0 },

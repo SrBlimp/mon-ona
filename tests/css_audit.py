@@ -3,7 +3,7 @@
 import re, glob, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Classes que no necessiten estil propi: ganxos per a JS, prefixos dinàmics o SVG amb atributs propis.
-IGNORE = {'nav-item', 'd', 'k-', 'lay-', 'mood-', 'more', 'paid', 'cols', 'play', 'shape', 'coin', 'modal-body', 'm-hat', 'm-head',
+IGNORE = {'m-', 'nav-item', 'd', 'k-', 'lay-', 'mood-', 'more', 'paid', 'cols', 'play', 'shape', 'coin', 'modal-body', 'm-hat', 'm-head',
           'balloons', 'maze', 'g-rep', 'gate-txt', 'ly-t', 'lg-err', 'pin-err', 'clock', 'ck-bg', 'ck-c', 'ck-h', 'ck-m', 'ck-n', 'ck-t',
           # v2.0: ganxos per a JavaScript (els botons ja tenen l'estil .btn) i prefixos dinàmics
           'b10-t', 'b10-u', 'crun', 'cs-clock', 'fit-placed', 'fit-rot', 'iso', 'mode-', 'n', 'p-', 'pk-go', 'pready', 'sc-found', 'sm-show'}

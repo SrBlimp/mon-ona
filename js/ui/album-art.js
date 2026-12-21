@@ -107,7 +107,7 @@
   }
 
   /* ---------- Qui hi ha a cada parada ---------- */
-  const WC = { read: '#1fa36b', math: '#f08c1a', en: '#2f7cf6', logic: '#7c6cff', feel: '#ff5d8f', sci: '#00a6a6', soc: '#c27b2a', robot: '#5c6b80', art: '#c2185b' };
+  const WC = { read: '#1fa36b', math: '#f08c1a', en: '#2f7cf6', logic: '#7c6cff', feel: '#ff5d8f', sci: '#00a6a6', soc: '#c27b2a', robot: '#5c6b80', art: '#c2185b', abac: '#0f766e' };
   /** Posició de la parada dins del seu món (ordre del fitxer de continguts: estable entre versions). */
   function worldIdx(u) { const w = OM.curriculum.worlds[u.area]; return w ? Math.max(0, w.units.indexOf(u)) : 0; }
   /** Lloc de la parada a la seva pàgina de l'àlbum (0..11) o -1. */

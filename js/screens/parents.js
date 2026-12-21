@@ -6,8 +6,8 @@
   const U = OM.util;
   const C = () => OM.curriculum;
   const AREAS = OM.curriculum.AREAS;
-  const COL = { read: '#1fa36b', math: '#f08c1a', en: '#2f7cf6', logic: '#8b5cf6', feel: '#0fa39a', sci: '#0891b2', soc: '#c2410c', robot: '#4f46e5', art: '#db2777', play: '#ec4899' };
-  const NAME = { read: 'Lectura', math: 'Matemàtiques', en: 'Anglès', logic: 'Lògica', feel: 'Emocions', sci: 'Ciència', soc: 'Gent i llocs', robot: 'Robots', art: 'Art i música', play: 'Repte i jocs' };
+  const COL = { read: '#1fa36b', math: '#f08c1a', en: '#2f7cf6', logic: '#8b5cf6', feel: '#0fa39a', sci: '#0891b2', soc: '#c2410c', robot: '#4f46e5', art: '#db2777', abac: '#0f766e', play: '#ec4899' };
+  const NAME = { read: 'Lectura', math: 'Matemàtiques', en: 'Anglès', logic: 'Lògica', feel: 'Emocions', sci: 'Ciència', soc: 'Gent i llocs', robot: 'Robots', art: 'Art i música', abac: 'Àbac', play: 'Repte i jocs' };
   /* v2.2: desplegable de cursos (I3 ... 6è); `first` = opció inicial opcional [valor, text]. */
   const gradeOptions = (sel, first) => (first ? '<option value="' + first[0] + '"' + (!sel ? ' selected' : '') + '>' + first[1] + '</option>' : '') +
     C().GRADES.map((g) => '<option value="' + g + '"' + (sel === g ? ' selected' : '') + '>' + C().GRADE_LONG[g] + '</option>').join('');
@@ -41,6 +41,7 @@
     const ag = s.areaGrade || {};
     const agl = Object.keys(ag).filter((a) => ag[a] && NAME[a]).map((a) => NAME[a] + ': ' + gradeName(ag[a]));
     if (agl.length) out.push(chip('🎓 ' + U.esc(agl.join(' · ')), 'warn', 'Curs diferent en alguns mons'));
+    if (s.showAbac) out.push(chip('🧮 Món de l\'àbac activat', '', 'També a I3 i I4'));
     if (s.showNext) out.push(chip('🚀 Reptes del curs següent', 'warn'));
     if (s.unlockAll) out.push(chip('🔓 Totes les parades obertes', 'warn'));
     if (Array.isArray(s.disabled) && s.disabled.length) out.push(chip('🚫 ' + s.disabled.length + (s.disabled.length === 1 ? ' parada desactivada' : ' parades desactivades'), 'warn'));
@@ -135,7 +136,7 @@
 
   /* ---------- Agregacions ---------- */
   function sumDays(keys) {
-    const d = OM.store.state.stats.daily, out = { en: 0, math: 0, read: 0, logic: 0, feel: 0, sci: 0, soc: 0, robot: 0, art: 0, play: 0, acts: 0, ex: 0, first: 0 };
+    const d = OM.store.state.stats.daily, out = { en: 0, math: 0, read: 0, logic: 0, feel: 0, sci: 0, soc: 0, robot: 0, art: 0, abac: 0, play: 0, acts: 0, ex: 0, first: 0 };
     keys.forEach((k) => { const r = d[k]; if (!r) return; Object.keys(r.ms).forEach((a) => { out[a] = (out[a] || 0) + r.ms[a]; }); out.acts += r.acts; out.ex += r.ex; out.first += r.first; });
     out.total = AREAS.reduce((t, a) => t + (out[a] || 0), 0) + out.play;
     return out;
@@ -151,8 +152,8 @@
       rows.push([U.dayKey(d), d.toTimeString().slice(0, 5), NAME[h.area] || h.area, u ? u.title : h.unit, h.kind, h.concept, h.lv || '', Math.round(h.dur / 1000), h.n, h.first, h.hints, h.errors, h.stars]);
     });
     rows.push([]);
-    rows.push(['dia', 'minuts_lectura', 'minuts_matematiques', 'minuts_angles', 'minuts_logica', 'minuts_emocions', 'minuts_ciencia', 'minuts_gent_i_llocs', 'minuts_robots', 'minuts_art_i_musica', 'minuts_jocs', 'activitats', 'exercicis', 'encerts_primer_intent', 'pistes', 'errors']);
-    Object.keys(s.stats.daily).sort().forEach((k) => { const r = s.stats.daily[k]; rows.push([k, (r.ms.read / 60000).toFixed(1), (r.ms.math / 60000).toFixed(1), (r.ms.en / 60000).toFixed(1), ((r.ms.logic || 0) / 60000).toFixed(1), ((r.ms.feel || 0) / 60000).toFixed(1), ((r.ms.sci || 0) / 60000).toFixed(1), ((r.ms.soc || 0) / 60000).toFixed(1), ((r.ms.robot || 0) / 60000).toFixed(1), ((r.ms.art || 0) / 60000).toFixed(1), ((r.ms.play || 0) / 60000).toFixed(1), r.acts, r.ex, r.first, r.hints, r.errors]); });
+    rows.push(['dia', 'minuts_lectura', 'minuts_matematiques', 'minuts_angles', 'minuts_logica', 'minuts_emocions', 'minuts_ciencia', 'minuts_gent_i_llocs', 'minuts_robots', 'minuts_art_i_musica', 'minuts_abac', 'minuts_jocs', 'activitats', 'exercicis', 'encerts_primer_intent', 'pistes', 'errors']);
+    Object.keys(s.stats.daily).sort().forEach((k) => { const r = s.stats.daily[k]; rows.push([k, (r.ms.read / 60000).toFixed(1), (r.ms.math / 60000).toFixed(1), (r.ms.en / 60000).toFixed(1), ((r.ms.logic || 0) / 60000).toFixed(1), ((r.ms.feel || 0) / 60000).toFixed(1), ((r.ms.sci || 0) / 60000).toFixed(1), ((r.ms.soc || 0) / 60000).toFixed(1), ((r.ms.robot || 0) / 60000).toFixed(1), ((r.ms.art || 0) / 60000).toFixed(1), ((r.ms.abac || 0) / 60000).toFixed(1), ((r.ms.play || 0) / 60000).toFixed(1), r.acts, r.ex, r.first, r.hints, r.errors]); });
     rows.push([]);
     rows.push(['concepte', 'nivell', 'domini_%', 'exercicis', 'primer_intent', 'amb_pistes', 'no_resolts', 'estat']);
     Object.entries(s.mastery).forEach(([k, m]) => rows.push([k, m.level, Math.round(m.p * 100), m.n, m.first, m.hinted, m.fails, OM.adaptive.status(k)]));
@@ -236,7 +237,7 @@
           const keys = []; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - w * 7 - i); keys.push(U.dayKey(d)); }
           const t = sumDays(keys);
           const d0 = new Date(); d0.setDate(d0.getDate() - w * 7 - 6);
-          weeks.push({ label: d0.getDate() + '/' + (d0.getMonth() + 1), v: { read: t.read / 60000, math: t.math / 60000, en: t.en / 60000, logic: (t.logic || 0) / 60000, feel: (t.feel || 0) / 60000, sci: (t.sci || 0) / 60000, soc: (t.soc || 0) / 60000, robot: (t.robot || 0) / 60000, art: (t.art || 0) / 60000, play: t.play / 60000 } });
+          weeks.push({ label: d0.getDate() + '/' + (d0.getMonth() + 1), v: { read: t.read / 60000, math: t.math / 60000, en: t.en / 60000, logic: (t.logic || 0) / 60000, feel: (t.feel || 0) / 60000, sci: (t.sci || 0) / 60000, soc: (t.soc || 0) / 60000, robot: (t.robot || 0) / 60000, art: (t.art || 0) / 60000, abac: (t.abac || 0) / 60000, play: t.play / 60000 } });
         }
         const trend = lastDays(30).map((k) => { const r = s.stats.daily[k]; const d = new Date(k + 'T12:00'); return { label: d.getDate() + '/' + (d.getMonth() + 1), v: r && r.ex ? (r.first / r.ex) * 100 : null }; });
         const recs = OM.adaptive.recommend(6);
@@ -363,7 +364,9 @@
           '<p class="muted small">' + U.esc(OM.PetArt()) + ' ho fa servir per dir, per exemple, «exploradora» o «explorador».</p></fieldset>' +
           '<fieldset><legend>Curs</legend><label>Curs que fa ' + U.esc(OM.artName()) + ' <select id="s-grade">' + gradeOptions(OM.store.state.profile.grade, OM.store.state.profile.grade ? null : ['', 'Sense triar']) + '</select></label>' +
           chk('s-next', 'Mostrar també les parades del curs següent («Reptes per a valents»)', st.showNext) +
-          '<p class="muted small">El curs decideix quins mons i quines parades surten al mapa: les del curs i, per repassar, les del curs anterior. El progrés no es perd mai: les parades fetes d\'altres cursos es conserven i tornen a sortir quan toquen. A «Curs de cada món» es pot posar un curs diferent per a un món.</p></fieldset>' +
+          '<p class="muted small">El curs decideix quins mons i quines parades surten al mapa: les del curs i, per repassar, les del curs anterior. El progrés no es perd mai: les parades fetes d\'altres cursos es conserven i tornen a sortir quan toquen. A «Curs de cada món» es pot posar un curs diferent per a un món.</p>' +
+          chk('s-abac', 'Mostrar el món de l\'àbac també a I3 i I4', st.showAbac) +
+          '<p class="muted small">El món de l\'àbac surt sempre d\'I5 a 6è i té un camí propi: tothom comença per la primera etapa, faci el curs que faci.</p></fieldset>' +
           '<fieldset><legend>El drac</legend><label>Nom del drac <input id="s-petname" maxlength="20" value="' + U.esc(OM.petName()) + '"></label>' +
           '<label>És <select id="s-petgender"><option value="m"' + (!OM.pet().fem ? ' selected' : '') + '>un drac (en ' + U.esc(OM.petName()) + ')</option><option value="f"' + (OM.pet().fem ? ' selected' : '') + '>una dragona (la ' + U.esc(OM.petName()) + ')</option></select></label>' +
           '<p class="muted small">El nom surt a la pantalla del drac, a la botiga i en el que diu. Si el nom comença per vocal es diu «l\'…».</p></fieldset>' +
@@ -381,12 +384,12 @@
           [['auto', 'Automàtic: lletra de pal fins a superar la parada «Majúscules i minúscules»'], ['upper', 'Lletra de pal (MAJÚSCULES)'], ['lower', 'Majúscules i minúscules']].map(([v, l]) => '<option value="' + v + '"' + (st.letterCase === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
           '<p class="muted small">S\'aplica a tot el que veu l\'infant: botons, menús, la bombolla ' + U.esc(OM.dePet()) + ', exercicis, contes i paraules en anglès. Aquest panell no canvia. Els exercicis que ensenyen les minúscules les continuen mostrant.</p></fieldset>' +
           '<fieldset><legend>Curs de cada món</legend><p class="muted small">Cada món segueix el curs general. Si un món li costa o li va massa fàcil, trieu-hi un altre curs. Dins de cada curs, la dificultat dels exercicis s\'adapta sola.</p>' +
-          AREAS.map((a) => '<label>' + C().worlds[a].icon + ' ' + NAME[a] + ' <select data-agrade="' + a + '">' + gradeOptions((st.areaGrade || {})[a] || '', ['', 'Com el curs general' + (OM.store.state.profile.grade ? ' (' + C().GRADE_NAME[OM.store.state.profile.grade] + ')' : '')]) + '</select></label>').join('') + '</fieldset>' +
+          AREAS.filter((a) => !C().worlds[a].path).map((a) => '<label>' + C().worlds[a].icon + ' ' + NAME[a] + ' <select data-agrade="' + a + '">' + gradeOptions((st.areaGrade || {})[a] || '', ['', 'Com el curs general' + (OM.store.state.profile.grade ? ' (' + C().GRADE_NAME[OM.store.state.profile.grade] + ')' : '')]) + '</select></label>').join('') + '</fieldset>' +
           '<fieldset><legend>Mapa</legend>' + chk('s-unlock', 'Desbloquejar totes les parades del mapa', st.unlockAll) + '</fieldset>' +
           '<fieldset><legend>Reconeixement de veu (opcional)</legend>' + chk('s-sr', 'Activar el micròfon a «Escolta i repeteix»', st.speechRecognition) +
           '<p class="muted small">' + (OM.listen.supported ? 'Disponible en aquest navegador.' : 'Aquest navegador no ofereix reconeixement de veu.') + ' Atenció: a Chrome l\'àudio s\'envia als servidors de Google per transcriure\'l, i a Safari als d\'Apple. L\'aplicació no grava ni desa la veu, i el resultat <b>no</b> és una avaluació fiable de la pronunciació.</p></fieldset>' +
           '<fieldset><legend>Activitats actives</legend><p class="muted small">Desmarqueu les parades que no vulgueu que apareguin al mapa.</p>' +
-          AREAS.map((a) => '<details><summary>' + C().worlds[a].icon + ' ' + NAME[a] + '</summary><div class="unitlist">' + C().worlds[a].units.slice().sort((x, y) => x.gi - y.gi || x.index - y.index).map((u) => '<label class="ul"><input type="checkbox" data-unit="' + u.id + '"' + (st.disabled.includes(u.id) ? '' : ' checked') + '> <small class="ul-g">' + gradeName(u.g) + '</small> ' + u.icon + ' ' + U.esc(u.title) + (u.kind !== 'lesson' ? ' <small>(' + u.kind + ')</small>' : '') + '</label>').join('') + '</div></details>').join('') + '</fieldset>' +
+          AREAS.map((a) => '<details><summary>' + C().worlds[a].icon + ' ' + NAME[a] + '</summary><div class="unitlist">' + C().worlds[a].units.slice().sort((x, y) => x.gi - y.gi || x.index - y.index).map((u) => '<label class="ul"><input type="checkbox" data-unit="' + u.id + '"' + (st.disabled.includes(u.id) ? '' : ' checked') + '> ' + (C().worlds[a].path ? '' : '<small class="ul-g">' + gradeName(u.g) + '</small> ') + u.icon + ' ' + U.esc(u.title) + (u.kind !== 'lesson' ? ' <small>(' + u.kind + ')</small>' : '') + '</label>').join('') + '</div></details>').join('') + '</fieldset>' +
           '</form>';
         const save = (fn) => { OM.store.change(fn, { now: true, reason: 'configuració' }); OM.ui.toast('Desat ✔'); };
         OM.albumArt.bindParents(b, save);
@@ -421,6 +424,7 @@
           const id = OM.cloud.linkedChildId(); if (id) OM.cloud.updateChild(id, { grade: e.target.value }).catch(() => {});
           draw();
         };
+        U.$('#s-abac', b).onchange = (e) => save((s) => { s.settings.showAbac = e.target.checked; });
         U.$('#s-next', b).onchange = (e) => save((s) => { s.settings.showNext = e.target.checked; });
         U.$$('[data-unit]', b).forEach((c) => { c.onchange = () => save((s) => { const id = c.dataset.unit; s.settings.disabled = s.settings.disabled.filter((x) => x !== id); if (!c.checked) s.settings.disabled.push(id); }); });
       }

@@ -147,6 +147,16 @@ dels missatges, de la puntuació i del pas al següent exercici.
    i el món a `NEW` de `tests/i4_stops.py`. Exemple complet: el món 🌱 de les emocions (v2.3, `feel.js` + `gen-feel.js`, prova `tests/feel_test.py`).
    A l'inici, `.worlds.nN` reparteix N mons en una fila al MacBook.
 
+## Ampliar el món de l'àbac (v2.18)
+
+El món `abac` té `path: true`: un camí propi, igual per a tots els cursos, que sempre es comença per la primera etapa.
+
+- Parada nova: `A('ab-xxx', 'Títol', 'emoji', 'concepte', 'p2')` **al final** del món (el curs hi fa només d'etapa: pàgina de l'àlbum) i una entrada
+  amb el mateix id a `CFG` de `js/engine/gen-abac.js`: `cols` (columnes), rang de nombres, `modes` (`read`, `find`, `findzero`, `err`, `set`, `clear`,
+  `flash`, `op`, `calc`, `move`, `errop`), `tip` (pista) i `steps` (passos del tutor, el primer exercici de la parada).
+- Les sumes i restes directes (sense amics del 5 ni del 10) es comproven amb `canAdd`/`canSub`.
+- Cada nivell necessita prou modes perquè cap joc surti més de 2 cops per partida. Prova: `tests/abac_test.py`.
+
 ## Afegir articles a la botiga
 
 A `js/screens/rewards.js`, afegiu entrades a `CATALOG` (o a `FURN` per als mobles). Per a barrets i complements

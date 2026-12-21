@@ -58,8 +58,8 @@ async def main():
         new_areas = [a for a, gs in info['p6'].items() if gs]
         wa = await pg.evaluate("() => { const o = {}; for (const g of OM.curriculum.GRADES) { OM.store.state.profile.grade = g; o[g] = OM.curriculum.areas(); } OM.store.state.profile.grade = 'p6'; return o; }")
         for g, ar in wa.items(): check(g + ': món de l\'art i la música', 'art' in ar, str(ar))
-        check('6è: mons de 6è', set(wa['p6']) == {'read', 'math', 'en', 'sci', 'soc', 'robot', 'art'}, str(wa['p6']))
-        check('com a molt 8 mons a cada curs', all(len(v) <= 8 for v in wa.values()), str({k: len(v) for k, v in wa.items()}))
+        check('6è: mons de 6è', set(wa['p6']) == {'read', 'math', 'en', 'sci', 'soc', 'robot', 'art', 'abac'}, str(wa['p6']))
+        check('com a molt 9 mons a cada curs', all(len(v) <= 9 for v in wa.values()), str({k: len(v) for k, v in wa.items()}))
         print('    mons amb parades dels cursos provats:', new_areas)
         # 2. Generadors
         for lang in ('ca', 'en'):

@@ -82,7 +82,7 @@
     day(k) {
       k = k || U.dayKey();
       const d = this.state.stats.daily;
-      if (!d[k]) d[k] = { ms: { en: 0, math: 0, read: 0, logic: 0, feel: 0, sci: 0, soc: 0, robot: 0, art: 0, play: 0 }, acts: 0, ex: 0, first: 0, hints: 0, errors: 0 };
+      if (!d[k]) d[k] = { ms: { en: 0, math: 0, read: 0, logic: 0, feel: 0, sci: 0, soc: 0, robot: 0, art: 0, abac: 0, play: 0 }, acts: 0, ex: 0, first: 0, hints: 0, errors: 0 };
       return d[k];
     },
 

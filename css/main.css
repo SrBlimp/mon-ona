@@ -1790,3 +1790,61 @@ button.stk { cursor: pointer; }
   .act-body.kind-gap .keycap { min-width: 44px; height: 44px; font-size: 24px; }
   .act-body.kind-gap .gw-l { min-width: 44px; height: 54px; font-size: 36px; }
 }
+
+/* ---------- v2.18: el món de l'àbac (abac) ---------- */
+:root { --abac: #0f766e; }
+.world-abac { background: linear-gradient(160deg, #5eead4, #0f766e); }
+.map.world-abac { background: radial-gradient(circle at 20% 10%, #fff7ed, transparent 40%), linear-gradient(#f0fdfa, #ccfbf1 55%, #ddd6fe); }
+.map.world-abac .map-path path { stroke: rgba(255, 255, 255, .95); stroke-dasharray: 2 24; stroke-width: 18px; }
+.map.world-abac .node .n-ic { box-shadow: 0 7px 0 rgba(15, 118, 110, .25), 0 10px 22px rgba(15, 118, 110, .2); }
+.map.world-abac .node.k-gate .n-ic { background: linear-gradient(#ddd6fe, #2dd4bf); }
+.act.area-abac .progress i.cur { background: var(--abac); }
+.ab-freebtn { margin-top: 10px; }
+.abacus { display: block; height: var(--h, 170px); width: calc(var(--h, 170px) * var(--ar)); max-width: 100%; flex: none; }
+.abacus.big { --h: clamp(170px, 32vh, 290px); }
+.abacus.opt-ab { --h: clamp(120px, 22vh, 190px); }
+.qo-in .abacus { --h: 170px; } .tf-cand .abacus { --h: clamp(110px, 18vh, 160px); }
+.abpair { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.abcalc { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 32px; }
+.abmv { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.abmv-ar { font-family: var(--emoji); font-size: 38px; line-height: 1; }
+.abmv-b { display: flex; flex-direction: column; gap: 2px; } .ab-loose { width: 58px; height: 30px; }
+.abmv small { flex-basis: 100%; text-align: center; font-weight: 600; color: var(--ink2); }
+.abbox, .abfree { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.ab-host, .abx, .abx-svg { display: flex; justify-content: center; width: 100%; }
+.abacus.live { --h: clamp(250px, 46vh, 430px); height: auto; aspect-ratio: var(--ar); width: min(100%, calc(var(--h) * var(--ar))); flex: 0 1 auto; touch-action: none; cursor: pointer; }
+.abx.locked .abacus.live { cursor: default; }
+.abacus.live .ab-bead { transition: transform .16s ease-out; }
+.m-tutor .abx.locked .ab-bead { transition-duration: .5s; }
+.ab-col { fill: transparent; } .ab-col.sel { fill: rgba(124, 108, 255, .2); }
+.ab-val { font: 700 30px/1 var(--ui); fill: var(--ink); visibility: hidden; } .abacus.vals .ab-val { visibility: visible; }
+.ab-bead.glow path:first-child { stroke: var(--yellow); stroke-width: 6; }
+.abx.shake { animation: shake .45s; }
+.abbox.right .abacus { animation: joy .7s ease; }
+.ab-cap { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; padding: 10px 22px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); font-size: clamp(18px, 2vw, 25px); text-align: center; max-width: 760px; }
+.ab-cap.on { display: flex; } .ab-cap.turn { font-size: clamp(30px, 4vw, 48px); }
+.ab-fing { padding: 2px 12px; border-radius: 99px; background: #ccfbf1; font-weight: 600; font-size: .8em; }
+.ab-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.abfree-n { min-width: 120px; padding: 4px 24px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); text-align: center; font: 700 clamp(32px, 5vh, 52px)/1.2 var(--ui); }
+@media (min-width: 1101px) {
+  /* 9 mons a l'inici (1r i 2n): 5 + 4 */
+  .worlds.n9 { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  .worlds.n9 > .world-card { width: calc((100% - 4 * 14px) / 5); padding: 10px 10px 12px; }
+  .worlds.n9 .wc-scene { height: clamp(80px, 11vh, 130px); } .worlds.n9 .wc-icon { font-size: clamp(60px, 8vh, 90px); }
+  .worlds.n9 .wc-title { font-size: clamp(18px, 1.5vw, 24px); line-height: 1.1; } .worlds.n9 .wc-sub { font-size: 13px; }
+}
+@media (max-width: 1100px) and (min-height: 501px) {
+  .worlds.n9 { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .worlds.n9 > .world-card { width: calc(50% - 6px); }
+}
+@media (max-width: 700px) { .ab-loose { width: 46px; height: 24px; } .abmv-ar { font-size: 28px; } .abacus.opt-ab { --h: 128px; } }
+@media (max-height: 500px) and (orientation: landscape) {
+  .worlds.n9 .wc-scene { height: 58px; } .worlds.n9 .wc-icon { font-size: 46px; }
+  .abacus.big, .abacus.opt-ab { --h: 130px; } .abacus.live { --h: 230px; }
+  .ab-cap, .ab-cap.turn { font-size: 16px; padding: 4px 14px; } .abbox, .abfree { flex-flow: row wrap; justify-content: center; gap: 6px 24px; }
+  /* iPhone girat: l'àbac a l'esquerra i els botons al costat, perquè tot es vegi sense desplaçar-se */
+  .ab-cap { flex-basis: 100%; max-width: none; } .ab-host, .ab-host .abx, .ab-host .abx-svg { width: auto; }
+  .abbox .abacus.live, .abfree .abacus.live { width: calc(var(--h) * var(--ar)); }
+  .ab-btns { flex-direction: column; } .ab-btns .btn { padding: 8px 16px; font-size: 16px; min-height: 0; }
+  .abfree-n { font-size: 24px; flex-basis: 100%; max-width: 160px; margin: 0 40%; } .abfree .ab-btns { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .abacus.live .ab-bead { transition: none; } }

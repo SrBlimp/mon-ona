@@ -5,7 +5,37 @@
   const OM = window.OM;
   const U = OM.util;
 
+  /* v2.18: mides del dibuix de l'àbac japonès (1 bola de 5 a dalt, barra, 4 boles d'1 a baix). b = -1 la de dalt; 0..3 les de baix. */
+  const ABAC = {
+    pad: 12, cw: 62, bh: 27, beam: 76,
+    x(c) { return this.pad + c * this.cw + this.cw / 2; },
+    y(b, on) { return b < 0 ? (on ? 47 : 16) : 86 + (on ? b : b + 1) * 28; },
+  };
+  const bead = (five) => '<path d="M-10,0 H10 L27,13.5 L10,27 H-10 L-27,13.5 Z" fill="' + (five ? '#ff7a59' : '#2bb3a3') + '" stroke="' + (five ? '#c2452a' : '#137a70') + '" stroke-width="2.5" stroke-linejoin="round"/><path d="M-9,6 H8" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".55"/>';
+
   const V = {
+    ABAC,
+    /** Àbac amb el número n. opts: cols, cls, live (amb zones i xifres per al component que es toca). */
+    abacus(n, opts) {
+      const G = ABAC, cols = opts.cols || 1, w = G.pad * 2 + cols * G.cw, ds = String(n).padStart(cols, '0').slice(-cols).split('').map(Number);
+      let s = '<svg class="abacus ' + (opts.live ? 'live' : opts.cls || '') + '" data-cols="' + cols + '" style="--ar:' + (w / (opts.live ? 270 : 236)).toFixed(3) + '" viewBox="0 0 ' + w + ' ' + (opts.live ? 270 : 236) + '" aria-hidden="true">' +
+        '<rect x="3" y="3" width="' + (w - 6) + '" height="230" rx="16" fill="#fff8e7" stroke="#7c5cbf" stroke-width="6"/>';
+      ds.forEach((d, c) => {
+        if (opts.live) s += '<rect class="ab-col" data-c="' + c + '" x="' + (G.pad + c * G.cw + 1) + '" y="8" width="' + (G.cw - 2) + '" height="220" rx="10"/>';
+        s += '<path d="M' + G.x(c) + ',8 V228" stroke="#b9a7dd" stroke-width="5"/>';
+      });
+      s += '<rect x="6" y="' + G.beam + '" width="' + (w - 12) + '" height="9" fill="#7c5cbf"/>';
+      ds.forEach((d, c) => {
+        for (let b = -1; b < 4; b++) {
+          const on = b < 0 ? d >= 5 : b < d % 5;
+          s += '<g class="ab-bead' + (on ? ' on' : '') + '" data-c="' + c + '" data-b="' + b + '" style="transform:translate(' + G.x(c) + 'px,' + G.y(b, on) + 'px)">' + bead(b < 0) + '</g>';
+        }
+        if (opts.live) s += '<text class="ab-val" data-c="' + c + '" x="' + G.x(c) + '" y="262" text-anchor="middle">' + d + '</text>';
+      });
+      return s + '</svg>';
+    },
+    /** k boles soltes (per als moviments). */
+    beads(k, five) { return Array.from({ length: k }, () => '<svg class="ab-loose" viewBox="-30 -2 60 31" aria-hidden="true">' + bead(five) + '</svg>').join(''); },
     emo(e, cls) { return '<span class="emo ' + (cls || '') + '" aria-hidden="true">' + e + '</span>'; },
     swatch(hex) { return '<span class="swatch" style="--c:' + hex + '"></span>'; },
     card(text, cls) { return '<span class="txtcard ' + (cls || '') + '">' + U.esc(text) + '</span>'; },

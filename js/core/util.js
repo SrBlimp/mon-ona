@@ -185,5 +185,5 @@
   OM.setDocTitle = () => { try { document.title = 'El món ' + OM.deName(); } catch (e) { /* res */ } };
 
   OM.util = util;
-  OM.VERSION = '2.17.0';
+  OM.VERSION = '2.18.0';
 })();
