@@ -307,7 +307,7 @@
       // v2.3: amb curs, espai extra entre regions perquè el rètol del curs no tapi cap parada.
       const GAP = 150, gcur = C().gradeIdx(area);
       let extra = 0;
-      const pos = units.map((u, i) => { if (gcur >= 0 && i > 0 && units[i - 1].gi !== u.gi) extra += GAP; return { x: 50 + 30 * Math.sin(i * 0.78), y: TOP + i * STEP + extra }; });
+      const pos = units.map((u, i) => { if (i > 0 && (gcur >= 0 ? units[i - 1].gi !== u.gi : w.path && units[i - 1].kind === 'gate')) extra += GAP; return { x: 50 + 30 * Math.sin(i * 0.78), y: TOP + i * STEP + extra }; });
       const H = TOP + units.length * STEP + extra + 80;
       let terr = 0;
       const pathD = pos.map((q, i) => (i ? 'S' + (q.x - 8 * Math.cos(i * 0.78)) + ' ' + (q.y - STEP / 2) + ' ' : 'M') + q.x + ' ' + q.y).join(' ');
@@ -337,7 +337,7 @@
           '<span class="n-tt">' + U.esc(u.kind === 'story' ? (C().story(u.story) || {}).title || u.title : u.kind === 'song' ? (C().song(u.song) || {}).title || u.title : u.kind === 'talk' ? (C().talk(u.talk) || {}).title || u.title : u.title) + '</span>' +
           '<span class="n-st">' + [1, 2, 3].map((k) => '<i class="' + (k <= pr.stars ? 'on' : '') + '">★</i>').join('') + '</span>' +
           (isNext ? '<span class="n-now">Ara!</span>' : '') + '</button>';
-        if (gi < 0) { if (u.kind === 'gate' && i < units.length - 1) { terr++; html += '<div class="terr" style="top:' + (pos[i].y + STEP / 2 + 6) + 'px">' + (TERRITORIES[area][terr] || '') + '</div>'; } }
+        if (gi < 0) { if (u.kind === 'gate' && i < units.length - 1) { terr++; html += '<div class="terr" style="top:' + (pos[i].y + (w.path ? 95 : STEP / 2 + 6)) + 'px">' + (TERRITORIES[area][terr] || '') + '</div>'; } }
         else if (i < units.length - 1 && units[i + 1].gi !== u.gi) html += '<div class="terr' + (units[i + 1].gi === gi ? ' cur' : '') + '" style="top:' + (pos[i].y + 95) + 'px">' + regionTxt(units[i + 1]) + '</div>';
       });
       html += '</div>';

@@ -25,6 +25,8 @@ SWEEP = r"""() => { const C = OM.curriculum, out = { n: 0, errs: [], texts: [], 
       if (s.i === 1 && u.kind === 'lesson' && ex.mode !== 'tutor') bad('el primer no és el tutor');
       if ((s.i > 1 || u.kind === 'gate') && ex.mode === 'tutor') bad('tutor fora de lloc');
       if (ex.options) { const v = ex.options.map(o => String(o.value)), h = ex.options.map(o => o.html); if (!v.includes(String(ex.answer))) bad('resposta absent'); if (new Set(v).size !== v.length || new Set(h).size !== h.length) bad('opcions repetides ' + v); }
+      if (ex.variant === 'ab-rule') { const p = v => String(v).split('_').map(Number), sm = v => p(v).reduce((a, b) => a + b, 0), w = sm(ex.answer);
+        if (ex.options.length < 3 || ex.options.some(o => (sm(o.value) === w) !== (o.value === ex.answer))) bad('trucs ' + ex.options.map(o => o.value)); if (ex.options.some(o => p(o.value).length !== p(ex.answer).length)) bad('la resposta es veu pel nombre de moviments'); }
       if (ex.variant === 'ab-find') ex.options.forEach(o => { if (val(o.html) !== +o.value) bad('dibuix ' + val(o.html) + ' ≠ ' + o.value); });
       if (ex.variant === 'ab-err') ex.options.forEach(o => { const t = +o.html.match(/class="num">(\d+)/)[1]; if ((val(o.html) !== t) !== (o.value === ex.answer)) bad('equivocat mal marcat'); });
       if (ex.kind === 'abacus') { const m = 10 ** ex.cols; if (!(ex.answer >= 0 && ex.answer < m && ex.start >= 0 && ex.start < m)) bad('fora de rang'); if (ex.mode !== 'flash' && ex.start === ex.answer) bad('ja està fet'); }
@@ -96,7 +98,7 @@ async def main():
                 if d['k'] == 'abacus':
                     if d['m'] == 'tutor':
                         if uid in ('ab-five', 'ab-two'): await pg.wait_for_timeout(3300); await shot(pg, 'tutor-' + uid)
-                        await pg.click('.ab-skip')
+                        await pg.click('.ab-skip'); await pg.wait_for_timeout(600)   # l'àbac torna a l'inici
                     if d['m'] == 'flash': await pg.click('.ab-hide'); await pg.wait_for_timeout(300)   # que acabin de moure's les boles
                     if key not in shots: shots.add(key); await shot(pg, 'joc-' + key)
                     await play_beads(pg, d['a']); await pg.click('.ab-btns .ok')

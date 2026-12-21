@@ -323,8 +323,10 @@
       const o = c.o, k = trick(o);
       if (!k) return M.calc(c);
       const sg = k.s === '+' ? 1 : -1, b = k.b, good = k.t.parts, seen = new Set([good.join('_')]), wrong = [];
-      U.shuffle([[5, -(5 - b + 1)], [5, -(5 - b - 1)], [10, -(10 - b + 1)], [10, -(10 - b - 1)], [5, 5 - b], [10, 10 - b], [5, -(10 - b)], [10, -(5 - b)]].map((p) => p.map((x) => x * sg)))
-        .forEach((p) => { const key = p.join('_'); if (p.every((x) => x !== 0 && Math.abs(x) <= 10) && Math.abs(p[1]) <= 9 && p[0] + p[1] !== sg * b && !seen.has(key) && wrong.length < nOpts(c.L) - 1) { seen.add(key); wrong.push(p); } });
+      // Amb els dos amics alhora (tres moviments), les altres opcions també en tenen tres: així no s'endevina pel nombre de moviments.
+      const q = Math.abs(good[good.length - 1]), base = good.length === 3 ? [[10, -5, q + 1], [10, -5, q - 1], [10, -5, -q], [10, 5, -q], [5, -10, q]] : [[5, -(5 - b + 1)], [5, -(5 - b - 1)], [10, -(10 - b + 1)], [10, -(10 - b - 1)], [5, 5 - b], [10, 10 - b], [5, -(10 - b)], [10, -(5 - b)]];
+      U.shuffle(base.map((p) => p.map((x) => x * sg)))
+        .forEach((p) => { const key = p.join('_'); if (p.every((x) => x !== 0 && Math.abs(x) <= 10) && (p.length === 3 || Math.abs(p[1]) <= 9) && p.reduce((x, y) => x + y, 0) !== sg * b && !seen.has(key) && wrong.length < nOpts(c.L) - 1) { seen.add(key); wrong.push(p); } });
       const opt = (p) => ({ value: p.join('_'), say: [T(joinCa(p), joinEn(p))], speaker: true, html: ruleHtml(p) });
       return { kind: 'choice', mode: 'abrule', variant: 'ab-rule', noVary: true, layout: 'grid', say: [T('L\'àbac té el ' + o.a + '. Per fer ' + sayOp(o) + ' no n\'hi ha prou amb moure boles. Quin truc toca?', 'The abacus shows ' + o.a + '. To do ' + sayOp(o, true) + ', moving beads is not enough. Which trick is next?')],
         prompt: { html: '<div class="abcalc">' + pic(o.a, c.cols, 'big') + '<div class="bigq">' + num(exprTxt(o)) + '</div></div>' }, options: U.shuffle([good].concat(wrong)).map(opt), answer: good.join('_'), hint: [k.say], praise: [k.say] };
