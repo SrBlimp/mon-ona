@@ -155,6 +155,10 @@ El món `abac` té `path: true`: un camí propi, igual per a tots els cursos, qu
   amb el mateix id a `CFG` de `js/engine/gen-abac.js`: `cols` (columnes), rang de nombres, `modes` (`read`, `find`, `findzero`, `err`, `set`, `clear`,
   `flash`, `op`, `calc`, `move`, `errop`), `tip` (pista) i `steps` (passos del tutor, el primer exercici de la parada).
 - Les sumes i restes directes (sense amics del 5 ni del 10) es comproven amb `canAdd`/`canSub`.
+- (v2.19) Jocs nous: `pair`, `pairset`, `pairfind`, `pairerr` (amics del 5 o del 10; la parada porta `friend: 5` o `10`), `rule` (quin truc toca: `+5 −1`)
+  i `mental` (només l'operació, sense àbac). Les operacions de les parades noves surten de `MAKE[id](L)`; `tech(d, b, s)` diu amb quin truc se suma
+  o es resta `b` a una columna que té `d` (`direct`, `f5`, `f10`, `both`) i `kinds(a, b, s)`, els trucs d'una operació sencera. Una operació pot ser
+  `['×', n]` o `['÷', n]`. El torn del tutor pot portar text propi (`turn.say`, `turn.txt`).
 - Cada nivell necessita prou modes perquè cap joc surti més de 2 cops per partida. Prova: `tests/abac_test.py`.
 
 ## Afegir articles a la botiga

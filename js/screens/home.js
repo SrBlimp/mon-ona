@@ -6,7 +6,7 @@
   const C = () => OM.curriculum;
 
   const TERRITORIES = {
-    abac: ['🧮 Coneixem l\'àbac', '➕ Sumem i restem'],
+    abac: ['🧮 Coneixem l\'àbac', '➕ Sumem i restem', '🤝 Els amics del 5', '🙌 Els amics del 10', '🏛️ Nombres grans', '🧠 L\'àbac al cap', '✖️ Multipliquem i dividim'],
     en: ['🌳 El parc de Hello', '🏙️ La gran ciutat', '🚢 El port', '🌌 El cel de les estrelles'],
     math: ['🐄 La granja', '🌉 El riu', '🐉 La cova del drac', '🏔️ El cim', '🧊 El país del gel', '🎪 El circ dels números'],
     read: ['🌼 El prat de les vocals', '🌲 El bosc de les síl·labes', '🏰 El castell de les paraules', '🧙‍♀️ La torre dels contes', '🌊 El riu de les rimes'],

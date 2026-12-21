@@ -1,5 +1,6 @@
 """Món de l'àbac (v2.18): camí propi (surt d'I5 a 6è, i a I3–I4 si els pares ho activen), comença sempre per la primera etapa,
 exercicis vàlids als 5 nivells en català i anglès (operacions directes de debò, sense «voler»), cap joc més de dues vegades,
+amics del 5 i del 10 amb el truc que toca (v2.19),
 totes les parades resoltes a la pantalla movent boles amb clics, arrossegar i teclat, tutor, àbac lliure i mides.
 Ús: OM_URL=http://localhost:8001/index.html python3 abac_test.py (app amb config.js buit). Captures: SHOTS=dir."""
 import asyncio, os, re, sys
@@ -33,6 +34,13 @@ SWEEP = r"""() => { const C = OM.curriculum, out = { n: 0, errs: [], texts: [], 
   const T = OM.gen.abac._test;
   for (const id of ['ab-add', 'ab-sub', 'ab-chain', 'ab-two']) for (let L = 1; L <= 5; L++) for (let r = 0; r < 200; r++) { const o = T.makeOp(id, L); let v = o.a;
     for (const [s, b] of o.ops) { const f = s === '+' ? T.canAdd : T.canSub; if (!f(v % 10, b % 10) || !f(Math.floor(v / 10), Math.floor(b / 10))) out.errs.push(id + ' no és directa: ' + JSON.stringify(o)); v += s === '+' ? b : -b; } }
+  // v2.19: cada parada dels amics fa servir de debò el seu truc, i els moviments de cada truc sumen el que toca.
+  for (const s of ['+', '-']) for (let d = 0; d <= 9; d++) for (let b = 1; b <= 9; b++) { const t = T.tech(d, b, s); if (t.parts.reduce((x, y) => x + y, 0) !== (s === '+' ? b : -b)) out.errs.push('truc mal sumat: ' + d + s + b); if ((t.t === 'direct') !== (s === '+' ? T.canAdd(d, b) : T.canSub(d, b))) out.errs.push('truc mal classificat: ' + d + s + b); }
+  const want = { 'ab-f5add': 'f5', 'ab-f5sub': 'f5', 'ab-f10add': 'f10', 'ab-f10sub': 'f10', 'ab-combo': 'both' };
+  for (const id in want) for (let L = 1; L <= 5; L++) for (let r = 0; r < 200; r++) { const o = T.makeOp(id, L), [s, b] = o.ops[0], k = [...T.kinds(o.a, b, s)].filter(x => x !== 'direct').join(), v = T.total(o);
+    if (k !== want[id] || v < 0 || v >= 10 ** T.CFG[id].cols(L)) out.errs.push(id + ' L' + L + ' no és ' + want[id] + ': ' + JSON.stringify(o) + ' ' + k); }
+  for (const id of ['ab-big2', 'ab-big3', 'ab-long', 'ab-mind1', 'ab-mind2', 'ab-mul', 'ab-mul2', 'ab-div']) for (let L = 1; L <= 5; L++) for (let r = 0; r < 200; r++) { const o = T.makeOp(id, L); let v = o.a, ok = Number.isInteger(T.total(o));
+    for (const [s, b] of o.ops) { v = T.total({ a: v, ops: [[s, b]] }); if (v < 0 || v >= 10 ** T.CFG[id].cols(L)) ok = false; } if (!ok) out.errs.push(id + ' L' + L + ' fora de rang: ' + JSON.stringify(o)); }
   return out; }"""
 
 BEADS = r"""(ans) => { const s = document.querySelector('.abacus.live'), n = +s.dataset.cols, w = String(ans).padStart(n, '0').split('').map(Number), out = [];
@@ -61,7 +69,7 @@ async def main():
         for g, exp in [('i3', False), ('i4', False), ('i5', True), ('p1', True), ('p4', True), ('p6', True)]:
             r = await pg.evaluate("(g) => { OM.store.state.profile.grade = g; const u = OM.curriculum.units('abac'); return [OM.curriculum.areas().includes('abac'), u.length, OM.curriculum.available('abac').map(x => x.id), OM.curriculum.nextUnit('abac').id]; }", g)
             check(f'{g}: ' + ('surt' if exp else 'no surt'), r[0] == exp)
-            check(f'{g}: 12 parades, només la primera oberta', r[1:] == [12, ['ab-zero'], 'ab-zero'], str(r))
+            check(f'{g}: 34 parades, només la primera oberta', r[1:] == [34, ['ab-zero'], 'ab-zero'], str(r))
         check('I4 amb l\'opció dels pares: surt', await pg.evaluate("(() => { OM.store.state.profile.grade = 'i4'; OM.store.state.settings.showAbac = true; const r = OM.curriculum.areas().includes('abac'); OM.store.state.settings.showAbac = false; OM.store.state.profile.grade = 'p1'; return r; })()"))
         check('el repte del dia no hi posa lliçons no fetes', await pg.evaluate("Array.from({ length: 30 }, () => OM.dailyUnit().sources).flat().every(u => u.area !== 'abac')"))
         # 2. Exercicis
@@ -122,7 +130,7 @@ async def main():
         await pg.evaluate("OM.store.change(s => { s.profile.grade = 'i4'; }); OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.check('#s-abac')
         check('Pares: l\'opció activa l\'àbac a I4', await pg.evaluate("OM.curriculum.areas().includes('abac')"))
         check('Pares: sense curs per a l\'àbac', await pg.locator('select[data-agrade="abac"]').count() == 0)
-        await pg.evaluate("OM.ui.go('trophies', { world: 'abac' })"); await pg.wait_for_timeout(300); check('àlbum: dues pàgines plenes', await pg.locator('.alb-page.full').count() == 2)
+        await pg.evaluate("OM.ui.go('trophies', { world: 'abac' })"); await pg.wait_for_timeout(300); check('àlbum: set pàgines plenes', await pg.locator('.alb-page.full').count() == 7, str(await pg.locator('.alb-page.full').count()))
         # 8. Mides
         await pg.evaluate("OM.store.change(s => { s.profile.grade = 'p1'; }, { now: true })")
         for w, h in [(1180, 820), (820, 1180), (393, 852), (852, 393)]:

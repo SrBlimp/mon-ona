@@ -53,6 +53,7 @@ async def main():
           for (const g of ['p3', 'p5', 'p6']) { OM.store.state.profile.grade = g; out[g] = {};
             for (const a of C.AREAS) out[g][a] = C.units(a).filter(u => G.includes(u.g)).map(u => u.g); }
           OM.store.state.profile.grade = 'p6'; return out; }""", list(GRADES))
+        for g in info: info[g].pop('abac', None)   # camí propi (v2.18): `g` hi fa d'etapa, no de curs, i surt sencer a tots els cursos
         for a, gs in info['p3'].items(): check('3r: ' + a + ' sense parades de 5è–6è', not (set(gs) & {'p5', 'p6'}), str(gs))
         for a, gs in info['p5'].items(): check('5è: ' + a + ' sense parades de 6è', 'p6' not in gs, str(set(gs)))
         new_areas = [a for a, gs in info['p6'].items() if gs]

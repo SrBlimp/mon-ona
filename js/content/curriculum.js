@@ -531,6 +531,23 @@
         A('ab-add', 'Sumem amb boles', '➕', 'add', 'p1'), A('ab-sub', 'Restem amb boles', '➖', 'sub', 'p1'), A('ab-chain', 'Una darrere l\'altra', '🔗', 'chain', 'p1'),
         A('ab-two', 'Dues columnes', '🏛️', 'two', 'p1'),
         Object.assign(gate('ab-gate-2', 'El pont de les columnes', '🌉'), { g: 'p1' }),
+        // v2.19. Etapa 3: els amics del 5 (sumar o restar quan no hi ha prou boles de baix)
+        A('ab-f5', 'Els amics del 5', '🤝', 'f5', 'p2'), A('ab-f5add', 'Sumem amb l\'amic del 5', '🖐️', 'f5add', 'p2'), A('ab-f5sub', 'Restem amb l\'amic del 5', '👋', 'f5sub', 'p2'),
+        Object.assign(gate('ab-gate-3', 'La porta dels cinc amics', '🚪'), { g: 'p2' }),
+        // Etapa 4: els amics del 10 (quan no hi cap a la columna)
+        A('ab-f10', 'Els amics del 10', '🙌', 'f10', 'p3'), A('ab-f10add', 'Sumem amb l\'amic del 10', '🔟', 'f10add', 'p3'), A('ab-f10sub', 'Restem amb l\'amic del 10', '↩️', 'f10sub', 'p3'),
+        A('ab-combo', 'Els dos amics alhora', '🎩', 'combo', 'p3'),
+        Object.assign(gate('ab-gate-4', 'El pont dels deu amics', '🌉'), { g: 'p3' }),
+        // Etapa 5: nombres grans (més columnes, amb tots els trucs)
+        A('ab-hund', 'Les centenes', '💯', 'hund', 'p4'), A('ab-big2', 'Sumes i restes de dues xifres', '✌️', 'big2', 'p4'), A('ab-big3', 'Nombres de tres xifres', '🎯', 'big3', 'p4'),
+        A('ab-long', 'Cadenes llargues', '⛓️', 'long', 'p4'),
+        Object.assign(gate('ab-gate-5', 'La porta dels nombres grans', '🚪'), { g: 'p4' }),
+        // Etapa 6: l'àbac al cap (càlcul mental imaginant l'àbac)
+        A('ab-see', 'Fotos de l\'àbac', '📸', 'see', 'p5'), A('ab-mind1', 'L\'àbac imaginari', '🧠', 'mind1', 'p5'), A('ab-mind2', 'Càlcul mental', '⚡', 'mind2', 'p5'),
+        Object.assign(gate('ab-gate-6', 'El pont del pensament', '🌉'), { g: 'p5' }),
+        // Etapa 7: multiplicar i dividir
+        A('ab-mul', 'Multipliquem a trossos', '✖️', 'mul', 'p6'), A('ab-mul2', 'Multiplicacions grans', '🚀', 'mul2', 'p6'), A('ab-div', 'Repartim amb l\'àbac', '➗', 'div', 'p6'),
+        Object.assign(gate('ab-gate-7', 'La porta dels mestres', '🏆'), { g: 'p6' }),
       ],
     },
     // v2.8: el món de l'art i la música (I3–6è)
@@ -623,7 +640,7 @@
   Object.entries(WORLD_GRADES).forEach(([a, r]) => { worlds[a].from = r[0]; worlds[a].to = r[1]; });
   // Nom de la regió del mapa de cada curs.
   const REGIONS = {
-    abac: ['', '', '🧮 Coneixem l\'àbac', '➕ Sumem i restem', '', '', '', '', ''],   // per etapes (àlbum)
+    abac: ['', '', '🧮 Coneixem l\'àbac', '➕ Sumem i restem', '🤝 Els amics del 5', '🙌 Els amics del 10', '🏛️ Nombres grans', '🧠 L\'àbac al cap', '✖️ Multipliquem i dividim'],   // per etapes (àlbum)
     math: ['🐣 El niu dels números', '🐄 La granja', '🌉 El riu', '🐉 La cova del drac', '🏔️ El cim', '🧊 El país del gel', '🎪 El circ dels números', '🏰 El castell dels números', '🚀 Els números de l\'espai'],
     read: ['🌼 El prat de les vocals', '🌲 El bosc de les síl·labes', '🍄 El camí de les paraules', '🏰 El castell de les paraules', '🧙‍♀️ La torre dels contes', '🌊 El riu de les rimes', '📜 La biblioteca màgica', '🗝️ La cambra dels secrets', '🐲 La muntanya del drac lector'],
     en: ['🌳 El parc de Hello', '🏡 El barri', '🏙️ La gran ciutat', '🚢 El port', '🌉 El gran pont', '🚂 El tren de la costa', '🌵 El desert', '🏞️ Els parcs nacionals', '🌌 El cel de les estrelles'],

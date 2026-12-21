@@ -1810,6 +1810,13 @@ button.stk { cursor: pointer; }
 .abmv-ar { font-family: var(--emoji); font-size: 38px; line-height: 1; }
 .abmv-b { display: flex; flex-direction: column; gap: 2px; } .ab-loose { width: 58px; height: 30px; }
 .abmv small { flex-basis: 100%; text-align: center; font-weight: 600; color: var(--ink2); }
+/* v2.19: amics del 5 i del 10 (rodones per comptar, parelles) i trucs (+5 −1) */
+.abfriend { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.abfr { display: grid; grid-template-columns: repeat(5, 44px); gap: 10px; padding: 12px 16px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); }
+.abfr i { width: 44px; height: 44px; border-radius: 50%; border: 4px dashed #99e0d6; } .abfr i.on { border: 0; background: #2bb3a3; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .15); }
+.abfriends { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--emoji); font-size: 34px; }
+.abrule { display: flex; align-items: center; justify-content: center; gap: 10px; font: 700 40px/1.1 var(--ui); }
+.abrule b { padding: 4px 14px; border-radius: 16px; } .abr-up { background: #dcfce7; color: #15803d; } .abr-dn { background: #ffe4ec; color: #be185d; }
 .abbox, .abfree { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
 .ab-host, .abx, .abx-svg { display: flex; justify-content: center; width: 100%; }
 .abacus.live { --h: clamp(250px, 46vh, 430px); height: auto; aspect-ratio: var(--ar); width: min(100%, calc(var(--h) * var(--ar))); flex: 0 1 auto; touch-action: none; cursor: pointer; }
@@ -1836,7 +1843,8 @@ button.stk { cursor: pointer; }
 @media (max-width: 1100px) and (min-height: 501px) {
   .worlds.n9 { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .worlds.n9 > .world-card { width: calc(50% - 6px); }
 }
-@media (max-width: 700px) { .ab-loose { width: 46px; height: 24px; } .abmv-ar { font-size: 28px; } .abacus.opt-ab { --h: 128px; } }
+@media (max-width: 700px) { .abfr { grid-template-columns: repeat(5, 32px); gap: 8px; padding: 10px 12px; } .abfr i { width: 32px; height: 32px; } .abrule { font-size: 26px; gap: 6px; } .abrule b { padding: 3px 9px; } .abfriends { font-size: 24px; }
+  .ab-loose { width: 46px; height: 24px; } .abmv-ar { font-size: 28px; } .abacus.opt-ab { --h: 128px; } }
 @media (max-height: 500px) and (orientation: landscape) {
   .worlds.n9 .wc-scene { height: 58px; } .worlds.n9 .wc-icon { font-size: 46px; }
   .abacus.big, .abacus.opt-ab { --h: 130px; } .abacus.live { --h: 230px; }
