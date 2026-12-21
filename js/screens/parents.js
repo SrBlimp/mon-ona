@@ -366,6 +366,7 @@
           chk('s-next', 'Mostrar també les parades del curs següent («Reptes per a valents»)', st.showNext) +
           '<p class="muted small">El curs decideix quins mons i quines parades surten al mapa: les del curs i, per repassar, les del curs anterior. El progrés no es perd mai: les parades fetes d\'altres cursos es conserven i tornen a sortir quan toquen. A «Curs de cada món» es pot posar un curs diferent per a un món.</p>' +
           chk('s-abac', 'Mostrar el món de l\'àbac també a I3 i I4', st.showAbac) +
+          chk('s-abwood', 'Àbac amb aspecte clàssic (marc negre i boles taronja, com un àbac de debò)', st.abacLook === 'wood') +
           '<p class="muted small">El món de l\'àbac surt sempre d\'I5 a 6è i té un camí propi: tothom comença per la primera etapa, faci el curs que faci.</p></fieldset>' +
           '<fieldset><legend>El drac</legend><label>Nom del drac <input id="s-petname" maxlength="20" value="' + U.esc(OM.petName()) + '"></label>' +
           '<label>És <select id="s-petgender"><option value="m"' + (!OM.pet().fem ? ' selected' : '') + '>un drac (en ' + U.esc(OM.petName()) + ')</option><option value="f"' + (OM.pet().fem ? ' selected' : '') + '>una dragona (la ' + U.esc(OM.petName()) + ')</option></select></label>' +
@@ -425,6 +426,7 @@
           draw();
         };
         U.$('#s-abac', b).onchange = (e) => save((s) => { s.settings.showAbac = e.target.checked; });
+        U.$('#s-abwood', b).onchange = (e) => save((s) => { s.settings.abacLook = e.target.checked ? 'wood' : 'color'; });
         U.$('#s-next', b).onchange = (e) => save((s) => { s.settings.showNext = e.target.checked; });
         U.$$('[data-unit]', b).forEach((c) => { c.onchange = () => save((s) => { const id = c.dataset.unit; s.settings.disabled = s.settings.disabled.filter((x) => x !== id); if (!c.checked) s.settings.disabled.push(id); }); });
       }

@@ -267,15 +267,18 @@ Camí propi, igual per a tots els cursos (d'I5 a 6è; a I3–I4 si els pares l'a
 | 20 | 🎩 Els dos amics alhora | L'amic del 10 i, a dins, el del 5: +6 = +10 −5 +1. |
 | 21 | 🌉 El pont dels deu amics | Porta: repàs barrejat de l'etapa 4. |
 | 22 | 💯 Les centenes | Nombres de tres xifres: llegir-los i posar-los. |
-| 23 | ✌️ Sumes i restes de dues xifres | Dues columnes amb tots els trucs. |
-| 24 | 🎯 Nombres de tres xifres | Sumes i restes amb centenes, desenes i unitats. |
-| 25 | ⛓️ Cadenes llargues | De 3 a 5 operacions seguides sense tornar a zero. |
-| 26 | 🚪 La porta dels nombres grans | Porta: repàs barrejat de l'etapa 5. |
-| 27 | 📸 Fotos de l'àbac | Mirar un àbac, recordar-lo i refer-lo (2 i 3 columnes). |
-| 28 | 🧠 L'àbac imaginari | Sumes i restes d'una xifra pensant l'àbac, sense veure'l. |
-| 29 | ⚡ Càlcul mental | Sumes i restes de dues xifres de cap. |
-| 30 | 🌉 El pont del pensament | Porta: repàs barrejat de l'etapa 6. |
-| 31 | ✖️ Multipliquem a trossos | Multiplicar per una xifra: primer les desenes i després les unitats. |
-| 32 | 🚀 Multiplicacions grans | Fins a tres xifres per una, i dues per dues. |
-| 33 | ➗ Repartim amb l'àbac | Divisions exactes per una xifra, d'esquerra a dreta. |
-| 34 | 🏆 La porta dels mestres | Porta: repàs barrejat de l'etapa 7. |
+| 23 | 🏔️ Els milers | Nombres de quatre xifres: llegir-los i posar-los (v2.20). |
+| 24 | ✌️ Sumes i restes de dues xifres | Dues columnes amb tots els trucs. |
+| 25 | 🎯 Nombres de tres xifres | Sumes i restes amb centenes, desenes i unitats. |
+| 26 | ⛓️ Cadenes llargues | De 3 a 5 operacions seguides sense tornar a zero. |
+| 27 | 🚪 La porta dels nombres grans | Porta: repàs barrejat de l'etapa 5. |
+| 28 | 📸 Fotos de l'àbac | Mirar un àbac, recordar-lo i refer-lo (2 i 3 columnes). |
+| 29 | 🧠 L'àbac imaginari | Sumes i restes d'una xifra pensant l'àbac, sense veure'l. |
+| 30 | ⚡ Càlcul mental | Sumes i restes de dues xifres de cap. |
+| 31 | 🌉 El pont del pensament | Porta: repàs barrejat de l'etapa 6. |
+| 32 | ✖️ Multipliquem a trossos | Multiplicar per una xifra: primer les desenes i després les unitats. |
+| 33 | 🚀 Multiplicacions grans | Fins a tres xifres per una, i dues per dues. |
+| 34 | ➗ Repartim amb l'àbac | Divisions exactes per una xifra, d'esquerra a dreta. |
+| 35 | 🔹 Els decimals | La coma a la barra: unitats i dècimes (v2.20). |
+| 36 | 💧 Sumem i restem decimals | Sumes i restes amb una xifra decimal (v2.20). |
+| 37 | 🏆 La porta dels mestres | Porta: repàs barrejat de l'etapa 7. |

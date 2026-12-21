@@ -1,4 +1,4 @@
-/* Generador del món de l'àbac (v2.18; v2.19: amics del 5 i del 10, nombres grans, càlcul mental, multiplicar i dividir):
+/* Generador del món de l'àbac (v2.18; v2.19: amics del 5 i del 10, nombres grans, càlcul mental, multiplicar i dividir; v2.20: milers i decimals):
  * àbac japonès d'ús general (una bola de 5 a dalt i quatre d'1 a baix).
  * Un sol generador (`abac`) per a totes les parades: cada parada (CFG) diu quins números hi surten, quins jocs
  * fa servir i com ho ensenya el tutor. Els jocs es van alternant dins de la partida (el menys fet primer).
@@ -100,6 +100,8 @@
     'ab-mind2': (L) => tries(() => ({ a: U.rand(11, 80), ops: [[sign(L), U.rand(L <= 2 ? 10 : 11, L <= 2 ? 20 : 60)]].concat(L >= 5 ? [[sign(L), U.rand(2, 9)]] : []) }), (o) => inRange(o, 99) && (L <= 2 || anyHard(o)) && total(o) !== o.a, { a: 34, ops: [['+', 12]] }),
     'ab-mul': (L) => (L <= 2 ? { a: U.rand(2, 9), ops: [['×', U.rand(2, 5)]] } : L === 3 ? tries(() => ({ a: U.rand(11, 33), ops: [['×', U.rand(2, 4)]] }), (o) => total(o) <= 99, { a: 23, ops: [['×', 3]] }) : { a: U.rand(12, 49), ops: [['×', U.rand(3, 9)]] }),
     'ab-mul2': (L) => (L <= 2 ? { a: U.rand(21, 99), ops: [['×', U.rand(2, L <= 1 ? 5 : 9)]] } : L <= 4 ? { a: U.rand(111, 499), ops: [['×', U.rand(2, 9)]] } : { a: U.rand(12, 49), ops: [['×', U.rand(11, 29)]] }),
+    'ab-decop': (L) => (L >= 4 ? tries(() => ({ a: U.rand(101, 888), ops: [[sign(L), U.rand(11, 99)]] }), (o) => inRange(o, 999) && total(o) > 0, { a: 125, ops: [['+', 34]] })
+      : tries(() => ({ a: U.rand(11, 88), ops: [[sign(L), U.rand(11, 55)]] }), (o) => inRange(o, 99) && total(o) > 0 && (L > 1 || !anyHard(o)), { a: 25, ops: [['+', 13]] })),
     'ab-div': (L) => { const b = U.rand(2, L <= 1 ? 5 : 9), q = L <= 2 ? U.rand(2, 9) : L === 3 ? U.rand(11, Math.floor(99 / b)) : U.rand(11, Math.min(99, Math.floor(999 / b))); return { a: q * b, ops: [['÷', b]] }; },
   };
   /** Explica el truc d'un pas d'una columna: «Per sumar 4: suma 5 i treu 1.» (cadena buida si es fa movent boles sense cap truc). */
@@ -124,7 +126,7 @@
       steps: () => [step(0, 'Cada bola de baix val 1.', 'Each bead below is worth 1.'), step(1, 'Una bola: 1.', 'One bead: 1.'), step(2, 'Dues boles: 2.', 'Two beads: 2.'), step(3, 'Tres boles: 3.', 'Three beads: 3.'), step(4, 'Quatre boles: 4.', 'Four beads: 4.')] },
     'ab-five': { cols: () => 1, n: () => (Math.random() < 0.45 ? 5 : U.rand(0, 4)), modes: ['read', 'set', 'find', 'err', 'flash'], turn: { start: 0, ans: 5 },
       tip: ['La bola de dalt val 5 tota sola.', 'The top bead is worth 5 all by itself.'],
-      steps: () => [step(4, 'Amb les quatre boles de baix arribem al 4.', 'With the four beads below we get to 4.'), step(0, 'I per fer el 5? Tornem a zero.', 'And how do we make 5? Back to zero.'), step(5, 'Baixem la bola de dalt: ella sola val 5!', 'We move the top bead down: it is worth 5!')] },
+      steps: () => [step(4, 'Amb les quatre boles de baix arribem al 4.', 'With the four beads below we get to 4.'), step(0, 'I per fer el 5? Tornem a zero.', 'And how do we make 5? Back to zero.'), step(5, 'Baixem la bola de dalt: ella sola val 5, com els cinc dits d\'una mà!', 'We move the top bead down: it is worth 5 all by itself, like the five fingers of one hand!')] },
     'ab-nine': { cols: () => 1, n: (L) => U.rand(L >= 3 ? 5 : 6, 9), modes: ['read', 'set', 'find', 'flash', 'err'], turn: { start: 0, ans: 7 },
       tip: ['Comença pel 5 de dalt i afegeix-hi les boles de baix.', 'Start with the 5 on top and add the beads below.'],
       steps: () => [step(5, 'La bola de dalt val 5.', 'The top bead is worth 5.'), step(6, '5 i 1 més fan 6.', '5 and 1 more make 6.'), step(7, '5 i 2 fan 7.', '5 and 2 make 7.'), step(8, '5 i 3 fan 8.', '5 and 3 make 8.'), step(9, '5 i 4 fan 9.', '5 and 4 make 9.')] },
@@ -202,7 +204,21 @@
     'ab-div': { cols: (L) => (L >= 4 ? 3 : 2), op: true, modes: ['op', 'mental', 'calc', 'errop', 'flash'], turn: { start: 48, ans: 12, expr: { a: 48, ops: [['÷', 4]] } },
       tip: ['Reparteix d\'esquerra a dreta: primer les desenes i després les unitats.', 'Share from left to right: tens first, then ones.'],
       steps: () => [step(84, 'Tenim 84 i ho repartim entre 4.', 'We have 84 and we share it among 4.'), step(24, '8 desenes entre 4: 2 desenes per a cadascú.', '8 tens among 4: 2 tens each.'), step(21, '4 unitats entre 4: 1 per a cadascú. 84 entre 4 fan 21!', '4 ones among 4: 1 each. 84 divided by 4 is 21!')] },
+    /* --- v2.20: milers i decimals --- */
+    'ab-thou': { cols: () => 4, n: (L) => (L <= 1 ? U.rand(1, 9) * 1000 + U.pick([0, 0, U.rand(1, 4) * 100]) : L === 2 ? U.rand(1000, 5555) : U.rand(1000, 9999)), modes: ['read', 'set', 'find', 'flash', 'err'], turn: { start: 0, ans: 2130 },
+      tip: ['D\'esquerra a dreta: milers, centenes, desenes i unitats.', 'From left to right: thousands, hundreds, tens and ones.'],
+      steps: () => [step(5, 'Les unitats: 5.', 'The ones: 5.'), step(45, 'Les desenes: 4 desenes són 40.', 'The tens: 4 tens are 40.'), step(345, 'Les centenes: 3 centenes són 300.', 'The hundreds: 3 hundreds are 300.'), step(1345, 'I la quarta columna són els milers: cada bola de baix val mil. Mil tres-cents quaranta-cinc!', 'And the fourth column is the thousands: each bead below is worth one thousand. One thousand three hundred forty-five!')] },
+    'ab-dec': { cols: (L) => (L >= 3 ? 3 : 2), dec: 1, n: (L) => (L <= 1 ? U.rand(1, 4) * 10 + U.rand(1, 4) : L === 2 ? U.rand(1, 9) * 10 + U.rand(1, 9) : U.rand(10, 99) * 10 + U.rand(1, 9)), modes: ['decread', 'decset', 'decfind', 'decflash'],
+      turn: { start: 0, ans: 25, say: ['Ara tu! Fes el 2,5.', 'Your turn! Make 2.5.'], txt: ['2,5', '2.5'] },
+      tip: ['El punt de la barra marca la coma: a la seva dreta hi ha les dècimes.', 'The dot on the bar marks the decimal point: the tenths are on its right.'],
+      steps: () => [step(3, 'Mira el punt de la barra: marca la coma. La columna de la dreta ara és la de les dècimes: 0,3.', 'Look at the dot on the bar: it marks the decimal point. The right column is now for tenths: 0.3.'), step(23, 'A l\'esquerra del punt hi ha les unitats: 2. Tenim 2,3.', 'To the left of the dot are the ones: 2. We have 2.3.'), step(28, 'Cinc dècimes més: 2,8!', 'Five more tenths: 2.8!')] },
+    'ab-decop': { cols: (L) => (L >= 4 ? 3 : 2), dec: 1, op: true, modes: ['decop', 'deccalc', 'decresult', 'decmental', 'decflash'],
+      turn: { start: 12, ans: 36, say: ['Ara tu! Fes 1,2 més 2,4.', 'Your turn! Do 1.2 plus 2.4.'], txt: ['1,2 + 2,4', '1.2 + 2.4'] },
+      tip: ['Igual que amb els nombres sencers: primer les unitats i després les dècimes.', 'Just like whole numbers: ones first, then tenths.'],
+      steps: () => [step(25, 'Tenim 2,5 i hi sumem 1,3.', 'We have 2.5 and we add 1.3.'), step(35, 'Primer les unitats: una més. 3,5.', 'Ones first: one more. 3.5.'), step(38, 'Després les dècimes: tres més. 3,8!', 'Then the tenths: three more. 3.8!')] },
   };
+  // v2.20: parades on cada bola porta escrit el que val (i, amb una sola columna, hi ha el comptador de rodones).
+  const EARLY = ['ab-zero', 'ab-one', 'ab-five', 'ab-nine', 'ab-mix', 'ab-tens', 'ab-hund'];
 
   /* ---------- Opcions ---------- */
   /** Números que es poden confondre amb v en un àbac (una bola de més o de menys, la bola de 5, les xifres girades). */
@@ -362,11 +378,62 @@
     },
   };
 
+
+  /* ---------- v2.20: decimals (una xifra decimal). Els valors es guarden multiplicats per 10: 35 és el 3,5. ---------- */
+  const dfm = (x, en) => { const s = String(x).padStart(2, '0'); return s.slice(0, -1) + (en ? '.' : ',') + s.slice(-1); };
+  const dnum = (x) => num(dfm(x, OM.isEn()));
+  const dpic = (n, cols, cls) => V.abacus(n, { cols, cls, dec: 1 });
+  const dexpr = (o, en) => dfm(o.a, en) + o.ops.map(([s, b]) => SYM[s] + dfm(b, en)).join('');
+  const dsay = (o, en) => dfm(o.a, en) + o.ops.map(([s, b]) => WORD[s][en ? 1 : 0] + dfm(b, en)).join('');
+  const dopts = (r, c) => U.shuffle([r].concat(confusions(r, c.cols, nOpts(c.L) - 1))).map((x) => ({ value: x, html: dnum(x) }));
+  const DEC = {
+    decread(c) {
+      const v = c.v;
+      return { kind: 'choice', mode: 'abdec', variant: 'ab-decread', noVary: true, layout: 'nums', say: [T('Quin número hi ha a l\'àbac? El punt de la barra marca la coma.', 'What number is on the abacus? The dot on the bar marks the decimal point.')],
+        prompt: { html: dpic(v, c.cols, 'big') }, options: dopts(v, c), answer: v, praise: [T('És el ' + dfm(v) + '!', 'It is ' + dfm(v, true) + '!')] };
+    },
+    decset(c) {
+      const v = c.v;
+      return { kind: 'abacus', mode: 'set', variant: 'ab-set', cols: c.cols, dec: 1, start: 0, answer: v, showVal: c.L <= 1, say: [T('Posa el número ' + dfm(v) + ' a l\'àbac.', 'Show ' + dfm(v, true) + ' on the abacus.')],
+        prompt: { html: '<div class="bigq">' + dnum(v) + '</div>' }, praise: [T('Has fet el ' + dfm(v) + '!', 'You made ' + dfm(v, true) + '!')] };
+    },
+    decfind(c, forced) {
+      const v = forced == null ? c.v : forced;
+      return { kind: 'choice', mode: 'abfind', variant: 'ab-find', layout: 'grid', say: [T('Quin àbac té el número ' + dfm(v) + '?', 'Which abacus shows ' + dfm(v, true) + '?')], prompt: { html: '<div class="bigq">' + dnum(v) + '</div>' },
+        options: U.shuffle([v].concat(confusions(v, c.cols, nOpts(c.L) - 1))).map((x) => ({ value: x, html: dpic(x, c.cols, 'opt-ab') })), answer: v };
+    },
+    decflash(c) {
+      const v = c.o ? total(c.o) || c.o.a : c.v;
+      return Object.assign(M.flash(c), { dec: 1, praise: [T('Quina memòria! Era el ' + dfm(v) + '.', 'Great memory! It was ' + dfm(v, true) + '.')] });
+    },
+    decop(c) {
+      const o = c.o, r = total(o);
+      return { kind: 'abacus', mode: 'op', variant: 'ab-op', cols: c.cols, dec: 1, start: o.a, answer: r, showVal: c.L <= 1,
+        say: [T('A l\'àbac ja hi ha el ' + dfm(o.a) + '. Fes ' + dsay(o) + '.', 'The abacus already shows ' + dfm(o.a, true) + '. Do ' + dsay(o, true) + '.')],
+        prompt: { html: '<div class="bigq">' + num(dexpr(o, OM.isEn())) + '</div>' }, praise: [T(dsay(o) + ' fan ' + dfm(r) + '!', dsay(o, true) + ' is ' + dfm(r, true) + '!')] };
+    },
+    deccalc(c) {
+      const o = c.o, r = total(o);
+      return { kind: 'choice', mode: 'abdec2', variant: 'ab-deccalc', noVary: true, layout: 'nums', say: [T('L\'àbac té el ' + dfm(o.a) + '. Quant fan ' + dsay(o) + '?', 'The abacus shows ' + dfm(o.a, true) + '. What is ' + dsay(o, true) + '?')],
+        prompt: { html: '<div class="abcalc">' + dpic(o.a, c.cols, 'big') + '<div class="bigq">' + num(dexpr(o, OM.isEn())) + '</div></div>' }, options: dopts(r, c), answer: r, praise: [T(dsay(o) + ' fan ' + dfm(r) + '!', dsay(o, true) + ' is ' + dfm(r, true) + '!')] };
+    },
+    decresult(c) {
+      const o = c.o, r = total(o);
+      return Object.assign(DEC.decfind(c, r), { say: [T('Quin àbac té el resultat de ' + dsay(o) + '?', 'Which abacus shows ' + dsay(o, true) + '?')], prompt: { html: '<div class="bigq">' + num(dexpr(o, OM.isEn())) + '</div>' }, praise: [T(dsay(o) + ' fan ' + dfm(r) + '!', dsay(o, true) + ' is ' + dfm(r, true) + '!')] });
+    },
+    decmental(c) {
+      const o = c.o, r = total(o);
+      return { kind: 'choice', mode: 'abmind', variant: 'ab-mind', noVary: true, layout: 'nums', say: [T('Imagina l\'àbac al teu cap. Quant fan ' + dsay(o) + '?', 'Imagine the abacus in your mind. What is ' + dsay(o, true) + '?')], prompt: { html: '<div class="bigq">🧠 ' + num(dexpr(o, OM.isEn())) + '</div>' },
+        options: dopts(r, c), answer: r, praise: [T(dsay(o) + ' fan ' + dfm(r) + '!', dsay(o, true) + ' is ' + dfm(r, true) + '!')] };
+    },
+  };
+  Object.assign(M, DEC);
+
   /** El tutor: el drac ho ensenya pas a pas i després li toca a l'infant (primer exercici de cada lliçó). */
   function tutor(cf, L, cols) {
     const t = cf.turn, steps = cf.steps();
-    return { kind: 'abacus', mode: 'tutor', variant: 'ab-tutor', noVary: true, cols, start: t.start, answer: t.ans, showVal: true, steps, say: [T('Mira com es fa', 'Watch how it works')], prompt: { html: '' },
-      turn: t.say ? T(t.say[0], t.say[1]) : t.expr ? T('Ara tu! Fes ' + sayOp(t.expr) + '.', 'Your turn! Do ' + sayOp(t.expr, true) + '.') : T('Ara tu! Fes el ' + t.ans + '.', 'Your turn! Make ' + t.ans + '.'), turnTxt: t.txt || (t.expr ? exprTxt(t.expr) : String(t.ans)) };
+    return { kind: 'abacus', mode: 'tutor', variant: 'ab-tutor', noVary: true, cols, dec: cf.dec, start: t.start, answer: t.ans, showVal: true, steps, say: [T('Mira com es fa', 'Watch how it works')], prompt: { html: '' },
+      turn: t.say ? T(t.say[0], t.say[1]) : t.expr ? T('Ara tu! Fes ' + sayOp(t.expr) + '.', 'Your turn! Do ' + sayOp(t.expr, true) + '.') : T('Ara tu! Fes el ' + t.ans + '.', 'Your turn! Make ' + t.ans + '.'), turnTxt: Array.isArray(t.txt) ? OM.Lt(t.txt[0], t.txt[1]) : t.txt || (t.expr ? exprTxt(t.expr) : String(t.ans)) };
   }
 
   OM.gen.abac = function (ctx) {
@@ -384,6 +451,7 @@
       ex = M[mode](c);
     }
     if (!ex.hint) ex.hint = [T(cf.tip[0], cf.tip[1])];
+    if (ex.kind === 'abacus' && ex.mode !== 'flash' && EARLY.includes(id) && (ex.mode === 'tutor' || L <= 2)) { ex.beadVals = true; ex.meter = ex.cols === 1 && (ex.mode === 'tutor' || L <= 1); }
     return ex;
   };
   OM.gen.abac._test = { CFG, makeOp, total, canAdd, canSub, tech, kinds };

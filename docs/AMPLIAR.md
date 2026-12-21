@@ -159,6 +159,9 @@ El món `abac` té `path: true`: un camí propi, igual per a tots els cursos, qu
   i `mental` (només l'operació, sense àbac). Les operacions de les parades noves surten de `MAKE[id](L)`; `tech(d, b, s)` diu amb quin truc se suma
   o es resta `b` a una columna que té `d` (`direct`, `f5`, `f10`, `both`) i `kinds(a, b, s)`, els trucs d'una operació sencera. Una operació pot ser
   `['×', n]` o `['÷', n]`. El torn del tutor pot portar text propi (`turn.say`, `turn.txt`).
+- (v2.20) Decimals: la parada porta `dec: 1` i fa servir els jocs `dec...` (`decread`, `decset`, `decfind`, `decflash`, `decop`, `deccalc`, `decresult`, `decmental`);
+  els valors es guarden multiplicats per 10 (35 és el 3,5). A les primeres parades (`EARLY`), cada bola porta escrit el que val (`ex.beadVals`) i, amb una
+  columna, hi ha el comptador de rodones (`ex.meter`). L'aspecte clàssic (`settings.abacLook = 'wood'`) només canvia colors, amb CSS (`.abacus.wood`).
 - Cada nivell necessita prou modes perquè cap joc surti més de 2 cops per partida. Prova: `tests/abac_test.py`.
 
 ## Afegir articles a la botiga

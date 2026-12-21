@@ -539,7 +539,7 @@
         A('ab-combo', 'Els dos amics alhora', '🎩', 'combo', 'p3'),
         Object.assign(gate('ab-gate-4', 'El pont dels deu amics', '🌉'), { g: 'p3' }),
         // Etapa 5: nombres grans (més columnes, amb tots els trucs)
-        A('ab-hund', 'Les centenes', '💯', 'hund', 'p4'), A('ab-big2', 'Sumes i restes de dues xifres', '✌️', 'big2', 'p4'), A('ab-big3', 'Nombres de tres xifres', '🎯', 'big3', 'p4'),
+        A('ab-hund', 'Les centenes', '💯', 'hund', 'p4'), Object.assign(A('ab-thou', 'Els milers', '🏔️', 'thou', 'p4'), { added: '2.20' }), A('ab-big2', 'Sumes i restes de dues xifres', '✌️', 'big2', 'p4'), A('ab-big3', 'Nombres de tres xifres', '🎯', 'big3', 'p4'),
         A('ab-long', 'Cadenes llargues', '⛓️', 'long', 'p4'),
         Object.assign(gate('ab-gate-5', 'La porta dels nombres grans', '🚪'), { g: 'p4' }),
         // Etapa 6: l'àbac al cap (càlcul mental imaginant l'àbac)
@@ -547,6 +547,7 @@
         Object.assign(gate('ab-gate-6', 'El pont del pensament', '🌉'), { g: 'p5' }),
         // Etapa 7: multiplicar i dividir
         A('ab-mul', 'Multipliquem a trossos', '✖️', 'mul', 'p6'), A('ab-mul2', 'Multiplicacions grans', '🚀', 'mul2', 'p6'), A('ab-div', 'Repartim amb l\'àbac', '➗', 'div', 'p6'),
+        Object.assign(A('ab-dec', 'Els decimals', '🔹', 'dec', 'p6'), { added: '2.20' }), Object.assign(A('ab-decop', 'Sumem i restem decimals', '💧', 'decop', 'p6'), { added: '2.20' }),   // v2.20
         Object.assign(gate('ab-gate-7', 'La porta dels mestres', '🏆'), { g: 'p6' }),
       ],
     },

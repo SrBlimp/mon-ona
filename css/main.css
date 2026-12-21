@@ -1828,6 +1828,23 @@ button.stk { cursor: pointer; }
 .ab-bead.glow path:first-child { stroke: var(--yellow); stroke-width: 6; }
 .abx.shake { animation: shake .45s; }
 .abbox.right .abacus { animation: joy .7s ease; }
+/* v2.20: valor escrit a cada bola, coma dels decimals, comptador de rodones i aspecte clàssic (opció dels pares) */
+.ab-bv { font: 700 14px var(--ui); fill: #fff; pointer-events: none; } .ab-comma { font-size: 34px; } .ab-point { fill: #ffd23f; stroke: #7c5cbf; stroke-width: 2; }
+.ab-host.has-meter { align-items: center; gap: 24px; } .ab-host.has-meter .abx, .ab-host.has-meter .abx-svg { width: auto; }
+.ab-meter { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 240px; min-height: 180px; padding: 14px; border-radius: 26px; background: #fff; box-shadow: var(--shadow); }
+.abm-dots { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 80px; }
+.abm-one { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: #2bb3a3; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .16); }
+.abm-ones { display: inline-flex; gap: 6px; }
+.abm-five { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 99px; background: #ffe6de; border: 3px solid #ff7a59; } .abm-five .abm-one { width: 20px; height: 20px; background: #ff7a59; } .abm-five b { margin-left: 6px; font-size: 24px; color: #c2452a; }
+.abm-none { color: var(--ink2); font-weight: 600; font-size: 16px; text-align: center; }
+.abm-eq { display: flex; align-items: baseline; gap: 10px; font-weight: 700; font-size: 24px; color: var(--ink2); } .abm-n { font-size: 64px; line-height: 1; color: var(--ink); }
+.abm-delta { position: absolute; top: -16px; right: -10px; padding: 3px 13px; border-radius: 99px; color: #fff; font-size: 26px; font-weight: 700; pointer-events: none; animation: abdelta 1.3s ease-out forwards; }
+.abm-delta.up { background: var(--ok); } .abm-delta.dn { background: var(--pink); }
+@keyframes abdelta { 0% { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.15); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+.abacus.wood .ab-frame { fill: #3a3a42; stroke: #17171c; } .abacus.wood .ab-rod { stroke: #e9c9a0; } .abacus.wood .ab-beam { fill: #eef0f4; } .abacus.wood .ab-point { stroke: #17171c; }
+.abacus.wood .ab-b, .ab-loose.wood .ab-b { fill: #f2a25c; stroke: #a8501a; } .abacus.wood .ab-bead.on .ab-b { fill: #f47b20; stroke: #8a3d0c; }
+.abacus.wood .ab-bead.glow .ab-b { stroke: var(--yellow); stroke-width: 6; } .abacus.wood .ab-bv { fill: #4a1c00; } .abacus.wood .ab-bead.on .ab-bv { fill: #fff; }
+.abacus.wood .ab-col.sel { fill: rgba(255, 255, 255, .22); }
 .ab-cap { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 16px; padding: 10px 22px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); font-size: clamp(18px, 2vw, 25px); text-align: center; max-width: 760px; }
 .ab-cap.on { display: flex; } .ab-cap.turn { font-size: clamp(30px, 4vw, 48px); }
 .ab-fing { padding: 2px 12px; border-radius: 99px; background: #ccfbf1; font-weight: 600; font-size: .8em; }
@@ -1843,9 +1860,11 @@ button.stk { cursor: pointer; }
 @media (max-width: 1100px) and (min-height: 501px) {
   .worlds.n9 { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .worlds.n9 > .world-card { width: calc(50% - 6px); }
 }
-@media (max-width: 700px) { .abfr { grid-template-columns: repeat(5, 32px); gap: 8px; padding: 10px 12px; } .abfr i { width: 32px; height: 32px; } .abrule { font-size: 24px; gap: 4px; padding-top: 28px; } .abrule b { padding: 3px 7px; } .abfriends { font-size: 24px; }
+@media (max-width: 700px) { .ab-host.has-meter { gap: 10px; } .ab-meter { width: 132px; min-height: 140px; padding: 8px; gap: 6px; border-radius: 18px; } .abm-one { width: 18px; height: 18px; } .abm-five { padding: 3px 5px; gap: 2px; } .abm-five .abm-one { width: 12px; height: 12px; } .abm-five b { font-size: 16px; margin-left: 2px; } .abm-n { font-size: 42px; } .abm-eq { font-size: 16px; gap: 6px; } .abm-none { font-size: 13px; } .abm-dots { min-height: 54px; gap: 6px; }
+  .abfr { grid-template-columns: repeat(5, 32px); gap: 8px; padding: 10px 12px; } .abfr i { width: 32px; height: 32px; } .abrule { font-size: 24px; gap: 4px; padding-top: 28px; } .abrule b { padding: 3px 7px; } .abfriends { font-size: 24px; }
   .ab-loose { width: 46px; height: 24px; } .abmv-ar { font-size: 28px; } .abacus.opt-ab { --h: 128px; } }
 @media (max-height: 500px) and (orientation: landscape) {
+  .ab-host.has-meter { gap: 10px; } .ab-meter { width: 140px; min-height: 110px; padding: 6px; gap: 4px; border-radius: 16px; } .abm-dots { min-height: 44px; gap: 4px; } .abm-one { width: 16px; height: 16px; } .abm-five { padding: 2px 5px; gap: 2px; } .abm-five .abm-one { width: 11px; height: 11px; } .abm-five b { font-size: 15px; margin-left: 2px; } .abm-n { font-size: 36px; } .abm-eq { font-size: 15px; } .abm-none { font-size: 12px; }
   .worlds.n9 .wc-scene { height: 58px; } .worlds.n9 .wc-icon { font-size: 46px; }
   .abrule { flex-direction: column; flex-wrap: nowrap; gap: 3px; font-size: 22px; padding: 8px 28px 0 0; } .abrule b { padding: 1px 9px; }
   .abacus.big, .abacus.opt-ab { --h: 130px; } .abacus.live { --h: 230px; }

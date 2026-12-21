@@ -2,6 +2,7 @@
  * Mateix contracte que widgets.js: (ex, root, ctl) → { key, hint, reveal, destroy?, repeatSay? }.
  *   ex.mode: 'set' posa un número · 'clear' posa'l a zero · 'op' fes l'operació · 'flash' mira'l i recorda'l · 'tutor' pas a pas
  *   ex.cols columnes · ex.start valor inicial · ex.answer valor final · ex.showVal ensenya el número a sota
+ *   (v2.20) ex.beadVals valor escrit a cada bola · ex.meter comptador de rodones al costat (una columna) · ex.dec xifres decimals
  * Tocar una bola la mou amb les que té entremig (com en un àbac de debò); també es pot arrossegar amunt o avall.
  * Teclat: ← → canvien de columna, ↑ ↓ mouen boles d'1, 5 o espai la bola de 5, Retrocés torna a l'inici, Enter comprova. */
 (function () {
@@ -19,7 +20,7 @@
     let svg;
     const digits = (v) => String(Math.max(0, v)).padStart(cols, '0').slice(-cols).split('').map(Number);
     function build(v) {
-      U.$('.abx-svg', box).innerHTML = V.abacus(v, { cols, live: true });
+      U.$('.abx-svg', box).innerHTML = V.abacus(v, { cols, live: true, bv: opts.beadVals, dec: opts.dec });
       svg = U.$('svg', box); d = digits(v); draw(); bind();
     }
     function draw() {
@@ -34,6 +35,7 @@
         if (t) t.textContent = n;
       });
       svg.classList.toggle('vals', showVal);
+      if (opts.onDraw) opts.onDraw(Number(d.join('')));
       U.$$('.ab-col', svg).forEach((r) => r.classList.toggle('sel', +r.dataset.c === sel));
     }
     const get = () => Number(d.join(''));
@@ -118,11 +120,24 @@
 
   W.abacus = function (ex, root, ctl) {
     W._promptBox(ex, root, ctl);
-    const wrap = U.h('<div class="abbox m-' + ex.mode + '"><div class="ab-cap" aria-live="polite"></div><div class="ab-host"></div><div class="ab-btns"></div></div>');
+    const wrap = U.h('<div class="abbox m-' + ex.mode + '"><div class="ab-cap" aria-live="polite"></div><div class="ab-host' + (ex.meter ? ' has-meter' : '') + '"></div><div class="ab-btns"></div></div>');
     root.appendChild(wrap);
     const cap = U.$('.ab-cap', wrap), btns = U.$('.ab-btns', wrap);
     let done = false, alive = true, phase = 'play', mine = 0, last = ex.say, skip = null;
-    const ab = live(U.$('.ab-host', wrap), { cols: ex.cols, start: ex.start, showVal: ex.showVal });
+    /* v2.20. Comptador (ex.meter, una columna): ensenya què val el que hi ha a l'àbac amb rodones que es poden comptar.
+     * La bola de dalt és un grup de cinc; cada bola de baix, una rodona. En moure una bola surt «+1», «−5»... */
+    const meter = ex.meter ? U.h('<div class="ab-meter" aria-hidden="true"></div>') : null;
+    let shown = null;
+    function paintMeter(v) {
+      if (!meter || v === shown) return;
+      const five = v >= 5, n = v % 5, dot = '<i class="abm-one"></i>', delta = shown == null ? 0 : v - shown;
+      shown = v;
+      meter.innerHTML = '<div class="abm-dots">' + (five ? '<span class="abm-five">' + dot.repeat(5) + '<b>5</b></span>' : '') + (n ? '<span class="abm-ones">' + dot.repeat(n) + '</span>' : '') + (v ? '' : '<span class="abm-none">' + U.esc(OM.Lt('Cap bola toca la barra', 'No bead touches the bar')) + '</span>') + '</div>' +
+        '<div class="abm-eq">' + (five && n ? '<span>5 + ' + n + ' =</span>' : '') + '<b class="abm-n">' + v + '</b></div>' +
+        (delta ? '<span class="abm-delta ' + (delta > 0 ? 'up' : 'dn') + '">' + (delta > 0 ? '+' : '−') + Math.abs(delta) + '</span>' : '');
+    }
+    const ab = live(U.$('.ab-host', wrap), { cols: ex.cols, start: ex.start, showVal: ex.showVal, beadVals: ex.beadVals, dec: ex.dec, onDraw: paintMeter });
+    if (meter) U.$('.ab-host', wrap).appendChild(meter);
     const caption = (t, f) => { cap.innerHTML = t ? '<b>' + U.esc(t) + '</b>' + (f ? '<span class="ab-fing">' + f + '</span>' : '') : ''; cap.classList.toggle('on', !!t); };
     const btn = (label, cls, fn) => { const b = U.h('<button class="btn big nav-item ' + cls + '" type="button">' + label + '</button>'); b.onclick = fn; btns.appendChild(b); return b; };
 

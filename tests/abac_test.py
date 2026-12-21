@@ -43,6 +43,8 @@ SWEEP = r"""() => { const C = OM.curriculum, out = { n: 0, errs: [], texts: [], 
     if (k !== want[id] || v < 0 || v >= 10 ** T.CFG[id].cols(L)) out.errs.push(id + ' L' + L + ' no és ' + want[id] + ': ' + JSON.stringify(o) + ' ' + k); }
   for (const id of ['ab-big2', 'ab-big3', 'ab-long', 'ab-mind1', 'ab-mind2', 'ab-mul', 'ab-mul2', 'ab-div']) for (let L = 1; L <= 5; L++) for (let r = 0; r < 200; r++) { const o = T.makeOp(id, L); let v = o.a, ok = Number.isInteger(T.total(o));
     for (const [s, b] of o.ops) { v = T.total({ a: v, ops: [[s, b]] }); if (v < 0 || v >= 10 ** T.CFG[id].cols(L)) ok = false; } if (!ok) out.errs.push(id + ' L' + L + ' fora de rang: ' + JSON.stringify(o)); }
+  // v2.20: decimals (valors ×10, una xifra decimal) dins de l'àbac, i les opcions amb coma (o punt en anglès).
+  for (let L = 1; L <= 5; L++) for (let r = 0; r < 200; r++) { const o = T.makeOp('ab-decop', L), v = T.total(o); if (!(v > 0 && v < 10 ** T.CFG['ab-decop'].cols(L) && o.a < 10 ** T.CFG['ab-decop'].cols(L))) out.errs.push('ab-decop L' + L + ' fora de rang: ' + JSON.stringify(o)); }
   return out; }"""
 
 BEADS = r"""(ans) => { const s = document.querySelector('.abacus.live'), n = +s.dataset.cols, w = String(ans).padStart(n, '0').split('').map(Number), out = [];
@@ -71,7 +73,7 @@ async def main():
         for g, exp in [('i3', False), ('i4', False), ('i5', True), ('p1', True), ('p4', True), ('p6', True)]:
             r = await pg.evaluate("(g) => { OM.store.state.profile.grade = g; const u = OM.curriculum.units('abac'); return [OM.curriculum.areas().includes('abac'), u.length, OM.curriculum.available('abac').map(x => x.id), OM.curriculum.nextUnit('abac').id]; }", g)
             check(f'{g}: ' + ('surt' if exp else 'no surt'), r[0] == exp)
-            check(f'{g}: 34 parades, només la primera oberta', r[1:] == [34, ['ab-zero'], 'ab-zero'], str(r))
+            check(f'{g}: 37 parades, només la primera oberta', r[1:] == [37, ['ab-zero'], 'ab-zero'], str(r))
         check('I4 amb l\'opció dels pares: surt', await pg.evaluate("(() => { OM.store.state.profile.grade = 'i4'; OM.store.state.settings.showAbac = true; const r = OM.curriculum.areas().includes('abac'); OM.store.state.settings.showAbac = false; OM.store.state.profile.grade = 'p1'; return r; })()"))
         check('el repte del dia no hi posa lliçons no fetes', await pg.evaluate("Array.from({ length: 30 }, () => OM.dailyUnit().sources).flat().every(u => u.area !== 'abac')"))
         # 2. Exercicis
@@ -123,6 +125,26 @@ async def main():
         for k in ('ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowUp', '5'): await pg.keyboard.press(k)
         check('teclat: 76 a dues columnes', await val() == '76', await val())
         await shot(pg, 'abac-lliure'); await pg.click('[data-a="zero"]'); check('a zero', await val() == '0')
+        # 5b. v2.20: parades inserides (milers, decimals) sense tancar res; valor a les boles, comptador, coma i aspecte clàssic
+        r = await pg.evaluate("""(() => { const C = OM.curriculum, us = C.worlds.abac.units; return { locked: us.filter(u => !C.isUnlocked(u)).map(u => u.id), ids: ['ab-thou', 'ab-dec', 'ab-decop'].map(id => us.findIndex(u => u.id === id)), hund: us.findIndex(u => u.id === 'ab-hund'), gate: us.findIndex(u => u.id === 'ab-gate-7') }; })()""")
+        check('milers darrere de les centenes i decimals abans de l\'última porta', r['ids'][0] == r['hund'] + 1 and r['ids'][1] == r['gate'] - 2 and r['ids'][2] == r['gate'] - 1, str(r))
+        check('amb tot jugat, cap parada tancada', not r['locked'], str(r['locked']))
+        await pg.evaluate("OM.store.change(s => { s.mastery = {}; }, { now: true }); OM.ui.startUnit(OM.curriculum.unit('ab-five'))"); await pg.wait_for_selector('.ab-meter')
+        check('tutor de les primeres parades: valor a cada bola (5 i 1)', await pg.evaluate("[...document.querySelectorAll('.abacus.live .ab-bv')].map(t => t.textContent).join('')") == '51111')
+        await pg.click('.ab-skip'); await pg.wait_for_timeout(700)
+        x, y = await pos(pg, 0, 1); await pg.mouse.click(x, y); await pg.wait_for_timeout(250)
+        check('comptador: 2 boles de baix → 2 rodones i «+2»', await pg.evaluate("[document.querySelectorAll('.ab-meter .abm-ones .abm-one').length, document.querySelector('.abm-n').textContent, document.querySelector('.abm-delta').textContent]") == [2, '2', '+2'])
+        x, y = await pos(pg, 0, -1); await pg.mouse.click(x, y); await pg.wait_for_timeout(250)
+        check('comptador: amb la bola de dalt, grup de cinc i «5 + 2 = 7»', await pg.evaluate("[document.querySelectorAll('.ab-meter .abm-five').length, document.querySelector('.abm-eq').textContent.replace(/\\s+/g, ' ')]") == [1, '5 + 2 =7'], str(await pg.evaluate("document.querySelector('.abm-eq').textContent")))
+        await shot(pg, 'comptador')
+        await pg.evaluate("OM.ui.startUnit(OM.curriculum.unit('ab-dec'))"); await pg.wait_for_selector('.abacus.live .ab-point')
+        check('decimals: punt a la barra i coma a sota', await pg.locator('.abacus.live .ab-comma').count() == 1)
+        await pg.wait_for_timeout(2500); await shot(pg, 'tutor-decimals')
+        check('aspecte de colors per defecte', await pg.locator('.abacus.wood').count() == 0)
+        await pg.evaluate("OM.store.change(s => { s.settings.abacLook = 'wood'; }, { now: true }); OM.ui.startUnit(OM.curriculum.unit('ab-two'))"); await pg.wait_for_selector('.abacus.live.wood')
+        check('aspecte clàssic: boles taronja i marc negre', await pg.evaluate("[getComputedStyle(document.querySelector('.abacus.wood .ab-b')).fill, getComputedStyle(document.querySelector('.abacus.wood .ab-frame')).fill]") == ['rgb(242, 162, 92)', 'rgb(58, 58, 66)'])
+        await pg.wait_for_timeout(2500); await shot(pg, 'classic'); await pg.evaluate("OM.ui.go('abacus')"); await shot(pg, 'classic-lliure')
+        await pg.evaluate("OM.store.change(s => { s.settings.abacLook = 'color'; }, { now: true })")
         # 6. Errors: pista al 2n i solució al 3r
         await pg.evaluate("OM.ui.startUnit(OM.curriculum.unit('ab-one'))"); await pg.click('.ab-skip')
         for k in range(2): await pg.click('.ab-btns .ok')
