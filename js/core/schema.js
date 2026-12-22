@@ -194,5 +194,26 @@
     return s;
   }
 
-  OM.schema = { SCHEMA_VERSION, BACKUP_FORMAT, defaultState, migrate, validate, sanitize, migrations };
+  /** v2.22.1: dades del núvol d'un altre compte (consulta i administració). Qui té un compte pot desar-hi el que sigui,
+   *  i qui les mira pot tenir més permisos: es treu de tots els textos i claus qualsevol caràcter que pugui obrir HTML. */
+  function foreign(v) {
+    if (typeof v === 'string') return v.replace(/[<>"`]/g, '');
+    if (Array.isArray(v)) return v.map(foreign);
+    if (!v || typeof v !== 'object') return v;
+    const out = {};
+    Object.keys(v).forEach((k) => { const c = foreign(k); if (c !== '__proto__') out[c] = foreign(v[k]); });
+    return out;
+  }
+  /** Estat d'un altre compte a punt per consultar-lo: `foreign` i, a més, els camps numèrics són números de debò. */
+  function foreignState(state) {
+    const s = foreign(state), isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+    const nums = (o, keys) => keys.forEach((k) => { if (k in o) { const n = Number(o[k]); o[k] = isFinite(n) && n > 0 ? n : 0; } });
+    s.history = (Array.isArray(s.history) ? s.history : []).filter(isObj);
+    s.history.forEach((h) => { nums(h, ['t', 'dur', 'n', 'first', 'hints', 'errors', 'stars', 'lv']); h.stars = Math.min(3, Math.floor(h.stars || 0)); });
+    Object.values(isObj(s.mastery) ? s.mastery : {}).filter(isObj).forEach((m) => nums(m, ['p', 'level', 'n', 'first', 'hinted', 'fails', 'atLevel', 'peak', 'lastSeen', 'ups', 'downs']));
+    Object.values(isObj(s.progress) ? s.progress : {}).filter(isObj).forEach((a) => Object.values(a).filter(isObj).forEach((p) => nums(p, ['stars', 'best', 'plays', 'last'])));
+    return s;
+  }
+
+  OM.schema = { SCHEMA_VERSION, BACKUP_FORMAT, defaultState, migrate, validate, sanitize, foreign, foreignState, migrations };
 })();

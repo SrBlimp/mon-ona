@@ -197,6 +197,29 @@ async def main():
         check('admin config only loads parts of state', await pg.evaluate("OM.cloud.adminSettings(['k-seed']).then(r => !('wallet' in r['k-seed']) && r['k-seed'].pet.name === 'Flama')"))
         await pg.screenshot(path=os.path.join(HERE, 'cloud_admin.png'))
         await pg.locator('#adm').screenshot(path=os.path.join(HERE, 'cloud_admin_list.png'))
+        # v2.22.1: un compte manipulat no pot posar HTML a cap pantalla de la consulta
+        await pg.evaluate("""(() => { const d = JSON.parse(localStorage.getItem('MOCKDB')), p = d.progress.find((x) => x.child_id === 'k-seed'); localStorage.setItem('MOCK_OLD', JSON.stringify(p.state));
+            const X = '<img src=x class=evil onerror="window.__evil=1">', s = p.state = JSON.parse(JSON.stringify(p.state || OM.schema.defaultState()));
+            const h = { t: Date.now(), area: X, unit: X, kind: X, concept: X, dur: X, n: X, first: X, hints: X, errors: X, stars: 3, lv: X };
+            s.history = [h, Object.assign({}, h, { area: 'math', unit: 'm-add10', kind: 'lesson' }), Object.assign({}, h, { area: 'logic', stars: -5 })];
+            s.mastery = { 'math.add10': { p: 0.5, level: X, n: X, first: X, hinted: X, fails: X, recent: [], lastSeen: 1 }, ['math.' + X]: { p: 0.2, level: X, n: 9, first: 1, hinted: X, fails: 1, recent: [], needs: true, lastSeen: X } };
+            s.progress = { math: { 'm-add10': { plays: X, stars: X, last: X } } }; s.srs = { ['en:' + X]: { seen: X, box: X, due: X } };
+            s.settings = Object.assign(s.settings || {}, { team: X, teamName: X, albumTheme: 'football', maxDailyMinutes: X, disabled: [X], areaGrade: { math: X } }); s.profile = { name: X, grade: X }; s.appVersion = X;
+            const day = OM.util.dayKey(); s.stats = { daily: { [day]: { ms: { math: X, [X]: 5 }, acts: X, ex: X, first: X, hints: X, errors: X } } };
+            localStorage.setItem('MOCKDB', JSON.stringify(d)); })()""")
+        bad = []
+        await pg.click('.ptab[data-t="settings"]'); await pg.click('.ptab[data-t="account"]'); await pg.click('#adm-load'); await pg.wait_for_selector('[data-aview]')
+        if await pg.locator('.evil').count(): bad.append('llista')
+        await pg.click('tr:has-text("Martí") [data-aview]'); await pg.wait_for_selector('.viewbanner')
+        for t in ('summary', 'concepts', 'stops', 'history'):
+            await pg.click(f'.ptab[data-t="{t}"]'); await pg.wait_for_timeout(200)
+            if await pg.locator('.evil').count() or not await pg.locator('.pbody h2').count(): bad.append(t)
+        check('tampered cloud data cannot inject HTML in any view tab', not bad and not await pg.evaluate('window.__evil'), str(bad))
+        msg = await pg.evaluate("""(async () => { const d = JSON.parse(localStorage.getItem('MOCKDB')), p = d.progress.find((x) => x.child_id === 'k-seed'); p.state.mastery = { '<b class=evil>': { p: 9 } }; localStorage.setItem('MOCKDB', JSON.stringify(d));
+            try { await OM.cloud.fetchForView('k-seed'); return ''; } catch (e) { return e.message; } })()""")
+        check('tampered keys are cleaned in error messages', 'mastery' in msg and '<' not in msg, msg)
+        await pg.evaluate("""(() => { const d = JSON.parse(localStorage.getItem('MOCKDB')); d.progress.find((x) => x.child_id === 'k-seed').state = JSON.parse(localStorage.getItem('MOCK_OLD')); localStorage.setItem('MOCKDB', JSON.stringify(d)); })()""")
+        await pg.click('.ptab[data-t="endview"]'); await to_account(pg); await pg.click('#adm-load'); await pg.wait_for_selector('[data-aview]')
         await pg.click('tr:has-text("Martí") [data-aview]'); await pg.wait_for_selector('.viewbanner')
         check('admin views other family child', await pg.evaluate('OM.store.state.wallet.stars') == 42 and 'pares2' in await pg.inner_text('.viewbanner'))
         await pg.click('.ptab[data-t="endview"]'); await pg.wait_for_selector('#adm-load')

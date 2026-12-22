@@ -536,7 +536,7 @@
         .in('child_id', ids);
       if (error) throw new Error(friendlyError(error));
       const out = {};
-      (data || []).forEach((r) => { out[r.child_id] = { profile: r.profile || {}, settings: r.settings || {}, pet: r.pet || {}, app: r.app || '' }; });
+      (data || []).forEach((r) => { out[r.child_id] = OM.schema.foreign({ profile: r.profile || {}, settings: r.settings || {}, pet: r.pet || {}, app: r.app || '' }); });
       return out;
     },
     /* ---------------- Comptes de família (v2.4; v2.21: superadministrador i administradors) ----------------
@@ -569,9 +569,10 @@
     async fetchForView(childId) {
       const r = await this.pull(childId);
       if (!r) return null;
+      r.state = OM.schema.foreign(r.state);   // abans de validar: els missatges d'error també porten claus de l'estat
       const errs = OM.schema.validate(r.state);
       if (errs.length) throw new Error(errs.join('; '));
-      return OM.schema.sanitize(OM.schema.migrate(r.state).state);
+      return OM.schema.foreignState(OM.schema.sanitize(OM.schema.migrate(r.state).state));
     },
 
     friendlyError,
