@@ -37,7 +37,7 @@
         }
         if (opts.live) s += '<text class="ab-val" data-c="' + c + '" x="' + G.x(c) + '" y="262" text-anchor="middle">' + d + '</text>';
       });
-      if (opts.live && dec) s += '<text class="ab-val ab-comma" x="' + (G.pad + (cols - dec) * G.cw) + '" y="262" text-anchor="middle">,</text>';
+      if (opts.live && dec) s += '<text class="ab-val ab-comma" x="' + (G.pad + (cols - dec) * G.cw) + '" y="262" text-anchor="middle">' + (OM.isEn() ? '.' : ',') + '</text>';
       return s + '</svg>';
     },
     /** k boles soltes (per als moviments). */
