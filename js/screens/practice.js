@@ -10,6 +10,8 @@
   const U = OM.util;
   const C = () => OM.curriculum;
   const T = (c, e) => OM.L(c, e);
+  // Els informes d'altres comptes arriben del núvol tal com són: només nombres (mai text que pugui acabar a l'HTML).
+  const num = (x) => { const n = Number(x); return isFinite(n) && n > 0 ? n : 0; };
   const ZERO = () => ({ sess: 0, n: 0, first: 0, hints: 0, errors: 0, dur: 0, last: 0 });
   const isLesson = (u) => u.kind === 'lesson' && !!OM.gen[u.gen];
   const played = (u) => C().unitProgress(u).plays > 0;
@@ -31,9 +33,10 @@
         let cur = { units: [] }, c = 0;
         reg.forEach((u) => { if (isLesson(u) && c === per && out.length < k - 1) { out.push(cur); cur = { units: [] }; c = 0; } cur.units.push(u); if (isLesson(u)) c++; });
         if (cur.units.length) out.push(cur);
-        out.forEach((g, i) => { g.name = 'Tram ' + (i + 1); });
+        out.forEach((g) => { const u = g.units.find(isLesson) || g.units[0]; g.name = u.icon + ' ' + u.title; });   // el nom de la primera lliçó
       }
-      return out.map((g, i) => Object.assign(g, { i, lessons: g.units.filter(isLesson) })).filter((g) => g.lessons.length);
+      const off = OM.store.state.settings.disabled;   // parades desactivades pels pares
+      return out.map((g, i) => Object.assign(g, { no: i + 1, lessons: g.units.filter((u) => isLesson(u) && !off.includes(u.id)) })).filter((g) => g.lessons.length).map((g, i) => Object.assign(g, { i }));
     },
     /** Tram on comença el camí del món (0 = des del principi), segons `settings.startAt`. */
     fromGroup(area, st) {
@@ -44,9 +47,10 @@
       const g = P.groups(area)[k];
       OM.store.change((st) => { if (!st.settings.startAt) st.settings.startAt = {}; if (k > 0 && g) st.settings.startAt[area] = g.lessons[0].id; else delete st.settings.startAt[area]; }, { now: true });
     },
-    /** Es pot oferir la prova de nivell? Només mentre no s'ha jugat cap parada del curs (o del camí) i hi ha prou trams. */
+    /** Es pot oferir la prova de nivell? Només mentre no s'ha jugat cap parada del curs (o del camí), hi ha prou trams i avui no s'ha fet ja. */
     canPlace(area) {
-      const gs = P.groups(area);
+      const gs = P.groups(area), today = U.dayKey();
+      if (OM.store.state.history.slice(-200).some((h) => h.area === area && h.unit === 'place' && U.dayKey(h.t) === today)) return false;
       return gs.length >= 2 && gs.reduce((a, g) => a + g.lessons.length, 0) >= 6 && !gs.some((g) => g.units.some(played)) && !P.fromGroup(area);
     },
     placement(area) {
@@ -70,7 +74,7 @@
       if (all.length) out.push({ k: 'hard', label: '💪 ' + OM.Lt('El que més costa', 'The tricky ones'), sub: hard.length ? OM.Lt(hard.length + (hard.length === 1 ? ' parada' : ' parades'), hard.length + (hard.length === 1 ? ' stop' : ' stops')) : OM.Lt('Tot et surt molt bé!', 'You are doing great at everything!'), src: hard });
       P.groups(area).forEach((g) => {
         const src = g.lessons.filter(played);
-        out.push({ k: 'g' + (g.i + 1), label: src.length ? g.name : '🔒 ' + (C().worlds[area].path ? bare(g.name) : g.name), sub: src.length ? OM.Lt(src.length + ' de ' + g.lessons.length + ' parades', src.length + ' of ' + g.lessons.length + ' stops') : OM.Lt('Encara no l\'has jugat', 'Not played yet'), src });
+        out.push({ k: 'g' + (g.i + 1), label: src.length ? g.name : '🔒 ' + bare(g.name), sub: src.length ? OM.Lt(src.length + ' de ' + g.lessons.length + ' parades', src.length + ' of ' + g.lessons.length + ' stops') : OM.Lt('Encara no l\'has jugat', 'Not played yet'), src });
       });
       return out;
     },
@@ -84,23 +88,28 @@
       return true;
     },
 
+    /** Nom d'una sessió fora del camí, tal com queda a l'historial ('place', 'prac-…'); '' si no ho és. */
+    extraName(k) {
+      k = String(k);
+      return k === 'place' ? 'Prova de nivell' : k === 'prac-all' ? 'Pràctica: tot barrejat' : k === 'prac-hard' ? 'Pràctica: el que més costa' : k.indexOf('prac-') === 0 ? 'Pràctica: tram ' + k.slice(5) : '';
+    },
     /** Informe d'un món a partir d'un estat (o de la part que dona `admin_progress_report()`): una fila per parada jugada
      *  (a l'àbac, totes), agrupades per curs o per etapa, més les pràctiques i proves de nivell. */
     report(st, area) {
       const w = C().worlds[area], prog = (st.progress || {})[area] || {}, hist = (st.history || []).filter((h) => h && h.area === area), mas = st.mastery || {}, by = {}, tot = ZERO();
       hist.forEach((h) => {
-        [by[h.unit] || (by[h.unit] = ZERO()), tot].forEach((b) => { b.sess++; b.n += h.n || 0; b.first += h.first || 0; b.hints += h.hints || 0; b.errors += h.errors || 0; b.dur += h.dur || 0; b.last = Math.max(b.last, h.t || 0); });
+        [by[h.unit] || (by[h.unit] = ZERO()), tot].forEach((b) => { b.sess++; ['n', 'first', 'hints', 'errors', 'dur'].forEach((k) => { b[k] += num(h[k]); }); b.last = Math.max(b.last, num(h.t)); });
       });
       let stage = 0;
       const rows = w.units.map((u) => {
-        const p = prog[u.id] || {}, r = Object.assign({ id: u.id, title: u.title, icon: u.icon, kind: u.kind, plays: p.plays || 0, stars: p.stars || 0, level: u.concept && mas[u.concept] ? mas[u.concept].level || 0 : 0,
+        const p = prog[u.id] || {}, r = Object.assign({ id: u.id, title: u.title, icon: u.icon, kind: u.kind, plays: num(p.plays), stars: Math.min(3, Math.floor(num(p.stars))), level: num((mas[u.concept] || {}).level),
           group: w.path ? 'Etapa ' + (stage + 1) + ' · ' + ((C().REGIONS[area] || [])[stage + 2] || '') : C().GRADE_LONG[u.g] || '' }, by[u.id] || ZERO());
         if (u.kind === 'gate') stage++;
         return r;
       });
       const extra = Object.keys(by).filter((k) => k === 'place' || k.indexOf('prac-') === 0).sort().map((k) => Object.assign({
         id: k, kind: 'extra', icon: k === 'place' ? '🎓' : '🎯', group: 'Fora del camí', stars: 0, level: 0, plays: by[k].sess,
-        title: k === 'place' ? 'Prova de nivell' : k === 'prac-all' ? 'Pràctica: tot barrejat' : k === 'prac-hard' ? 'Pràctica: el que més costa' : 'Pràctica: tram ' + k.slice(6) }, by[k]));
+        title: P.extraName(k) }, by[k]));
       const shown = (w.path ? rows : rows.filter((r) => r.plays)).concat(extra);
       return { area, title: w.title, icon: w.icon, rows: shown, total: Object.assign(tot, { stops: rows.filter((r) => r.plays).length, of: rows.length }), start: ((st.settings || {}).startAt || {})[area] || '' };
     },
@@ -132,6 +141,10 @@
   };
 
   class Practice extends OM.Session {
+    /** Només parades jugades: la varietat no hi pot posar exercicis de parades germanes que l'infant encara no ha fet. */
+    get onlySources() { return true; }
+    slotOrder() { return super.slotOrder().filter((s) => s !== 'sib'); }
+    variant(ex, slot, o) { const v = super.variant(ex, slot, o); return v && this.sources.some((u) => u.id === v.srcUnit) ? v : null; }
     finish() { return super.finish({ unit: null, kind: 'prac-' + String(this.pk).replace(/^g/, '') }); }
     again() { P.practice(this.area, this.pk); }
   }
@@ -168,7 +181,7 @@
         opts.map((o) => '<button class="btn big nav-item prac-b" data-k="' + o.k + '"' + (o.src.length ? '' : ' disabled') + '><b>' + U.esc(o.label) + '</b><small>' + U.esc(o.sub) + '</small></button>').join('') +
         '</div><button class="btn nav-item" data-k="map">🗺️ ' + U.esc(OM.Lt('Mapa', 'Map')) + '</button></div>';
       U.$$('[data-k]', root).forEach((b) => { b.onclick = () => { OM.sound.play('click'); if (b.dataset.k === 'map') OM.ui.go('world', { area }); else P.practice(area, b.dataset.k); }; });
-      OM.ui.say([any ? T('Tria què practiquem avui. Aquí no hi ha parades noves: repassem el que ja saps.', 'Choose what we practice today. No new stops here: we review what you already know.')
+      OM.ui.say([any ? T('Tria què practiquem avui. A dalt, tot barrejat o el que més costa. A sota, cada dibuix és un tema. Aquí només repassem el que ja has jugat.', 'Choose what we practice today. At the top, a bit of everything or the tricky ones. Below, each picture is a topic. We only review what you already played.')
         : T('Primer juga alguna parada del mapa. Després la podràs practicar aquí.', 'First play a stop on the map. Then you can practice it here.')]);
       return {};
     },
@@ -181,7 +194,7 @@
       const area = p.area, k = p.k || 0, gs = P.groups(area), first = gs[P.fromGroup(area)].lessons[0], path = C().worlds[area].path;
       OM.ui.setTitle('🎓 ' + U.esc(OM.Lt('Prova de nivell', 'Placement test')));
       root.innerHTML = '<div class="prac placed"><div class="placed-i">' + (k ? '🎓' : '🌱') + '</div><h2>' + U.esc(k ? OM.Lt('Ja en saps molt!', 'You already know a lot!') : OM.Lt('Comencem pel principi!', 'Let\'s start from the beginning!')) + '</h2>' +
-        '<p>' + U.esc(k ? OM.Lt((path ? 'Comences a l\'etapa ' + (k + 1) + ': ' + bare(gs[k].name) + '.' : 'Comences més endavant.') + ' Les parades d\'abans també estan obertes.', 'You start further ahead. The earlier stops are open too.') : OM.Lt('Ho aprendrem pas a pas.', 'We will learn it step by step.')) + '</p>' +
+        '<p>' + U.esc(k ? OM.Lt((path ? 'Comences a l\'etapa ' + gs[k].no + ': ' + bare(gs[k].name) + '.' : 'Comences més endavant.') + ' Les parades d\'abans també estan obertes.', 'You start further ahead. The earlier stops are open too.') : OM.Lt('Ho aprendrem pas a pas.', 'We will learn it step by step.')) + '</p>' +
         '<div class="rbtns"><button class="btn primary huge nav-item" data-k="go">▶ ' + U.esc(first.icon + ' ' + first.title) + '</button><button class="btn big nav-item" data-k="map">🗺️ ' + U.esc(OM.Lt('Mapa', 'Map')) + '</button></div></div>';
       U.$$('[data-k]', root).forEach((b) => { b.onclick = () => { if (b.dataset.k === 'go') OM.ui.startUnit(first); else OM.ui.go('world', { area, focus: first.id }); }; });
       if (k) { OM.sound.play('fanfare'); OM.fx.confetti(90, { emoji: '⭐' }); }

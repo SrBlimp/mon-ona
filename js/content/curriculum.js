@@ -679,7 +679,14 @@
       return list.filter((u) => u.gi >= gi - 1 && u.gi <= hi).sort((a, b) => a.gi - b.gi || a.index - b.index);
     },
     /** v2.22: posició, dins de la llista del món, de la parada on comença el camí (`settings.startAt[món]`); -1 si comença pel principi. */
-    startIdx(area, list) { const id = (OM.store.state.settings.startAt || {})[area]; return id ? (list || C.units(area)).findIndex((x) => x.id === id) : -1; },
+    startIdx(area, list) {
+      const st = OM.store.state.settings, id = (st.startAt || {})[area], u = id && C.unit(id);
+      if (!u) return -1;
+      list = list || C.units(area);
+      const i = list.indexOf(u);
+      // Si els pares han desactivat aquella parada, la següent del mateix camí (o curs).
+      return i >= 0 || !st.disabled.includes(id) ? i : list.findIndex((x) => x.index > u.index && (worlds[area].path || x.gi === u.gi));
+    },
     unitProgress(u) { return (OM.store.state.progress[u.area] || {})[u.id] || { stars: 0, plays: 0 }; },
     isUnlocked(u) {
       if (OM.store.state.settings.unlockAll) return true;
@@ -711,7 +718,7 @@
     nextUnit(area) {
       const list = C.units(area), gi = C.gradeIdx(area);
       const free = (u) => C.isUnlocked(u) && !C.unitProgress(u).plays;
-      const from = C.startIdx(area, list), ahead = from > 0 ? list.slice(from).find(free) : null;   // v2.22: després de la prova de nivell
+      const from = C.startIdx(area, list), ahead = from > 0 && (gi < 0 || list[from].gi === gi) ? list.slice(from).find(free) : null;   // v2.22: després de la prova de nivell (només la del curs d'ara)
       if (ahead) return ahead;
       if (gi >= 0) {
         const pick = list.find((u) => u.gi === gi && free(u)) || list.find((u) => u.gi > gi && free(u)) || list.find(free);

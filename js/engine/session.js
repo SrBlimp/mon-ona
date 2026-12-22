@@ -59,7 +59,7 @@
           if (r && (order.length === 1 || !this.over(r))) { v = r; got = s; } else this.fail[s] = (this.fail[s] || 0) + 1;
         }
         // v2.19: als mons de camí propi, si cap variant no serveix i el joc ja ha sortit prou, se'n demana un altre al generador.
-        for (let t = 0; !v && t < 12 && this.over(ex) && C().worlds[src.area].path; t++) {
+        for (let t = 0; !v && t < 12 && this.over(ex) && (C().worlds[src.area].path || this.onlySources); t++) {
           const u2 = this.sources ? U.pick(this.sources) : src, lv2 = Math.max(OM.adaptive.difficulty(u2.concept, u2.area), u2.lvlMin || 1);
           const e2 = tag(OM.gen[u2.gen](Object.assign({}, ctx, { unit: u2, concept: u2.concept, area: u2.area, level: lv2 })), u2, lv2);
           if (!this.over(e2)) v = e2;

@@ -359,7 +359,8 @@
           OM.ui.startUnit(u);
         };
       });
-      const focusId = p.focus && C().unitProgress(C().unit(p.focus)).plays && next ? next.id : p.focus || (next && next.id);
+      const fu = p.focus && C().unit(p.focus);   // v2.22: la pràctica i la prova de nivell no són parades del mapa
+      const focusId = fu && !(C().unitProgress(fu).plays && next) ? fu.id : next && next.id;
       const fEl = focusId && U.$('.node[data-u="' + focusId + '"]', root);
       setTimeout(() => { if (fEl) { fEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); fEl.focus({ preventScroll: true }); } }, 120);
       const intro = st.done === 0 ? OM.G('Benvinguda', 'Benvingut') + ' al ' + w.title.replace(/^El /, '') + '! Toca la primera parada per començar.' : (next ? 'Continuem l\'aventura! La parada brillant és la següent.' : 'Has arribat al final del mapa! Pots repetir qualsevol parada.');

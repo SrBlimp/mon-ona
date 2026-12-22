@@ -149,7 +149,7 @@
     const rows = [['data', 'hora', 'area', 'activitat', 'tipus', 'concepte', 'nivell', 'durada_s', 'exercicis', 'encerts_primer_intent', 'pistes', 'errors', 'estrelles']];
     s.history.forEach((h) => {
       const d = new Date(h.t), u = C().unit(h.unit);
-      rows.push([U.dayKey(d), d.toTimeString().slice(0, 5), NAME[h.area] || h.area, u ? u.title : h.unit, h.kind, h.concept, h.lv || '', Math.round(h.dur / 1000), h.n, h.first, h.hints, h.errors, h.stars]);
+      rows.push([U.dayKey(d), d.toTimeString().slice(0, 5), NAME[h.area] || h.area, u ? u.title : OM.practice.extraName(h.unit) || h.unit, h.kind, h.concept, h.lv || '', Math.round(h.dur / 1000), h.n, h.first, h.hints, h.errors, h.stars]);
     });
     rows.push([]);
     rows.push(['dia', 'minuts_lectura', 'minuts_matematiques', 'minuts_angles', 'minuts_logica', 'minuts_emocions', 'minuts_ciencia', 'minuts_gent_i_llocs', 'minuts_robots', 'minuts_art_i_musica', 'minuts_abac', 'minuts_jocs', 'activitats', 'exercicis', 'encerts_primer_intent', 'pistes', 'errors']);
@@ -364,7 +364,7 @@
         const h = s.history.slice(-300).reverse();
         b.innerHTML = '<h2>Historial d\'activitats</h2><div class="cbox">' + heatmap(26) + '</div>' +
           '<div class="scroll"><table class="tbl"><thead><tr><th>Data</th><th>Àrea</th><th>Activitat</th><th class="r">Durada</th><th class="r">Exercicis</th><th class="r">1r intent</th><th class="r">Pistes</th><th class="r">Errors</th><th class="r">★</th></tr></thead><tbody>' +
-          (h.length ? h.map((x) => { const u = C().unit(x.unit); return '<tr><td>' + U.fmtDate(x.t) + '</td><td><span class="dot" style="background:' + (COL[x.area] || '#999') + '"></span>' + (NAME[x.area] || x.area) + '</td><td>' + U.esc(u ? u.icon + ' ' + u.title : x.kind === 'daily' ? '🎁 Repte del dia' : x.unit) + '</td><td class="r">' + Math.max(1, Math.round(x.dur / 60000)) + ' min</td><td class="r">' + x.n + '</td><td class="r">' + x.first + '</td><td class="r">' + x.hints + '</td><td class="r">' + x.errors + '</td><td class="r">' + '★'.repeat(x.stars) + '</td></tr>'; }).join('') : '<tr><td colspan="9" class="muted">Encara no hi ha activitats.</td></tr>') +
+          (h.length ? h.map((x) => { const u = C().unit(x.unit); return '<tr><td>' + U.fmtDate(x.t) + '</td><td><span class="dot" style="background:' + (COL[x.area] || '#999') + '"></span>' + (NAME[x.area] || x.area) + '</td><td>' + U.esc(u ? u.icon + ' ' + u.title : x.kind === 'daily' ? '🎁 Repte del dia' : OM.practice.extraName(x.unit) || x.unit) + '</td><td class="r">' + Math.max(1, Math.round(x.dur / 60000)) + ' min</td><td class="r">' + x.n + '</td><td class="r">' + x.first + '</td><td class="r">' + x.hints + '</td><td class="r">' + x.errors + '</td><td class="r">' + '★'.repeat(x.stars) + '</td></tr>'; }).join('') : '<tr><td colspan="9" class="muted">Encara no hi ha activitats.</td></tr>') +
           '</tbody></table></div>';
       }
 
@@ -379,11 +379,11 @@
           '<p class="muted small">El curs decideix quins mons i quines parades surten al mapa: les del curs i, per repassar, les del curs anterior. El progrés no es perd mai: les parades fetes d\'altres cursos es conserven i tornen a sortir quan toquen. A «Curs de cada món» es pot posar un curs diferent per a un món.</p>' +
           chk('s-abac', 'Mostrar el món de l\'àbac també a I3 i I4', st.showAbac) +
           chk('s-abwood', 'Àbac amb aspecte clàssic (marc negre i boles taronja, com un àbac de debò)', st.abacLook === 'wood') +
-          '<label>El camí de l\'àbac comença a <select id="s-abfrom">' + OM.practice.groups('abac').map((x) => '<option value="' + x.i + '"' + (x.i === OM.practice.fromGroup('abac') ? ' selected' : '') + '>' + (x.i ? 'l\'etapa ' + (x.i + 1) + ': ' + U.esc(x.name) : 'el principi') + '</option>').join('') + '</select></label>' +
+          '<label>El camí de l\'àbac comença a <select id="s-abfrom">' + OM.practice.groups('abac').map((x) => '<option value="' + x.i + '"' + (x.i === OM.practice.fromGroup('abac') ? ' selected' : '') + '>' + (x.i ? 'l\'etapa ' + x.no + ': ' + U.esc(x.name) : 'el principi') + '</option>').join('') + '</select></label>' +
           '<p class="muted small">Qui ja sap fer servir l\'àbac pot començar més endavant. Les parades d\'abans queden obertes; no es marca res com a jugat.</p>' +
           '<p class="muted small">El món de l\'àbac surt sempre d\'I5 a 6è i té un camí propi: tothom comença per la primera etapa, faci el curs que faci.</p></fieldset>' +
           '<fieldset><legend>Prova de nivell i informe</legend>' +
-          '<p class="muted small">Al mapa de cada món, mentre no s\'hi ha jugat cap parada del curs, hi ha el botó «Ja en sé! Prova de nivell»: si surt bé, el camí comença més endavant. ' +
+          '<p class="muted small">Al mapa de cada món, mentre no s\'hi ha jugat cap parada del curs, hi ha el botó «Prova de nivell» (un cop al dia): si surt bé, el camí comença més endavant. ' +
           (Object.keys(st.startAt || {}).length ? 'Ara comencen més endavant: <b>' + Object.keys(st.startAt).map((a) => U.esc(NAME[a] || a)).join(', ') + '</b>. <button class="btn sm" id="s-startreset">↺ Tornar tots els mons al principi</button>' : 'Ara tots els mons comencen pel principi.') + '</p>' +
           chk('s-share', 'Compartir l\'informe per parades amb qui ha creat aquest compte', st.shareProgress) +
           '<p class="muted small">Només les dades de joc de cada parada (partides, encerts, pistes, errors i temps), per millorar l\'aplicació. Ni la configuració, ni la casa, ni res més. Es pot desactivar quan es vulgui.</p></fieldset>' +

@@ -146,7 +146,7 @@ async def main():
         await to_account(pg); await pg.wait_for_selector('[data-view]')
         await pg.click('[data-view]'); await pg.wait_for_selector('.viewbanner')
         tabs = await pg.eval_on_selector_all('.ptab', 'els => els.map(e => e.dataset.t)')
-        check('viewer tabs limited', tabs == ['summary', 'concepts', 'history', 'endview'], str(tabs))
+        check('viewer tabs limited', tabs == ['summary', 'concepts', 'stops', 'history', 'endview'], str(tabs))
         check('viewer shows Pau data', await pg.evaluate('OM.store.state.wallet.stars') == 11 and await pg.evaluate('OM.store.readOnly'))
         changed = await pg.evaluate("OM.store.change((s) => { s.wallet.stars = 5000; })")
         check('viewer cannot change', changed is False and await pg.evaluate('OM.store.state.wallet.stars') == 11)
