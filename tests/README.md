@@ -31,6 +31,8 @@ python3 css_audit.py      # classes que el codi fa servir però que no tenen est
 python3 cloud_test.py     # sincronització amb Supabase (client simulat a supabase_mock.js): famílies, infants, administrador, mode consulta
 python3 sync_merge.py     # (v2.10.1) dos dispositius amb el mateix infant (dos perfils de navegador): res es perd, es fusiona; OM.merge
 python3 admin_accounts.py  # comptes de família (v2.4): crear, canviar correu/contrasenya, esborrar (Edge Function simulada a supabase_mock.js)
+python3 roles_test.py     # (v2.21) tres nivells d'usuaris al panell: superadministrador, administrador i família
+node --experimental-strip-types roles_db_test.mjs  # (v2.21) permisos de debò: schema.sql en un PostgreSQL local + codi real de l'Edge Function (cal psql i Node 22)
 python3 cloud_indicator.py # indicador del núvol a la barra (estats, tocar = sincronitzar, mides) i pujada immediata en amagar l'app
 python3 said.py           # què diu en Marrac a cada pantalla quan parla en anglès
 # OM_LANG=en python3 flow.py  → mateixes proves de joc amb en Marrac en anglès

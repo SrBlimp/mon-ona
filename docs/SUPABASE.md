@@ -19,12 +19,13 @@ Temps aproximat: 15 minuts.
 2. Copieu tot el contingut del fitxer [`supabase/schema.sql`](../supabase/schema.sql), enganxeu-lo i premeu **Run**.
    Ha de dir *Success. No rows returned*.
 
-Això crea les taules `children` (infants), `progress` (progrés de cada infant) i `admins`, i activa la seguretat a nivell de fila (RLS):
+Això crea les taules `children` (infants), `progress` (progrés de cada infant), `admins` (superadministradors) i `account_admins` (administradors), i activa la seguretat a nivell de fila (RLS):
 
 | Qui | Què pot fer |
 |---|---|
 | Una família (pare/mare) | Veure, afegir, canviar i esborrar **els seus** infants i el seu progrés |
-| L'administrador | Tot l'anterior amb els seus propis infants **i veure (només lectura)** tots els infants de totes les famílies |
+| Un administrador (v2.21) | El mateix que una família **i crear comptes de família**; només veu i gestiona els que ha creat ell, sense el progrés dels infants |
+| El superadministrador | El mateix que una família, **veure (només lectura)** tots els infants, gestionar tots els comptes i nomenar administradors |
 | Algú sense sessió | Res |
 
 ## 3. Crear els comptes de les famílies
@@ -39,7 +40,7 @@ Repetiu-ho per a cada família i també per al vostre compte d'administrador.
 > Recomanat: a **Authentication → Sign In / Providers** (o *Settings*), desactiveu **Allow new users to sign up**, perquè només
 > pugueu crear comptes vosaltres. L'app no té cap pantalla de registre.
 
-## 4. Fer-vos administrador
+## 4. Fer-vos superadministrador
 
 Al **SQL Editor**, executeu (amb el vostre correu):
 
@@ -86,16 +87,16 @@ Amb Supabase configurat, **no es pot jugar sense haver iniciat sessió**:
   i el progrés es puja quan torna la connexió. Sense cap sessió prèvia, cal connexió per entrar la primera vegada.
 - Si canvieu la contrasenya d'una família a Supabase, els seus dispositius tornaran a demanar-la la propera vegada que s'obrin amb connexió.
 - Si `js/config.js` és buit, l'app funciona com abans, sense comptes i només amb les dades del dispositiu.
-5. L'administrador veu, a la mateixa pestanya, la secció **Administració: tots els infants** → *Veure progrés* obre el resum,
+5. El superadministrador veu, a la mateixa pestanya, la secció **Administració: tots els infants** → *Veure progrés* obre el resum,
    els conceptes i l'historial d'aquell infant en **mode consulta** (no es pot modificar res). *Sortir de la consulta* torna a les vostres dades.
    Sota cada infant hi ha també la seva configuració principal (drac, tema de l'àlbum, idioma, lletra, cursos per món...), llegida del progrés al núvol (v2.14.1).
 
 ## 7. Comptes de família des de l'app (opcional, v2.4)
 
-Amb aquest pas, l'administrador pot **crear comptes de família, canviar-ne el correu i la contrasenya, deshabilitar-los i esborrar-los** des de
+Amb aquest pas, el superadministrador i els administradors poden **crear comptes de família, canviar-ne el correu i la contrasenya, deshabilitar-los i esborrar-los** des de
 Pares → ☁️ Compte i infants → *Administració: comptes de família*, sense entrar a Supabase. Ho fa una **Edge Function** (un petit programa
 que s'executa als servidors de Supabase): és l'única peça que té la clau secreta, que Supabase hi posa automàticament.
-**No cal copiar cap clau enlloc.** Abans de fer res, la funció comprova que qui ho demana és a la taula `admins`.
+**No cal copiar cap clau enlloc.** Abans de fer res, la funció comprova a la base de dades què pot fer qui ho demana.
 
 1. Al tauler de Supabase, menú esquerre → **Edge Functions** → **Deploy a new function** → **Via Editor**.
 2. Nom de la funció: **`admin-users`** (exactament així).
@@ -113,7 +114,24 @@ que s'executa als servidors de Supabase): és l'única peça que té la clau sec
 | Deshabilitar / Habilitar | El compte no pot iniciar sessió, però no s'esborra res (infants i progrés es conserven). Els dispositius on ja s'havia entrat deixen de sincronitzar en caducar la sessió (≤ 1 hora). Es torna a habilitar amb un clic. |
 | Esborrar | Cal escriure **ELIMINAR**. S'esborren també els seus infants i tot el seu progrés del núvol. **No es pot desfer.** |
 
-Els comptes d'administrador no es poden esborrar ni deshabilitar des de l'app, ni modificar (llevat del vostre). Si actualitzeu l'app i aquest fitxer canvia,
+### Administradors (v2.21)
+
+**Si ja teníeu l'app en marxa**, feu aquests dos passos, en aquest ordre:
+
+1. **SQL Editor** → **New query** → enganxeu [`supabase/v2.21-administradors.sql`](../supabase/v2.21-administradors.sql) → **Run**.
+2. **Edge Functions** → `admin-users` → **Code** → substituïu-ho tot pel contingut nou de
+   [`supabase/functions/admin-users/index.ts`](../supabase/functions/admin-users/index.ts) → **Deploy**.
+
+Mentre no es facin, l'app funciona igual que abans, però no surt el botó 🛡️.
+
+- A la llista de comptes, el superadministrador té el botó **🛡️** per fer administrador un compte o treure-li el rol.
+- Un administrador veu a Pares → Compte i infants la secció *Administració: comptes de família*, **només amb els comptes que ha creat ell**:
+  els pot canviar el correu i la contrasenya, deshabilitar o esborrar. No pot tocar cap altre administrador ni nomenar-ne.
+- Els comptes creats abans de la 2.21 (o a mà a Supabase) només els gestiona el superadministrador.
+- Si es treu el rol a un administrador o es deshabilita, els comptes que havia creat continuen funcionant i els gestiona el superadministrador.
+- Per esborrar el compte d'un administrador, abans cal treure-li el rol. El compte del superadministrador no es pot deshabilitar ni esborrar des de l'app.
+
+Si actualitzeu l'app i aquest fitxer canvia,
 torneu a enganxar el codi a la funció (Edge Functions → `admin-users` → *Code* → *Deploy*).
 
 ## Com funciona la sincronització

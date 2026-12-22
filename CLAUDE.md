@@ -43,7 +43,8 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
 - **Persistència:** `StorageManager` (IndexedDB principal + mirall localStorage, sobre amb checksum FNV‑1a, 15 instantànies, còpia JSON/CSV).
   La resta de l'app només fa `OM.store.change(fn)`. Mode consulta: `OM.store.view()`/`endView()` (només lectura).
 - **Núvol (Supabase, opcional si `config.js` és buit):** `js/core/cloud.js` (`OM.cloud`), supabase-js v2 UMD vendoritzat a `js/vendor/`,
-  taules `children`, `progress`, `admins` amb RLS a `supabase/schema.sql`, funció `admin_list_children()`. *Local-first*: es desa en local i es puja
+  taules `children`, `progress`, `admins`, `account_admins` amb RLS a `supabase/schema.sql`, funció `admin_list_children()`.
+  Tres nivells (v2.21): superadministrador (`admins`, `cloud.isAdmin`), administrador (`account_admins`, `cloud.isManager`: només els comptes que ha creat) i família. *Local-first*: es desa en local i es puja
   (1,2 s després d'activitats, 8 s la resta; reintent cada 30 s). v2.10.1: abans de pujar es mira `saved_at` del núvol; si un altre dispositiu
   hi ha desat des de l'última sincronització (base a IndexedDB, `storage.getBase`), es fusionen les dues còpies (`js/core/merge.js`, a tres bandes);
   en obrir l'app, l'inici espera la comprovació (`cloud.startupSync`, màx. 8 s). No se sincronitzen veus, volum ni PIN.
@@ -128,6 +129,8 @@ OM_URL=http://localhost:8001/index.html python3 album_themes_test.py  # (v2.14) 
 OM_URL=http://localhost:8001/index.html python3 house_tidy.py  # (v2.15) casa amb habitacions: endreçar, barrejar, desfer, portar a una altra habitació, paret per habitació (5 mides); captures a SHOTS=...
 python3 sessions_test.py   # (v2.17) dispositius amb la sessió oberta: llista, tancar-ne un, tancar els altres, sense SQL; Supabase simulat
 OM_URL=http://localhost:8001/index.html python3 abac_test.py    # (v2.18) món de l'àbac: cursos, exercicis vàlids ca/en, jugar les 37 parades (v2.19: amics del 5 i del 10, nombres grans, càlcul mental, multiplicar i dividir; v2.20: milers, decimals, valor a les boles, comptador i aspecte clàssic), àbac lliure, pistes, pares; captures a SHOTS=...
+python3 roles_test.py       # (v2.21) superadministrador, administrador i família al panell; Supabase simulat
+node --experimental-strip-types roles_db_test.mjs  # (v2.21) permisos: SQL en un PostgreSQL local (PGHOST...) + Edge Function real
 # també: flow.py flow2.py parents_tour.py robust.py adapt.py instr_lang.py lang_all.py said.py case_problems.py name_test.py
 ```
 

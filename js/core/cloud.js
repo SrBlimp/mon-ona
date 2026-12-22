@@ -7,7 +7,9 @@
  *    (js/core/merge.js): no es perd cap activitat. Abans de substituir l'estat local, es desa una instantània local.
  *  - En obrir l'app, la pantalla d'inici espera la comprovació del núvol abans de deixar jugar.
  *  - Les preferències del dispositiu (veus, volum, velocitat, so, PIN) no se sincronitzen.
- *  - Els administradors (taula `admins`) poden consultar tots els infants en mode només lectura.
+ *  - Tres nivells (v2.21): el superadministrador (taula `admins`, `isAdmin`) consulta tots els infants en mode només lectura,
+ *    gestiona tots els comptes i nomena administradors; l'administrador (taula `account_admins`, `isManager`) crea comptes de
+ *    família i només gestiona els que ha creat ell; la resta són famílies.
  * Vegeu docs/SUPABASE.md per configurar-ho. */
 (function () {
   'use strict';
@@ -18,6 +20,7 @@
   const LS_CHILDREN = 'om:cloud:children';
   const LS_PENDING = 'om:cloud:pending';
   const LS_ADMIN = 'om:cloud:admin';
+  const LS_MANAGER = 'om:cloud:manager';  // v2.21: administrador dels comptes que ha creat
   const LS_USER = 'om:cloud:user';        // últim usuari que ha iniciat sessió (per jugar sense connexió)
 
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -74,7 +77,8 @@
     configured: false,
     client: null,
     user: null,
-    isAdmin: false,
+    isAdmin: false,           // superadministrador
+    isManager: false,         // administrador: només els comptes que ha creat ell (v2.21)
     children: [],
     status: { state: 'off', at: 0, msg: '' },
     _pendingEnv: null,
@@ -150,6 +154,7 @@
       const cached = lsGet(LS_CHILDREN);
       if (this.user && cached && cached.owner === this.user.id) this.children = cached.list || [];
       this.isAdmin = !!(this.user && lsGet(LS_ADMIN) === this.user.id);
+      this.isManager = !this.isAdmin && !!(this.user && lsGet(LS_MANAGER) === this.user.id);
       OM.store.storage.setRemote(this.adapter);
       window.addEventListener('online', () => this.flush());
       setInterval(() => this.flush(), 30000);
@@ -188,8 +193,8 @@
     async signOut() {
       await this.flush();
       try { await this.client.auth.signOut(); } catch (e) { /* res */ }
-      this.user = null; this.children = []; this.isAdmin = false;
-      lsSet(LS_CHILDREN, null); lsSet(LS_ADMIN, null); lsSet(LS_USER, null);
+      this.user = null; this.children = []; this.isAdmin = false; this.isManager = false;
+      lsSet(LS_CHILDREN, null); lsSet(LS_ADMIN, null); lsSet(LS_MANAGER, null); lsSet(LS_USER, null);
       this.setStatus('signedout');
     },
     /* v2.17: sessions obertes del compte en altres dispositius.
@@ -222,6 +227,10 @@
       if (error) throw error;
       this.isAdmin = !!data;
       lsSet(LS_ADMIN, this.isAdmin ? this.user.id : null);
+      // v2.21: administrador? Si encara no s'ha executat supabase/v2.21-administradors.sql, la taula no hi és: no n'hi ha cap.
+      const r = this.isAdmin ? { data: null } : await this.client.from('account_admins').select('user_id').eq('user_id', this.user.id).maybeSingle();
+      this.isManager = !r.error && !!r.data;
+      lsSet(LS_MANAGER, this.isManager ? this.user.id : null);
       return this.isAdmin;
     },
 
@@ -503,7 +512,7 @@
       return row;
     },
 
-    /* ---------------- Administradors (només lectura) ---------------- */
+    /* ---------------- Superadministrador (només lectura) ---------------- */
     async adminList() {
       const { data, error } = await this.client.rpc('admin_list_children');
       if (error) throw new Error(friendlyError(error));
@@ -522,9 +531,9 @@
       (data || []).forEach((r) => { out[r.child_id] = { profile: r.profile || {}, settings: r.settings || {}, pet: r.pet || {}, app: r.app || '' }; });
       return out;
     },
-    /* ---------------- Comptes de família (només administradors, v2.4) ----------------
-     * Ho fa l'Edge Function `admin-users` (supabase/functions/admin-users/index.ts), que comprova la taula `admins`
-     * i és l'única que té la clau secreta. Accions: list, create {email, password}, update {id, email?, password?}, disable/enable {id}, delete {id, confirm:'ELIMINAR'}. */
+    /* ---------------- Comptes de família (v2.4; v2.21: superadministrador i administradors) ----------------
+     * Ho fa l'Edge Function `admin-users` (supabase/functions/admin-users/index.ts), que comprova què pot fer cadascú
+     * (el superadministrador, tots els comptes; un administrador, només els que ha creat) i és l'única que té la clau secreta. Accions: list, create {email, password}, update {id, email?, password?}, disable/enable {id}, delete {id, confirm:'ELIMINAR'}. */
     async adminUsers(action, payload) {
       if (!this.client || !this.client.functions) throw new Error('El núvol no està disponible.');
       const { data, error } = await this.client.functions.invoke('admin-users', { body: Object.assign({ action }, payload || {}) });
@@ -540,6 +549,12 @@
       }
       if (data && data.error) throw new Error(data.error);
       return data || {};
+    },
+
+    /** v2.21: nomena (o treu) un administrador. Només ho pot fer el superadministrador: ho comprova la base de dades. */
+    async setAccountAdmin(id, on) {
+      const { error } = await this.client.rpc('set_account_admin', { target: id, make: !!on });
+      if (error) throw new Error(friendlyError(error));
     },
 
     /** Descarrega el progrés d'un infant per consultar-lo (sense vincular-lo al dispositiu). */

@@ -16,7 +16,11 @@ només amb les dades locals. Per activar-la, seguiu [SUPABASE.md](SUPABASE.md).
 
 - `children(id, parent_id, name, gender, created_at)`: un registre per infant; `parent_id` és l'usuari de la família.
 - `progress(child_id, saved_at, schema_version, checksum, state jsonb, updated_at)`: l'estat complet de l'infant (el mateix JSON que la còpia de seguretat, sense el PIN).
-- `admins(user_id)`: qui pot consultar-ho tot. `is_admin()` (security definer) s'usa a les polítiques.
+- `admins(user_id)`: superadministradors, que poden consultar-ho tot. `is_admin()` (security definer) s'usa a les polítiques.
+- `account_admins(user_id, granted_by, granted_at)` (v2.21): administradors, que només gestionen els comptes que han creat. És una taula a part
+  perquè les polítiques i les versions antigues de l'Edge Function, que miren `admins`, no els donin mai permisos de superadministrador.
+  Qui ha creat cada compte es desa a `auth.users.raw_app_meta_data.created_by` (només l'escriu l'Edge Function). `admin_list_accounts()` decideix
+  quins comptes veu i pot gestionar cadascú; `set_account_admin()` nomena o treu administradors.
 
 ## Flux
 
