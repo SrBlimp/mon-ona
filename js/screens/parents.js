@@ -209,8 +209,8 @@
       OM.ui.setTitle('👪 Panell per als pares');
       const viewing = OM.store.readOnly;
       const TABS = viewing
-        ? [['summary', '📊 Resum'], ['concepts', '🧠 Conceptes'], ['history', '🗓️ Historial']]
-        : [['summary', '📊 Resum'], ['concepts', '🧠 Conceptes'], ['history', '🗓️ Historial'], ['settings', '⚙️ Configuració'], ['goals', '🎯 Premis'], ['account', '☁️ Compte i infants'], ['voices', '🗣️ Veus'], ['backup', '💾 Còpies de seguretat'], ['about', 'ℹ️ Privacitat']];
+        ? [['summary', '📊 Resum'], ['concepts', '🧠 Conceptes'], ['stops', '🧭 Parades'], ['history', '🗓️ Historial']]
+        : [['summary', '📊 Resum'], ['concepts', '🧠 Conceptes'], ['stops', '🧭 Parades'], ['history', '🗓️ Historial'], ['settings', '⚙️ Configuració'], ['goals', '🎯 Premis'], ['account', '☁️ Compte i infants'], ['voices', '🗣️ Veus'], ['backup', '💾 Còpies de seguretat'], ['about', 'ℹ️ Privacitat']];
       if (!TABS.some(([k]) => k === tab)) tab = 'summary';
       let offCloud = null;
       function draw() {
@@ -223,7 +223,7 @@
         }; });
         const body = U.$('.pbody', root);
         if (offCloud) { offCloud(); offCloud = null; }
-        ({ summary, concepts, history, settings, goals: OM.bonus.parentsGoals, account, voices, backup, about })[tab](body);
+        ({ summary, concepts, stops, history, settings, goals: OM.bonus.parentsGoals, account, voices, backup, about })[tab](body);
         if (viewing) body.insertAdjacentHTML('afterbegin', '<p class="viewbanner">👀 Consulta (només lectura): <b>' + U.esc(OM.store.viewLabel) + '</b></p>');
       }
 
@@ -347,6 +347,18 @@
           Object.entries(groups).map(([p, n]) => { const it = Object.entries(s).filter(([k, v]) => k.startsWith(p) && v.seen); return '<tr><td>' + n + '</td><td class="r">' + it.length + '</td><td class="r">' + it.filter(([, v]) => v.box >= 4).length + '</td><td class="r">' + it.filter(([, v]) => v.due <= today).length + '</td></tr>'; }).join('') + '</tbody></table></div>';
       }
 
+      /* v2.22: informe per parades de cada món, amb el que ja es desa (partides, encerts a la primera, pistes, errors i temps). */
+      let repArea = '';
+      function stops(b) {
+        const s = OM.store.state, reps = OM.practice.reports(s), cur = reps.find((r) => r.area === repArea) || reps[0];
+        b.innerHTML = '<h2>Parada per parada</h2><p class="muted small">Què ha fet ' + U.esc(OM.artName()) + ' a cada parada. «1r intent» és el percentatge d\'exercicis encertats a la primera i sense pista; «Nivell», la dificultat (1–5) a què juga ara. També hi surten les pràctiques i les proves de nivell.</p>' +
+          (cur ? '<div class="rep-tabs">' + reps.map((r) => '<button class="btn sm' + (r === cur ? ' primary' : '') + '" data-rep="' + r.area + '">' + r.icon + ' ' + U.esc(NAME[r.area] || r.title) + '</button>').join('') + '</div>' +
+            OM.practice.reportHtml(cur) + '<p><button class="btn" id="rep-csv">⬇️ Baixar l\'informe de tots els mons (CSV)</button></p>' : '<p class="muted">Encara no hi ha cap activitat.</p>');
+        U.$$('[data-rep]', b).forEach((x) => { x.onclick = () => { repArea = x.dataset.rep; stops(b); }; });
+        const cs = U.$('#rep-csv', b);
+        if (cs) cs.onclick = () => U.download('parades-' + String(s.profile.name || 'infant').toLowerCase().replace(/[^a-z0-9]+/gi, '-') + '-' + U.dayKey() + '.csv', OM.practice.csv([{ who: s.profile.name, reps }]), 'text/csv;charset=utf-8');
+      }
+
       function history(b) {
         const s = OM.store.state;
         const h = s.history.slice(-300).reverse();
@@ -367,7 +379,14 @@
           '<p class="muted small">El curs decideix quins mons i quines parades surten al mapa: les del curs i, per repassar, les del curs anterior. El progrés no es perd mai: les parades fetes d\'altres cursos es conserven i tornen a sortir quan toquen. A «Curs de cada món» es pot posar un curs diferent per a un món.</p>' +
           chk('s-abac', 'Mostrar el món de l\'àbac també a I3 i I4', st.showAbac) +
           chk('s-abwood', 'Àbac amb aspecte clàssic (marc negre i boles taronja, com un àbac de debò)', st.abacLook === 'wood') +
+          '<label>El camí de l\'àbac comença a <select id="s-abfrom">' + OM.practice.groups('abac').map((x) => '<option value="' + x.i + '"' + (x.i === OM.practice.fromGroup('abac') ? ' selected' : '') + '>' + (x.i ? 'l\'etapa ' + (x.i + 1) + ': ' + U.esc(x.name) : 'el principi') + '</option>').join('') + '</select></label>' +
+          '<p class="muted small">Qui ja sap fer servir l\'àbac pot començar més endavant. Les parades d\'abans queden obertes; no es marca res com a jugat.</p>' +
           '<p class="muted small">El món de l\'àbac surt sempre d\'I5 a 6è i té un camí propi: tothom comença per la primera etapa, faci el curs que faci.</p></fieldset>' +
+          '<fieldset><legend>Prova de nivell i informe</legend>' +
+          '<p class="muted small">Al mapa de cada món, mentre no s\'hi ha jugat cap parada del curs, hi ha el botó «Ja en sé! Prova de nivell»: si surt bé, el camí comença més endavant. ' +
+          (Object.keys(st.startAt || {}).length ? 'Ara comencen més endavant: <b>' + Object.keys(st.startAt).map((a) => U.esc(NAME[a] || a)).join(', ') + '</b>. <button class="btn sm" id="s-startreset">↺ Tornar tots els mons al principi</button>' : 'Ara tots els mons comencen pel principi.') + '</p>' +
+          chk('s-share', 'Compartir l\'informe per parades amb qui ha creat aquest compte', st.shareProgress) +
+          '<p class="muted small">Només les dades de joc de cada parada (partides, encerts, pistes, errors i temps), per millorar l\'aplicació. Ni la configuració, ni la casa, ni res més. Es pot desactivar quan es vulgui.</p></fieldset>' +
           '<fieldset><legend>El drac</legend><label>Nom del drac <input id="s-petname" maxlength="20" value="' + U.esc(OM.petName()) + '"></label>' +
           '<label>És <select id="s-petgender"><option value="m"' + (!OM.pet().fem ? ' selected' : '') + '>un drac (en ' + U.esc(OM.petName()) + ')</option><option value="f"' + (OM.pet().fem ? ' selected' : '') + '>una dragona (la ' + U.esc(OM.petName()) + ')</option></select></label>' +
           '<p class="muted small">El nom surt a la pantalla del drac, a la botiga i en el que diu. Si el nom comença per vocal es diu «l\'…».</p></fieldset>' +
@@ -427,6 +446,9 @@
         };
         U.$('#s-abac', b).onchange = (e) => save((s) => { s.settings.showAbac = e.target.checked; });
         U.$('#s-abwood', b).onchange = (e) => save((s) => { s.settings.abacLook = e.target.checked ? 'wood' : 'color'; });
+        U.$('#s-abfrom', b).onchange = (e) => { OM.practice.setFrom('abac', Number(e.target.value)); OM.ui.toast('✅ Desat'); };
+        U.$('#s-share', b).onchange = (e) => save((s) => { s.settings.shareProgress = e.target.checked; });
+        const sr = U.$('#s-startreset', b); if (sr) sr.onclick = () => { OM.store.change((s) => { s.settings.startAt = {}; }, { now: true }); OM.ui.toast('✅ Desat'); settings(b); };
         U.$('#s-next', b).onchange = (e) => save((s) => { s.settings.showNext = e.target.checked; });
         U.$$('[data-unit]', b).forEach((c) => { c.onchange = () => save((s) => { const id = c.dataset.unit; s.settings.disabled = s.settings.disabled.filter((x) => x !== id); if (!c.checked) s.settings.disabled.push(id); }); });
       }
@@ -562,6 +584,7 @@
           (C.foreignLink() ? '<p class="warnbox">El progrés d\'aquest dispositiu (' + U.esc(s.profile.name) + ') pertany a un altre compte. No es puja ni es modifica en aquest compte.</p>' : '') +
           (!linked && !C.foreignLink() && (s.history.length || s.profile.nameSet) ? '<p class="warnbox">El progrés d\'aquest dispositiu (' + U.esc(s.profile.name) + ', ' + s.history.length + ' activitats) no està al núvol. <button class="btn sm" id="ac-upload">☁️ Pujar-lo com a infant nou</button></p>' : '') +
           (C.isAdmin ? '<h3>Administració: tots els infants</h3><p class="muted small">Només lectura. Podeu consultar el progrés de qualsevol infant de qualsevol família.</p><div id="adm"><button class="btn" id="adm-load">👀 Carregar la llista</button></div>' : '') +
+          (C.isAdmin || C.isManager ? '<h3>Administració: informe per parades</h3><p class="muted small">' + (C.isAdmin ? 'Què ha fet cada infant a cada parada, de tots els comptes.' : 'Què ha fet a cada parada cada infant dels comptes que heu creat, si la família ho ha permès (Configuració → «Compartir l\'informe per parades»). Només es veuen les dades de joc.') + '</p><div id="repadm"><button class="btn" id="repadm-load">🧭 Carregar l\'informe</button></div>' : '') +
           (C.isAdmin || C.isManager ? '<h3>Administració: comptes de família</h3><p class="muted small">Podeu afegir comptes de família, canviar-ne el correu i la contrasenya, deshabilitar-los (no poden entrar, però no s\'esborra res) o esborrar-los. ' +
             (C.isAdmin ? 'Amb 🛡️ podeu fer administrador un compte: podrà crear comptes de família i gestionar només els que hagi creat.' : 'Només veieu els comptes que heu creat vosaltres.') + '</p>' +
             '<div id="admu"><button class="btn" id="admu-load">👥 Carregar els comptes</button></div>' +
@@ -621,6 +644,24 @@
             if (!ok || String((OM.ui.modalValues || {})['del-in'] || '').trim().toUpperCase() !== 'ESBORRAR') { if (ok) OM.ui.toast('No s\'ha esborrat: cal escriure ESBORRAR'); return; }
             busy(x, async () => { await C.deleteChild(kid.id); OM.ui.toast(kid.name + (kid.gender === 'm' ? ' esborrat' : ' esborrada')); draw(); });
           };
+        });
+        // v2.22: informe per parades per a l'administrador (i el superadministrador).
+        const rl = U.$('#repadm-load', b);
+        if (rl) rl.onclick = () => busy(rl, async () => {
+          const list = await C.progressReports(), at = (c) => (c.saved_at ? Date.parse(c.saved_at) || 0 : 0);
+          list.sort((x, y) => at(y) - at(x) || String(x.name).localeCompare(String(y.name), 'ca'));
+          const seen = [];
+          U.$('#repadm', b).innerHTML = (list.length ? list.map((c) => {
+            const head = '<b>' + U.esc(c.name) + '</b> <span class="muted small">' + U.esc(c.parent_email) + (c.grade ? ' · ' + U.esc(OM.curriculum.GRADE_NAME[c.grade] || c.grade) : '') + (c.saved_at ? ' · desat ' + U.fmtDate(at(c)) : ' · encara no ha desat') + '</span>';
+            if (!c.data) return '<div class="repadm-kid off">' + head + ' <span class="chip">' + (c.saved_at ? 'la família no ho comparteix' : 'sense dades') + '</span></div>';
+            const reps = OM.practice.reports(c.data), n = reps.reduce((a, r) => a + r.total.sess, 0);
+            seen.push({ who: c.name + ' (' + c.parent_email + ')', reps });
+            return '<details class="repadm-kid"><summary>' + head + ' <span class="chip ' + (n ? 'ok' : '') + '">' + n + ' partides · ' + reps.length + ' mons</span></summary>' +
+              (reps.length ? reps.map((r) => '<details class="repadm-w"><summary>' + r.icon + ' <b>' + U.esc(NAME[r.area] || r.title) + '</b> <span class="muted small">' + r.total.stops + ' parades · ' + r.total.sess + ' partides · ' + OM.practice.pct(r.total) + ' a la primera</span></summary>' + OM.practice.reportHtml(r) + '</details>').join('') : '<p class="muted">Encara no ha jugat.</p>') + '</details>';
+          }).join('') : '<p class="muted">Encara no hi ha cap infant.</p>') +
+            (seen.length ? '<p><button class="btn" id="repadm-csv">⬇️ Baixar-ho tot (CSV)</button></p>' : '');
+          const cs = U.$('#repadm-csv', b);
+          if (cs) cs.onclick = () => U.download('informe-parades-' + U.dayKey() + '.csv', OM.practice.csv(seen), 'text/csv;charset=utf-8');
         });
         const al = U.$('#adm-load', b);
         if (al) al.onclick = () => busy(al, async () => {

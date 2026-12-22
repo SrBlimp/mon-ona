@@ -40,6 +40,8 @@
         showNext: false,        // v2.2: mostrar també les parades del curs següent (reptes per a valents)
         showAbac: false,        // v2.18: mostrar el món de l'àbac també a I3 i I4 (d'I5 a 6è surt sempre)
         abacLook: 'color',      // v2.20: aspecte de l'àbac: 'color' (de colors) o 'wood' (clàssic: marc negre i boles taronja)
+        startAt: {},            // v2.22: parada on comença el camí de cada món ({ math: 'm-add20' }), per la prova de nivell o els pares; buit = des del principi
+        shareProgress: false,   // v2.22: la família deixa que l'administrador que ha creat el compte vegi l'informe per parades (res més)
         albumTheme: 'classic',  // v2.14: tema de l'àlbum: 'classic' (adhesius) | 'heroes' (superherois inventats) | 'football' (cromos inventats)
         team: 'g-green',        // v2.14: equipació dels cromos (id de TEAMS a js/content/album-themes.js)
         teamName: '',           // v2.14: nom de l'equip escrit pels pares (opcional)

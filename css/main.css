@@ -1799,7 +1799,6 @@ button.stk { cursor: pointer; }
 .map.world-abac .node .n-ic { box-shadow: 0 7px 0 rgba(15, 118, 110, .25), 0 10px 22px rgba(15, 118, 110, .2); }
 .map.world-abac .node.k-gate .n-ic { background: linear-gradient(#ddd6fe, #2dd4bf); }
 .act.area-abac .progress i.cur { background: var(--abac); }
-.ab-freebtn { margin-top: 10px; }
 .abacus { display: block; height: var(--h, 170px); width: calc(var(--h, 170px) * var(--ar)); max-width: 100%; flex: none; }
 .abacus.big { --h: clamp(170px, 32vh, 290px); }
 .abacus.opt-ab { --h: clamp(120px, 22vh, 190px); }
@@ -1828,6 +1827,15 @@ button.stk { cursor: pointer; }
 .ab-bead.glow path:first-child { stroke: var(--yellow); stroke-width: 6; }
 .abx.shake { animation: shake .45s; }
 .abbox.right .abacus { animation: joy .7s ease; }
+/* v2.22: botons del mapa de cada món, pràctica, resultat de la prova de nivell i informe per parades */
+.map-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.prac { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 900px; margin: 0 auto; padding: 12px; text-align: center; }
+.prac h2 { margin: 0; font-size: 34px; } .prac p { margin: 0; font-size: 22px; color: var(--ink2); }
+.prac-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.prac-b { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 10px; } .prac-b b { font-size: 22px; } .prac-b small { font-size: 15px; font-weight: 600; color: var(--ink2); } .prac-b:disabled { opacity: .5; }
+.placed h2 { color: #0f766e; } .placed-i { font-size: 96px; line-height: 1; animation: joy .9s ease; }
+.rep-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .rep-sum { line-height: 1.7; } .rep .rep-g th { text-align: left; background: #e6f4f1; color: #0f766e; } .rep tr.off td { color: var(--ink2); opacity: .6; }
+.repadm-kid { margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: #fff; box-shadow: var(--shadow); } .repadm-kid.off { opacity: .7; } .repadm-kid summary { cursor: pointer; } .repadm-w { margin: 6px 0 6px 12px; }
 /* v2.20: valor escrit a cada bola, coma dels decimals, comptador de rodones i aspecte clàssic (opció dels pares) */
 .ab-bv { font: 700 14px var(--ui); fill: #fff; pointer-events: none; } .ab-comma { font-size: 34px; } .ab-point { fill: #ffd23f; stroke: #7c5cbf; stroke-width: 2; }
 .ab-host.has-meter { align-items: center; gap: 24px; } .ab-host.has-meter .abx, .ab-host.has-meter .abx-svg { width: auto; }
@@ -1860,10 +1868,12 @@ button.stk { cursor: pointer; }
 @media (max-width: 1100px) and (min-height: 501px) {
   .worlds.n9 { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .worlds.n9 > .world-card { width: calc(50% - 6px); }
 }
-@media (max-width: 700px) { .ab-host.has-meter { gap: 10px; } .ab-meter { width: 132px; min-height: 140px; padding: 8px; gap: 6px; border-radius: 18px; } .abm-one { width: 18px; height: 18px; } .abm-five { padding: 3px 5px; gap: 2px; } .abm-five .abm-one { width: 12px; height: 12px; } .abm-five b { font-size: 16px; margin-left: 2px; } .abm-n { font-size: 42px; } .abm-eq { font-size: 16px; gap: 6px; } .abm-none { font-size: 13px; } .abm-dots { min-height: 54px; gap: 6px; }
+@media (max-width: 700px) { .prac-list { grid-template-columns: 1fr; } .prac h2 { font-size: 24px; } .prac p { font-size: 17px; } .prac-b b { font-size: 18px; } .placed-i { font-size: 64px; } .map-tools { flex-wrap: nowrap; gap: 4px; margin-top: 6px; } .map-tools .btn { font-size: 11px; padding: 5px 7px; white-space: nowrap; }
+  .ab-host.has-meter { gap: 10px; } .ab-meter { width: 132px; min-height: 140px; padding: 8px; gap: 6px; border-radius: 18px; } .abm-one { width: 18px; height: 18px; } .abm-five { padding: 3px 5px; gap: 2px; } .abm-five .abm-one { width: 12px; height: 12px; } .abm-five b { font-size: 16px; margin-left: 2px; } .abm-n { font-size: 42px; } .abm-eq { font-size: 16px; gap: 6px; } .abm-none { font-size: 13px; } .abm-dots { min-height: 54px; gap: 6px; }
   .abfr { grid-template-columns: repeat(5, 32px); gap: 8px; padding: 10px 12px; } .abfr i { width: 32px; height: 32px; } .abrule { font-size: 24px; gap: 4px; padding-top: 28px; } .abrule b { padding: 3px 7px; } .abfriends { font-size: 24px; }
   .ab-loose { width: 46px; height: 24px; } .abmv-ar { font-size: 28px; } .abacus.opt-ab { --h: 128px; } }
 @media (max-height: 500px) and (orientation: landscape) {
+  .prac { gap: 8px; padding: 4px 12px; } .prac h2 { font-size: 22px; } .prac-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .prac-b { padding: 6px 8px; } .prac-b b { font-size: 15px; } .prac-b small { font-size: 12px; } .placed-i { font-size: 44px; } .prac p { font-size: 16px; } .map-tools .btn { font-size: 12px; padding: 5px 9px; }
   .ab-host.has-meter { gap: 10px; } .ab-meter { width: 140px; min-height: 110px; padding: 6px; gap: 4px; border-radius: 16px; } .abm-dots { min-height: 44px; gap: 4px; } .abm-one { width: 16px; height: 16px; } .abm-five { padding: 2px 5px; gap: 2px; } .abm-five .abm-one { width: 11px; height: 11px; } .abm-five b { font-size: 15px; margin-left: 2px; } .abm-n { font-size: 36px; } .abm-eq { font-size: 15px; } .abm-none { font-size: 12px; }
   .worlds.n9 .wc-scene { height: 58px; } .worlds.n9 .wc-icon { font-size: 46px; }
   .abrule { flex-direction: column; flex-wrap: nowrap; gap: 3px; font-size: 22px; padding: 8px 28px 0 0; } .abrule b { padding: 1px 9px; }

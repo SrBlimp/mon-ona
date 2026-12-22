@@ -83,7 +83,39 @@ async def main():
 
         # 3) La família creada: cap opció d'administració
         ctx, pg, e2 = await enter(p, 'nova@exemple.cat', 'clau-nova-1', 'Jan'); errs += e2
-        check('family has no admin UI', await pg.locator('#adm-load, #admu-load, #addacc').count() == 0 and 'Rol' not in await pg.inner_text('.kpis'))
+        check('family has no admin UI', await pg.locator('#adm-load, #admu-load, #addacc, #repadm-load').count() == 0 and 'Rol' not in await pg.inner_text('.kpis'))
+        await pg.click('#ac-sync'); await pg.wait_for_timeout(800)
+        await leave(ctx, pg)
+
+        # 3b) v2.22, informe per parades: sense permís de la família l'administrador no en veu cap dada; amb permís, només l'àbac
+        async def abrep(email, pw, kid):
+            ctx, pg, e = await enter(p, email, pw, kid)
+            await pg.click('#repadm-load'); await pg.wait_for_selector('.repadm-kid')
+            return ctx, pg, e
+        ctx, pg, e2 = await abrep('pares1@exemple.cat', 'clau1', 'Laia'); errs += e2
+        t = await pg.inner_text('#repadm')
+        check('stops report: not shared, no data', 'Jan' in t and 'la família no ho comparteix' in t and await pg.locator('#repadm > details').count() == 0 and await pg.locator('#repadm-csv').count() == 0, t)
+        await leave(ctx, pg)
+        ctx, pg, e2 = await enter(p, 'nova@exemple.cat', 'clau-nova-1', 'Jan'); errs += e2
+        await pg.evaluate("""() => OM.store.change((s) => { s.progress.abac['ab-zero'] = { stars: 3, best: 0, plays: 2, last: Date.now() };
+            s.history.push({ t: Date.now(), area: 'abac', unit: 'ab-zero', kind: 'lesson', concept: 'abac.zero', dur: 120000, n: 6, first: 5, hints: 1, errors: 2, stars: 3, lv: 1 });
+            s.history.push({ t: Date.now(), area: 'math', unit: 'm-add10', kind: 'lesson', concept: 'math.add10', dur: 60000, n: 6, first: 6, hints: 0, errors: 0, stars: 3, lv: 1 }); }, { now: true })""")
+        await pg.click('.ptab[data-t="settings"]'); await pg.check('#s-share')
+        await pg.click('.ptab[data-t="stops"]'); await pg.click('[data-rep="abac"]'); await pg.wait_for_selector('.rep')
+        check('stops tab: per-stop report', await pg.locator('[data-rep]').count() == 2 and '1 de 37 parades' in await pg.inner_text('.rep-sum') and '83 %' in await pg.inner_text('.rep tbody tr:nth-child(2)'), await pg.inner_text('.rep-sum'))
+        await shot(pg, '3b-informe-pares', '.pbody')
+        await pg.click('.ptab[data-t="account"]'); await pg.wait_for_selector('#ac-sync'); await pg.click('#ac-sync'); await pg.wait_for_timeout(1200)
+        await leave(ctx, pg)
+        ctx, pg, e2 = await abrep('pares1@exemple.cat', 'clau1', 'Laia'); errs += e2
+        await pg.wait_for_selector('#repadm > details'); await pg.click('#repadm > details > summary'); await pg.click('.repadm-w:has-text("Àbac") > summary')
+        t = await pg.inner_text('#repadm')
+        check('stops report: shared, per-world reports', 'Jan' in t and '1 parades' in t and 'Hola, àbac!' in t and 'Matemàtiques' in t and 'Espurna' not in t and await pg.locator('#repadm-csv').count() == 1, t[:400])
+        check('stops report: only accounts the administrator created', 'Pol' not in t and 'Ona' not in t, t[:400])
+        await shot(pg, '3b-informe-administrador', '#repadm')
+        await pg.evaluate("localStorage.setItem('MOCK_REPORT', 'missing')"); await pg.click('.ptab[data-t="settings"]'); await pg.click('.ptab[data-t="account"]'); await pg.click('#repadm-load'); await pg.wait_for_timeout(500)
+        check('stops report: SQL not run yet, clear message', 'v2.22-informe.sql' in await pg.inner_text('body'))
+        await pg.evaluate("localStorage.removeItem('MOCK_REPORT')")
+        await pg.wait_for_timeout(4200)   # el missatge marxa sol
         await leave(ctx, pg)
 
         # 4) El superadministrador ho veu tot i treu el rol

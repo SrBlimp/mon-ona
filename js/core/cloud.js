@@ -518,6 +518,14 @@
       if (error) throw new Error(friendlyError(error));
       return data || [];
     },
+    /** v2.22: informe per parades dels infants que pot veure qui ho demana (funció `admin_progress_report()`): el superadministrador, tots;
+     *  l'administrador, els dels comptes que ha creat i només si la família ho ha permès (`settings.shareProgress`).
+     *  Només baixa `progress`, `history`, `mastery` i on comença cada món: ni el perfil, ni la casa, ni la configuració. */
+    async progressReports() {
+      const { data, error } = await this.client.rpc('admin_progress_report');
+      if (error) throw new Error(/PGRST202|admin_progress_report/.test((error.code || '') + ' ' + (error.message || '')) ? 'Encara no s\'ha executat supabase/v2.22-informe.sql a Supabase.' : friendlyError(error));
+      return data || [];
+    },
     /** v2.14.1: configuració principal de cada infant (perfil, ajustos i drac), llegida del progrés al núvol.
      *  Només baixa aquestes tres parts de l'estat (no l'historial). RLS ja deixa llegir `progress` als administradors.
      *  Retorna { childId: { profile, settings, pet, app } }. */

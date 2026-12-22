@@ -43,7 +43,7 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
 - **Persistència:** `StorageManager` (IndexedDB principal + mirall localStorage, sobre amb checksum FNV‑1a, 15 instantànies, còpia JSON/CSV).
   La resta de l'app només fa `OM.store.change(fn)`. Mode consulta: `OM.store.view()`/`endView()` (només lectura).
 - **Núvol (Supabase, opcional si `config.js` és buit):** `js/core/cloud.js` (`OM.cloud`), supabase-js v2 UMD vendoritzat a `js/vendor/`,
-  taules `children`, `progress`, `admins`, `account_admins` amb RLS a `supabase/schema.sql`, funció `admin_list_children()`.
+  taules `children`, `progress`, `admins`, `account_admins` amb RLS a `supabase/schema.sql`, funcions `admin_list_children()` i `admin_progress_report()` (v2.22: informe per parades; l'administrador només el veu si la família té `settings.shareProgress`).
   Tres nivells (v2.21): superadministrador (`admins`, `cloud.isAdmin`), administrador (`account_admins`, `cloud.isManager`: només els comptes que ha creat) i família. *Local-first*: es desa en local i es puja
   (1,2 s després d'activitats, 8 s la resta; reintent cada 30 s). v2.10.1: abans de pujar es mira `saved_at` del núvol; si un altre dispositiu
   hi ha desat des de l'última sincronització (base a IndexedDB, `storage.getBase`), es fusionen les dues còpies (`js/core/merge.js`, a tres bandes);
@@ -54,6 +54,9 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
   Mai es tanca una parada jugada. Mons: `read math en logic feel sci soc robot art` (v2.3: 🌱 el jardí de les emocions, I3–2n; v2.6: 🔬 ciència i 🗺️ la gent i els llocs; v2.7: 3r–4t a tots els mons i 🤖 el taller dels robots des de 4t, on passa la lògica; v2.8: 5è–6è i 🎨 l'art i la música, I3–6è; v2.18: 🧮 `abac`, l'àbac, I5–6è).
   Un món amb `path: true` (`abac`) és un **camí propi**: igual per a tots els cursos, sempre des de la primera etapa; `C.gradeOf` hi retorna `''`
   i no surt a «Curs de cada món». A I3–I4 només surt si els pares l'activen (`settings.showAbac`).
+- **Prova de nivell i pràctica (v2.22):** `js/screens/practice.js` (`OM.practice`), a tots els mons. La prova de nivell només obre parades (`settings.startAt[món]`,
+  que `C.isUnlocked`/`C.nextUnit` respecten) i no marca res com a jugat; la pràctica barreja lliçons ja jugades i no toca el progrés del camí.
+  L'informe per parades (Pares → 🧭 Parades) llegeix `progress`, `history` i `mastery`: no desa res de nou.
 - **Motor adaptatiu** (`js/core/adaptive.js`): model per concepte, nivells 1–5, Leitner (caixes de 0‑1‑2‑4‑7‑14‑30‑60 dies, `LEITNER_DAYS`). Una unitat pot tenir `lvlMin`;
   la sessió fa servir `max(dificultat, lvlMin)`. L'ajust ±2 per àrea (`settings.areaOffset`) es va retirar a la 2.3 (es conserva a l'estat, no s'aplica).
 - **Generadors** (`OM.gen[...]`, a `js/engine/gen-*.js`) reben `{unit, concept, level, used}` i retornen un exercici JSON
@@ -75,7 +78,7 @@ js/core/     util schema merge storage store cloud speech sound adaptive rewards
 js/content/  english catalan math logic more feel science society mid high plus-inf plus-prim plus-prim2 plus-prim3 rewards-data album-themes curriculum   (dades pures)
 js/engine/   gen-english gen-math gen-reading gen-logic gen-more gen-feel gen-early gen-sci gen-soc gen-mid gen-robot gen-high gen-art gen-plus gen-abac session variety
 js/ui/       viz mascot fx core widgets widgets2 widgets3 abacus album-art
-js/screens/  activity home media rewards bonus parents
+js/screens/  activity home media rewards bonus practice parents
 js/games/    minigames.js       js/app.js       js/config.js     js/vendor/supabase.js
 assets/fonts/  assets/icons/
 supabase/schema.sql   docs/*.md   tests/*.py  tests/supabase_mock.js  tests/README.md
@@ -128,8 +131,8 @@ OM_URL=http://localhost:8001/index.html python3 sky_back.py      # (v2.13.2) el 
 OM_URL=http://localhost:8001/index.html python3 album_themes_test.py  # (v2.14) temes de l'àlbum (clàssic, superherois, futbol), tria d'equip, carta especial, fusió; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 house_tidy.py  # (v2.15) casa amb habitacions: endreçar, barrejar, desfer, portar a una altra habitació, paret per habitació (5 mides); captures a SHOTS=...
 python3 sessions_test.py   # (v2.17) dispositius amb la sessió oberta: llista, tancar-ne un, tancar els altres, sense SQL; Supabase simulat
-OM_URL=http://localhost:8001/index.html python3 abac_test.py    # (v2.18) món de l'àbac: cursos, exercicis vàlids ca/en, jugar les 37 parades (v2.19: amics del 5 i del 10, nombres grans, càlcul mental, multiplicar i dividir; v2.20: milers, decimals, valor a les boles, comptador i aspecte clàssic), àbac lliure, pistes, pares; captures a SHOTS=...
-python3 roles_test.py       # (v2.21) superadministrador, administrador i família al panell; Supabase simulat
+OM_URL=http://localhost:8001/index.html python3 abac_test.py    # (v2.18) món de l'àbac: cursos, exercicis vàlids ca/en, jugar les 37 parades (v2.19: amics del 5 i del 10, nombres grans, càlcul mental, multiplicar i dividir; v2.20: milers, decimals, valor a les boles, comptador i aspecte clàssic), prova de nivell i pràctica (v2.22, també la lògica a la resta de mons), informe per parades, àbac lliure, pistes, pares; captures a SHOTS=...
+python3 roles_test.py       # (v2.21) superadministrador, administrador i família al panell; informe per parades per a l'administrador (v2.22); Supabase simulat
 node --experimental-strip-types roles_db_test.mjs  # (v2.21) permisos: SQL en un PostgreSQL local (PGHOST...) + Edge Function real
 # també: flow.py flow2.py parents_tour.py robust.py adapt.py instr_lang.py lang_all.py said.py case_problems.py name_test.py
 ```

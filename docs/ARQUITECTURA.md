@@ -72,6 +72,7 @@ el-mon-de-lona/
 │   │   ├── media.js        Contes narrats, cançons, converses, biblioteca
 │   │   ├── rewards.js      Botiga (nivell i temporada), mascota i camí de creixement, casa, trofeus/àlbum, cofres (OM.chestUI)
 │   │   ├── bonus.js        (v2.13) Cel d'estrelles, ous, calendari del repte del dia, premis pactats, reptes de la setmana, cartes (OM.bonus)
+│   │   ├── practice.js     (v2.22) Prova de nivell, pràctica fora del camí i informe per parades (tots els mons)
 │   │   └── parents.js      Panell de pares
 │   ├── games/minigames.js  Plataformes, globus i laberint
 │   └── app.js              Arrencada i registre del service worker

@@ -134,6 +134,18 @@ Mentre no es facin, l'app funciona igual que abans, però no surt el botó 🛡�
 Si actualitzeu l'app i aquest fitxer canvia,
 torneu a enganxar el codi a la funció (Edge Functions → `admin-users` → *Code* → *Deploy*).
 
+### Informe per parades per a administradors (v2.22)
+
+Perquè un administrador pugui veure què fan a cada parada els infants dels comptes que ha creat (per exemple, per provar l'app amb un grup de famílies):
+
+1. **SQL Editor** → **New query** → enganxeu [`supabase/v2.22-informe.sql`](../supabase/v2.22-informe.sql) → **Run**. No cal tornar a desplegar cap Edge Function.
+2. Cada família ho ha de permetre al seu panell: **Pares → Configuració → «Compartir l'informe per parades amb qui ha creat aquest compte»** (desactivat per defecte).
+3. L'administrador ho troba a **Pares → Compte i infants → «Administració: informe per parades»**, amb un botó per baixar-ho tot en CSV.
+
+Només surten les dades de joc (partides, encerts a la primera, pistes, errors i temps de cada parada, i el nivell de cada concepte): ni el perfil,
+ni la configuració, ni la casa. Sense el permís de la família, l'administrador veu el nom de l'infant i «la família no ho comparteix».
+El superadministrador veu l'informe de tots els infants.
+
 ## Com funciona la sincronització
 
 - **Primer el dispositiu, després el núvol.** Tot es desa primer localment (IndexedDB + localStorage) i es puja al núvol uns segons després

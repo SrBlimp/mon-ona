@@ -201,6 +201,16 @@
             if (args.make) db.account_admins.push({ user_id: args.target });
             save(db); return { data: args.make, error: null };
           }
+          // v2.22: informe per parades (admin_progress_report de supabase/v2.22-informe.sql). MOCK_REPORT=missing → encara no s'ha creat.
+          if (name === 'admin_progress_report') {
+            if (localStorage.getItem('MOCK_REPORT') === 'missing') return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.admin_progress_report without parameters in the schema cache' } };
+            const sup = db.admins.some((x) => x.user_id === me()), adm = (db.account_admins || []).some((x) => x.user_id === me()), us = users(db);
+            return { error: null, data: db.children.filter((c) => { const u = us.find((x) => x.id === c.parent_id); return sup || (adm && u && u.created_by === me() && u.id !== me()); }).map((c) => {
+              const pr = db.progress.find((x) => x.child_id === c.id), st = pr && pr.state, ok = st && (sup || (st.settings || {}).shareProgress === true);
+              return { child_id: c.id, name: c.name, grade: c.grade || null, parent_email: us.find((u) => u.id === c.parent_id).email, saved_at: pr ? pr.saved_at : null,
+                data: ok ? { progress: st.progress || {}, history: st.history || [], mastery: st.mastery || {}, settings: { startAt: (st.settings || {}).startAt || {} } } : null };
+            }) };
+          }
           if (name !== 'admin_list_children' || !db.admins.some((a) => a.user_id === me())) return { data: [], error: null };
           return { data: db.children.map((c) => { const p = db.progress.find((x) => x.child_id === c.id); return { id: c.id, name: c.name, gender: c.gender, parent_email: users(db).find((u) => u.id === c.parent_id).email, saved_at: p ? p.saved_at : null, created_at: c.created_at }; }), error: null };
         },

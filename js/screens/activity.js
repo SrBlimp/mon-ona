@@ -92,6 +92,7 @@
         alive = false;
         const res = sess.finish(unit.kind === 'daily' || unit.id === 'daily' ? { kind: 'daily', bonus: 10 } : {});
         if (unit.id === 'daily') OM.store.change((s) => { s.daily = { date: U.dayKey(), done: true }; }, { now: true });
+        if (sess.after) return sess.after(res);   // v2.22: sessions amb pantalla final pròpia (prova de nivell)
         OM.ui.go('result', { res, unit, sess });
       }
 
@@ -156,7 +157,7 @@
         b.onclick = () => {
           const a = b.dataset.a;
           if (a === 'next') OM.ui.startUnit(nextU);
-          else if (a === 'again') { if (unit.id === 'daily') OM.ui.go('activity', { unit, session: new OM.Session(unit, { kind: 'daily', sources: p.sess.sources, length: 6 }) }); else OM.ui.startUnit(unit); }
+          else if (a === 'again') { if (p.sess && p.sess.again) p.sess.again(); else if (unit.id === 'daily') OM.ui.go('activity', { unit, session: new OM.Session(unit, { kind: 'daily', sources: p.sess.sources, length: 6 }) }); else OM.ui.startUnit(unit); }
           else if (a === 'map') OM.ui.go('world', { area: unit.area, focus: unit.id });
           else OM.ui.go('home');
         };

@@ -145,6 +145,30 @@ check('sense el rol, A torna a ser família', (await call(A, 'list')).status ===
 check('el compte del superadministrador no es pot deshabilitar ni esborrar', (await call(S, 'disable', { id: S })).status === 403 && (await call(S, 'delete', { id: S, confirm: 'ELIMINAR' })).status === 403);
 check('B1 continua existint i el gestiona el superadministrador', (await call(S, 'update', { id: B1, password: PW })).status === 200);
 
+// ---- v2.22: informe per parades (admin_progress_report) ----
+run(readFileSync(join(ROOT, 'supabase/v2.22-informe.sql'), 'utf8')); run(readFileSync(join(ROOT, 'supabase/v2.22-informe.sql'), 'utf8'));
+const X = newUser('admin.x@x.cat'), Y = newUser('admin.y@x.cat');
+run(`insert into public.account_admins (user_id) values (${q(X)}), (${q(Y)});`);
+const F1 = newUser('f1@x.cat', { created_by: X }), F2 = newUser('f2@x.cat', { created_by: X }), F3 = newUser('f3@x.cat', { created_by: Y });
+const kid = (parent, name, state) => { const id = run(`insert into public.children (parent_id, name) values (${q(parent)}, ${q(name)}) returning id;`);
+  if (state) run(`insert into public.progress (child_id, saved_at, schema_version, checksum, state) values (${q(id)}, now(), 3, 'x', ${q(JSON.stringify(state))}::jsonb);`); return id; };
+const st = (share) => ({ settings: { shareProgress: share, startAt: { abac: 'ab-f5' }, pin: '9999', voiceCa: 'Montse' }, profile: { name: 'secret' }, wallet: { stars: 7 }, inventory: { pet: { name: 'Espurna' } },
+  progress: { abac: { 'ab-zero': { plays: 2, stars: 3 } }, math: { 'm-add10': { plays: 5 } } }, mastery: { 'abac.zero': { level: 2 }, 'math.add10': { level: 4 } },
+  history: [{ t: 1, area: 'math', unit: 'm-add10', n: 6 }, { t: 2, area: 'abac', unit: 'ab-zero', n: 6, first: 5 }, { t: 3, area: 'abac', unit: 'place', n: 4 }] });
+kid(F1, 'Comparteix', st(true)); kid(F2, 'No comparteix', st(false)); kid(F2, 'Sense dades', null); kid(F3, 'D\'un altre', st(true));
+const repX = as(X, 'select * from public.admin_progress_report()').data, shared = repX.find((r) => r.name === 'Comparteix');
+check('informe: l\'administrador només veu els infants dels comptes que ha creat', repX.length === 3 && !repX.some((r) => r.name === 'D\'un altre'), JSON.stringify(repX));
+check('informe: sense permís de la família (o sense dades), cap dada', repX.filter((r) => r.name !== 'Comparteix').every((r) => r.data === null), JSON.stringify(repX));
+check('informe: amb permís, només les dades de joc', shared && JSON.stringify(Object.keys(shared.data).sort()) === '["history","mastery","progress","settings"]' &&
+  shared.data.progress.math['m-add10'].plays === 5 && shared.data.history.length === 3 && shared.data.mastery['abac.zero'].level === 2 && JSON.stringify(shared.data.settings) === '{"startAt":{"abac":"ab-f5"}}' &&
+  !/secret|9999|Montse|Espurna|wallet/.test(JSON.stringify(shared.data)), JSON.stringify(shared));
+const repS = as(S, 'select * from public.admin_progress_report()').data;
+check('informe: el superadministrador veu tots els infants amb dades', ['Comparteix', 'No comparteix', 'D\'un altre'].every((n) => repS.some((r) => r.name === n && r.data)) && repS.some((r) => r.name === 'Sense dades' && r.data === null), JSON.stringify(repS.map((r) => [r.name, !!r.data])));
+check('informe: una família no veu res', as(F1, 'select * from public.admin_progress_report()').data.length === 0);
+check('informe: sense sessió no es pot cridar', as(null, 'select * from public.admin_progress_report()', 'anon').error !== null);
+run(`update auth.users set banned_until = now() + interval '1 day' where id = ${q(X)};`);
+check('informe: un administrador deshabilitat no veu res', as(X, 'select * from public.admin_progress_report()').data.length === 0);
+
 // SQL encara no executat
 run('drop function public.is_account_admin() cascade;');
 const miss = await call(S, 'list');

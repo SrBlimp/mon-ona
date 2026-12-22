@@ -1,0 +1,192 @@
+/* v2.22: prova de nivell, pràctica fora del camí i informe per parades, per a tots els mons.
+ *  - Trams d'un món (`groups`): a l'àbac (camí propi), les etapes fins a cada porta; a la resta, les parades del curs partides en trams.
+ *  - Prova de nivell (`placement`): dos exercicis de les dues últimes lliçons de cada tram; cada tram encertat a la primera i sense
+ *    pistes obre el següent i al primer error s'acaba. Només obre parades (`settings.startAt[món]`): no marca res com a jugat.
+ *  - Pràctica (`practice`): sis exercicis barrejats de lliçons ja jugades (totes, les que més costen o les d'un tram). No obre ni tanca res.
+ *  - Informe (`report`): una fila per parada amb el que ja es desa a `progress`, `history` i `mastery`. No demana cap dada nova. */
+(function () {
+  'use strict';
+  const OM = window.OM;
+  const U = OM.util;
+  const C = () => OM.curriculum;
+  const T = (c, e) => OM.L(c, e);
+  const ZERO = () => ({ sess: 0, n: 0, first: 0, hints: 0, errors: 0, dur: 0, last: 0 });
+  const isLesson = (u) => u.kind === 'lesson' && !!OM.gen[u.gen];
+  const played = (u) => C().unitProgress(u).plays > 0;
+  const bare = (name) => String(name || '').replace(/^\S+\s/, '');   // nom d'un tram sense l'emoji del davant
+
+  const P = OM.practice = {
+    /** Trams del món que es veu ara: [{ i, name, units, lessons }]. */
+    groups(area) {
+      const w = C().worlds[area], out = [];
+      if (w.path) {
+        let cur = { units: [] };
+        w.units.forEach((u) => { cur.units.push(u); if (u.kind === 'gate') { out.push(cur); cur = { units: [] }; } });
+        if (cur.units.length) out.push(cur);
+        out.forEach((g, i) => { g.name = (C().REGIONS[area] || [])[i + 2] || 'Etapa ' + (i + 1); });
+      } else {
+        // Parades del curs del món, partides en trams d'unes quatre lliçons (entre 2 i 7 trams).
+        const gi = C().gradeIdx(area), reg = C().units(area).filter((u) => u.gi === gi), n = reg.filter(isLesson).length;
+        const k = U.clamp(Math.round(n / 4), 2, 7), per = Math.ceil(n / k);
+        let cur = { units: [] }, c = 0;
+        reg.forEach((u) => { if (isLesson(u) && c === per && out.length < k - 1) { out.push(cur); cur = { units: [] }; c = 0; } cur.units.push(u); if (isLesson(u)) c++; });
+        if (cur.units.length) out.push(cur);
+        out.forEach((g, i) => { g.name = 'Tram ' + (i + 1); });
+      }
+      return out.map((g, i) => Object.assign(g, { i, lessons: g.units.filter(isLesson) })).filter((g) => g.lessons.length);
+    },
+    /** Tram on comença el camí del món (0 = des del principi), segons `settings.startAt`. */
+    fromGroup(area, st) {
+      const id = (((st || OM.store.state).settings || {}).startAt || {})[area];
+      return id ? Math.max(0, P.groups(area).findIndex((g) => g.units.some((u) => u.id === id))) : 0;
+    },
+    setFrom(area, k) {
+      const g = P.groups(area)[k];
+      OM.store.change((st) => { if (!st.settings.startAt) st.settings.startAt = {}; if (k > 0 && g) st.settings.startAt[area] = g.lessons[0].id; else delete st.settings.startAt[area]; }, { now: true });
+    },
+    /** Es pot oferir la prova de nivell? Només mentre no s'ha jugat cap parada del curs (o del camí) i hi ha prou trams. */
+    canPlace(area) {
+      const gs = P.groups(area);
+      return gs.length >= 2 && gs.reduce((a, g) => a + g.lessons.length, 0) >= 6 && !gs.some((g) => g.units.some(played)) && !P.fromGroup(area);
+    },
+    placement(area) {
+      const script = [], w = C().worlds[area];
+      P.groups(area).slice(0, -1).forEach((g) => g.lessons.slice(-2).forEach((u, j, a) => script.push({ u, group: g.i, last: j === a.length - 1 })));
+      const unit = { id: 'placement', area, kind: 'placement', icon: '🎓', concept: '', title: OM.Lt('Prova de nivell', 'Placement test') + ' · ' + w.title };
+      OM.ui.go('activity', { unit, session: new Placement(unit, script) });
+    },
+
+    /** Lliçons jugades que més costen: menys encerts a la primera a l'historial o menys de tres estrelles (fins a 4). */
+    hard(area) {
+      const st = OM.store.state, by = {};
+      st.history.forEach((h) => { if (h.area === area) { const b = by[h.unit] || (by[h.unit] = { n: 0, first: 0 }); b.n += h.n || 0; b.first += h.first || 0; } });
+      return C().units(area).filter((u) => isLesson(u) && played(u)).map((u) => ({ u, r: by[u.id] && by[u.id].n ? by[u.id].first / by[u.id].n : 1, s: C().unitProgress(u).stars }))
+        .filter((x) => x.r < 0.85 || x.s < 3).sort((a, b) => a.r - b.r || a.s - b.s).slice(0, 4).map((x) => x.u);
+    },
+    /** Opcions de pràctica d'un món: [{ k, label, sub, src }] (src buit = encara tancada). */
+    options(area) {
+      const all = C().units(area).filter((u) => isLesson(u) && played(u)), hard = P.hard(area), out = [];
+      if (all.length >= 2) out.push({ k: 'all', label: '🔀 ' + OM.Lt('Tot barrejat', 'A bit of everything'), sub: OM.Lt(all.length + ' parades', all.length + ' stops'), src: all });
+      if (all.length) out.push({ k: 'hard', label: '💪 ' + OM.Lt('El que més costa', 'The tricky ones'), sub: hard.length ? OM.Lt(hard.length + (hard.length === 1 ? ' parada' : ' parades'), hard.length + (hard.length === 1 ? ' stop' : ' stops')) : OM.Lt('Tot et surt molt bé!', 'You are doing great at everything!'), src: hard });
+      P.groups(area).forEach((g) => {
+        const src = g.lessons.filter(played);
+        out.push({ k: 'g' + (g.i + 1), label: src.length ? g.name : '🔒 ' + (C().worlds[area].path ? bare(g.name) : g.name), sub: src.length ? OM.Lt(src.length + ' de ' + g.lessons.length + ' parades', src.length + ' of ' + g.lessons.length + ' stops') : OM.Lt('Encara no l\'has jugat', 'Not played yet'), src });
+      });
+      return out;
+    },
+    practice(area, k) {
+      const o = P.options(area).find((x) => x.k === k);
+      if (!o || !o.src.length) return false;
+      const unit = { id: 'practice', area, kind: 'practice', icon: '🎯', concept: '', title: OM.Lt('Practiquem', 'Practice') + ': ' + bare(o.label) };
+      const sess = new Practice(unit, { kind: 'practice', sources: o.src, length: 6 });
+      sess.pk = k;
+      OM.ui.go('activity', { unit, session: sess });
+      return true;
+    },
+
+    /** Informe d'un món a partir d'un estat (o de la part que dona `admin_progress_report()`): una fila per parada jugada
+     *  (a l'àbac, totes), agrupades per curs o per etapa, més les pràctiques i proves de nivell. */
+    report(st, area) {
+      const w = C().worlds[area], prog = (st.progress || {})[area] || {}, hist = (st.history || []).filter((h) => h && h.area === area), mas = st.mastery || {}, by = {}, tot = ZERO();
+      hist.forEach((h) => {
+        [by[h.unit] || (by[h.unit] = ZERO()), tot].forEach((b) => { b.sess++; b.n += h.n || 0; b.first += h.first || 0; b.hints += h.hints || 0; b.errors += h.errors || 0; b.dur += h.dur || 0; b.last = Math.max(b.last, h.t || 0); });
+      });
+      let stage = 0;
+      const rows = w.units.map((u) => {
+        const p = prog[u.id] || {}, r = Object.assign({ id: u.id, title: u.title, icon: u.icon, kind: u.kind, plays: p.plays || 0, stars: p.stars || 0, level: u.concept && mas[u.concept] ? mas[u.concept].level || 0 : 0,
+          group: w.path ? 'Etapa ' + (stage + 1) + ' · ' + ((C().REGIONS[area] || [])[stage + 2] || '') : C().GRADE_LONG[u.g] || '' }, by[u.id] || ZERO());
+        if (u.kind === 'gate') stage++;
+        return r;
+      });
+      const extra = Object.keys(by).filter((k) => k === 'place' || k.indexOf('prac-') === 0).sort().map((k) => Object.assign({
+        id: k, kind: 'extra', icon: k === 'place' ? '🎓' : '🎯', group: 'Fora del camí', stars: 0, level: 0, plays: by[k].sess,
+        title: k === 'place' ? 'Prova de nivell' : k === 'prac-all' ? 'Pràctica: tot barrejat' : k === 'prac-hard' ? 'Pràctica: el que més costa' : 'Pràctica: tram ' + k.slice(6) }, by[k]));
+      const shown = (w.path ? rows : rows.filter((r) => r.plays)).concat(extra);
+      return { area, title: w.title, icon: w.icon, rows: shown, total: Object.assign(tot, { stops: rows.filter((r) => r.plays).length, of: rows.length }), start: ((st.settings || {}).startAt || {})[area] || '' };
+    },
+    /** Informes de tots els mons amb alguna activitat. */
+    reports(st) { return C().AREAS.map((a) => P.report(st, a)).filter((r) => r.total.sess || r.total.stops); },
+    pct(r) { return r.n ? Math.round((r.first / r.n) * 100) + ' %' : '–'; },
+    mins(ms) { return ms ? Math.max(1, Math.round(ms / 60000)) + ' min' : '–'; },
+    summary(rep) {
+      const t = rep.total;
+      return '<b>' + t.stops + '</b> de ' + t.of + ' parades · <b>' + t.sess + '</b> partides · <b>' + t.n + '</b> exercicis, <b>' + P.pct(t) + '</b> a la primera · ' + t.hints + ' pistes · ' + t.errors + ' errors · ' + P.mins(t.dur) +
+        (t.last ? ' · última: ' + U.fmtDate(t.last) : '') + (rep.start ? ' · comença més endavant (prova de nivell o pares)' : '');
+    },
+    /** Taula de l'informe d'un món (per al panell de pares i per a l'administrador). */
+    reportHtml(rep) {
+      const row = (r) => '<tr class="' + (r.plays ? '' : 'off') + '"><td>' + U.esc(r.icon + ' ' + r.title) + '</td><td class="r">' + r.plays + '</td><td class="r">' + (r.plays ? '★'.repeat(r.stars) || '–' : '–') + '</td><td class="r">' + (r.level || '–') +
+        '</td><td class="r">' + r.n + '</td><td class="r">' + P.pct(r) + '</td><td class="r">' + r.hints + '</td><td class="r">' + r.errors + '</td><td class="r">' + P.mins(r.dur) + '</td><td class="r">' + (r.last ? U.fmtDate(r.last) : '–') + '</td></tr>';
+      let html = '', g = null;
+      rep.rows.forEach((r) => { if (r.group !== g) { g = r.group; html += '<tr class="rep-g"><th colspan="10">' + U.esc(g) + '</th></tr>'; } html += row(r); });
+      return '<p class="rep-sum">' + P.summary(rep) + '</p>' + (rep.rows.length ? '<div class="scroll"><table class="tbl rep"><thead><tr><th>Parada</th><th class="r">Partides</th><th class="r">★</th><th class="r">Nivell</th><th class="r">Exercicis</th><th class="r">1r intent</th>' +
+        '<th class="r">Pistes</th><th class="r">Errors</th><th class="r">Temps</th><th class="r">Última</th></tr></thead><tbody>' + html + '</tbody></table></div>' : '');
+    },
+    /** CSV (separat per punt i coma) d'un o més infants: [{ who, reps }]. */
+    csv(list) {
+      const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const out = [['infant', 'mon', 'grup', 'parada', 'titol', 'partides', 'estrelles', 'nivell', 'exercicis', 'primer_intent', 'pistes', 'errors', 'minuts', 'ultima'].join(';')];
+      list.forEach(({ who, reps }) => reps.forEach((rep) => rep.rows.forEach((r) => out.push([q(who), rep.area, q(r.group), r.id, q(r.title), r.plays, r.stars, r.level, r.n, r.first, r.hints, r.errors, (r.dur / 60000).toFixed(1), r.last ? new Date(r.last).toISOString() : ''].join(';')))));
+      return '\ufeff' + out.join('\n');
+    },
+  };
+
+  class Practice extends OM.Session {
+    finish() { return super.finish({ unit: null, kind: 'prac-' + String(this.pk).replace(/^g/, '') }); }
+    again() { P.practice(this.area, this.pk); }
+  }
+  class Placement extends OM.Session {
+    constructor(unit, script) { super(unit, { kind: 'placement', sources: [script[0].u], length: script.length, noVariety: true }); this.script = script; this.passed = 0; }
+    next() {
+      const u = this.script[this.i].u, level = Math.max(3, u.lvlMin || 1);
+      const ex = OM.gen[u.gen]({ unit: u, concept: u.concept, area: u.area, level, used: this.used, prevMode: null, index: this.i + 1, session: 'placement' });
+      ex.concept = u.concept; ex.area = u.area; ex.level = level; ex.srcUnit = u.id;
+      this.i++;
+      return ex;
+    }
+    record(ex, o) {
+      const r = super.record(ex, o), s = this.script[this.i - 1];
+      if (o.errors || o.hints || o.gaveUp) this.length = this.i;   // primer error: la prova s'acaba aquí
+      else if (s.last) this.passed = s.group + 1;
+      return r;
+    }
+    finish() {
+      if (this.passed > P.fromGroup(this.area)) P.setFrom(this.area, this.passed);
+      return super.finish({ unit: null, kind: 'place' });
+    }
+    after() { OM.ui.go('placed', { area: this.area, k: this.passed }); }
+  }
+  P._test = { Practice, Placement };
+
+  /** Tria de què es practica (botó «Practiquem» del mapa de cada món). */
+  OM.screens.practice = {
+    area: (p) => p.area,
+    render(root, p) {
+      const area = p.area, opts = P.options(area), any = opts.some((o) => o.src.length);
+      OM.ui.setTitle('🎯 ' + U.esc(OM.Lt('Practiquem', 'Practice')));
+      root.innerHTML = '<div class="prac"><h2>' + U.esc(OM.Lt('Què practiquem avui?', 'What shall we practice today?')) + '</h2><div class="prac-list">' +
+        opts.map((o) => '<button class="btn big nav-item prac-b" data-k="' + o.k + '"' + (o.src.length ? '' : ' disabled') + '><b>' + U.esc(o.label) + '</b><small>' + U.esc(o.sub) + '</small></button>').join('') +
+        '</div><button class="btn nav-item" data-k="map">🗺️ ' + U.esc(OM.Lt('Mapa', 'Map')) + '</button></div>';
+      U.$$('[data-k]', root).forEach((b) => { b.onclick = () => { OM.sound.play('click'); if (b.dataset.k === 'map') OM.ui.go('world', { area }); else P.practice(area, b.dataset.k); }; });
+      OM.ui.say([any ? T('Tria què practiquem avui. Aquí no hi ha parades noves: repassem el que ja saps.', 'Choose what we practice today. No new stops here: we review what you already know.')
+        : T('Primer juga alguna parada del mapa. Després la podràs practicar aquí.', 'First play a stop on the map. Then you can practice it here.')]);
+      return {};
+    },
+  };
+
+  /** Resultat de la prova de nivell. */
+  OM.screens.placed = {
+    area: (p) => p.area,
+    render(root, p) {
+      const area = p.area, k = p.k || 0, gs = P.groups(area), first = gs[P.fromGroup(area)].lessons[0], path = C().worlds[area].path;
+      OM.ui.setTitle('🎓 ' + U.esc(OM.Lt('Prova de nivell', 'Placement test')));
+      root.innerHTML = '<div class="prac placed"><div class="placed-i">' + (k ? '🎓' : '🌱') + '</div><h2>' + U.esc(k ? OM.Lt('Ja en saps molt!', 'You already know a lot!') : OM.Lt('Comencem pel principi!', 'Let\'s start from the beginning!')) + '</h2>' +
+        '<p>' + U.esc(k ? OM.Lt((path ? 'Comences a l\'etapa ' + (k + 1) + ': ' + bare(gs[k].name) + '.' : 'Comences més endavant.') + ' Les parades d\'abans també estan obertes.', 'You start further ahead. The earlier stops are open too.') : OM.Lt('Ho aprendrem pas a pas.', 'We will learn it step by step.')) + '</p>' +
+        '<div class="rbtns"><button class="btn primary huge nav-item" data-k="go">▶ ' + U.esc(first.icon + ' ' + first.title) + '</button><button class="btn big nav-item" data-k="map">🗺️ ' + U.esc(OM.Lt('Mapa', 'Map')) + '</button></div></div>';
+      U.$$('[data-k]', root).forEach((b) => { b.onclick = () => { if (b.dataset.k === 'go') OM.ui.startUnit(first); else OM.ui.go('world', { area, focus: first.id }); }; });
+      if (k) { OM.sound.play('fanfare'); OM.fx.confetti(90, { emoji: '⭐' }); }
+      OM.ui.say([k ? T('Ja en saps molt! Comences més endavant.', 'You already know a lot! You start further ahead.') : T('Comencem pel principi. Ho aprendrem pas a pas!', 'Let\'s start from the beginning. We will learn it step by step!')]);
+      return {};
+    },
+  };
+})();

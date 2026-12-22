@@ -11,6 +11,7 @@ només amb les dades locals. Per activar-la, seguiu [SUPABASE.md](SUPABASE.md).
 | `js/vendor/supabase.js` | Llibreria oficial `@supabase/supabase-js` v2 (UMD), inclosa al repositori perquè funcioni sense CDN i sense connexió. Llicència MIT a `LICENSE-supabase-js.txt`. |
 | `js/core/cloud.js` | `OM.cloud`: sessió, llista d'infants, pujar/baixar progrés, mode administrador. |
 | `supabase/schema.sql` | Taules, polítiques RLS i funció `admin_list_children()`. |
+| `supabase/v2.22-informe.sql` | (v2.22) `admin_progress_report()`: informe per parades per al superadministrador (tots els infants) i per a l'administrador (infants dels comptes que ha creat, només si la família té `settings.shareProgress`). Retorna només `progress`, `history`, `mastery` i `settings.startAt`. |
 
 ## Model de dades
 

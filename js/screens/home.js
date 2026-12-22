@@ -314,7 +314,9 @@
       let html = '<div class="map ' + w.bg + '" style="height:' + H + 'px">' +
         '<div class="map-head"><h1>' + w.icon + ' ' + U.esc(w.title) + '</h1><span class="map-sub">' + U.esc(w.sub) + '</span>' +
         '<span class="map-stats">⭐ ' + st.stars + '/' + st.max + ' · Nivell ' + lv.toFixed(1).replace('.', ',') + '</span>' +
-        (area === 'abac' ? '<div class="ab-freebtn"><button class="btn nav-item" id="abfree">🧮 ' + U.esc(OM.Lt('Àbac lliure', 'Free abacus')) + '</button></div>' : '') + '</div>' +
+        '<div class="map-tools">' + (area === 'abac' ? '<button class="btn nav-item" id="abfree">🧮 ' + U.esc(OM.Lt('Àbac lliure', 'Free abacus')) + '</button>' : '') +
+        '<button class="btn nav-item" id="wprac">🎯 ' + U.esc(OM.Lt('Practiquem', 'Practice')) + '</button>' +   // v2.22
+        (OM.practice.canPlace(area) ? '<button class="btn nav-item" id="wplace">🎓 ' + U.esc(OM.Lt('Prova de nivell', 'Placement test')) + '</button>' : '') + '</div></div>' +
         '<svg class="map-path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + pathD + '" /></svg>';
       // Decoració
       for (let i = 0; i < units.length; i += 2) {
@@ -343,6 +345,8 @@
       html += '</div>';
       root.innerHTML = html;
       if (area === 'abac') U.$('#abfree', root).onclick = () => { OM.sound.play('whoosh'); OM.ui.go('abacus'); };
+      U.$('#wprac', root).onclick = () => { OM.sound.play('whoosh'); OM.ui.go('practice', { area }); };   // v2.22
+      const pl = U.$('#wplace', root); if (pl) pl.onclick = () => { OM.sound.play('whoosh'); OM.practice.placement(area); };
       U.$$('.node', root).forEach((b) => {
         const u = C().unit(b.dataset.u);
         b.onclick = () => {

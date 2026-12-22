@@ -59,6 +59,27 @@ async def play_beads(pg, ans):
     for c, b in await pg.evaluate(BEADS, ans):
         x, y = await pos(pg, c, b); await pg.mouse.click(x, y); await pg.wait_for_timeout(200)
 
+async def solve_one(pg, wrong=False):
+    """Resol (o falla un cop) l'exercici actual d'una sessió de l'àbac; retorna False si ja som fora de l'activitat."""
+    await pg.wait_for_function("document.body.dataset.screen !== 'activity' || (OM._dbg && !document.querySelector('.abbox.right') && !document.querySelector('.opt.right'))", timeout=12000)
+    if await pg.evaluate("document.body.dataset.screen") != 'activity': return False
+    await pg.wait_for_timeout(250)
+    d = await pg.evaluate("({ i: OM._dbg.sess.i, k: OM._dbg.ex.kind, m: OM._dbg.ex.mode || '', a: OM._dbg.ex.answer })")
+    if d['k'] == 'abacus':
+        if d['m'] == 'flash': await pg.click('.ab-hide'); await pg.wait_for_timeout(300)
+        if not wrong: await play_beads(pg, d['a'])
+        await pg.click('.ab-btns .ok')
+    else:
+        await pg.evaluate("""(wrong) => { const { ex, w } = OM._dbg, ok = (o) => String(o.value) === String(ex.answer), pick = (list) => list[ex.options.findIndex((o) => ok(o) !== wrong)].click();
+          if (ex.kind === 'choice') pick(document.querySelectorAll('.act-body .opt')); else if (ex.kind === 'qpop') pick(document.querySelectorAll('.qbub'));
+          else if (ex.kind === 'gap') { (wrong ? ['0'] : ex.gaps.join('').split('')).forEach(k => w.key({ key: k })); w.key({ key: 'Enter' }); } else document.querySelector('.qmi[data-i="0"]').click(); }""", wrong)
+    if wrong: await pg.wait_for_timeout(500)
+    else:
+        try: await pg.wait_for_function("(p) => document.body.dataset.screen !== 'activity' || OM._dbg.sess.i !== p || document.querySelector('.progress i:nth-child(' + p + ').star, .progress i:nth-child(' + p + ').ok')", arg=d['i'], timeout=6000)
+        except Exception: check('exercici resolt', False, str(d)); return False
+        await pg.wait_for_function("(p) => document.body.dataset.screen !== 'activity' || OM._dbg.sess.i !== p", arg=d['i'], timeout=12000)
+    return True
+
 async def shot(pg, name):
     if SHOTS: os.makedirs(SHOTS, exist_ok=True); await pg.wait_for_timeout(350); await pg.screenshot(path=os.path.join(SHOTS, name + '.png'))
 
@@ -86,6 +107,49 @@ async def main():
         # 3. Pantalles
         await pg.evaluate("OM.ui.go('home')"); await pg.wait_for_selector('.world-card'); check("1r: 9 mons a l'inici", await pg.locator('.world-card').count() == 9); await shot(pg, 'inici-1r')
         await pg.evaluate("OM.ui.go('world', { area: 'abac' })"); await pg.wait_for_selector('.node'); await pg.wait_for_timeout(700); await pg.evaluate('window.scrollTo(0, 0)'); await shot(pg, 'mapa')
+        # 3b. v2.22: prova de nivell i camí que comença més endavant (sense marcar res com a jugat)
+        check('mapa nou: botons de practicar i de prova de nivell', await pg.locator('#wprac').count() == 1 and await pg.locator('#wplace').count() == 1)
+        await pg.click('#wprac'); await pg.wait_for_selector('.prac-b')
+        check('pràctica sense res jugat: tot tancat', await pg.locator('.prac-b:not([disabled])').count() == 0 and await pg.locator('.prac-b').count() == 7); await shot(pg, 'practica-buida')
+        state = "(() => { const C = OM.curriculum, s = OM.store.state; return { from: (s.settings.startAt || {}).abac || '', open: C.available('abac').map(u => u.id), next: C.nextUnit('abac').id, played: Object.keys(s.progress.abac), hist: s.history.filter(h => h.area === 'abac').map(h => h.unit) }; })()"
+        await pg.evaluate("OM.ui.go('world', { area: 'abac' })"); await pg.click('#wplace')
+        n = 0
+        while await solve_one(pg): n += 1
+        await pg.wait_for_selector('.placed'); r = await pg.evaluate(state)
+        check('prova de nivell tota bé: 12 exercicis i comença a l\'etapa 7', n == 12 and r['from'] == 'ab-mul' and r['next'] == 'ab-mul' and r['open'][-1] == 'ab-mul' and len(r['open']) == 32, str((n, r)))
+        check('prova de nivell: res marcat com a jugat i queda a l\'historial', r['played'] == [] and r['hist'] == ['place'], str(r))
+        check('prova de nivell: pantalla final', 'etapa 7' in (await pg.inner_text('.placed')).lower() and 'multipliquem a trossos' in (await pg.inner_text('.placed .rbtns')).lower()); await shot(pg, 'prova-nivell-final')
+        await pg.evaluate("OM.practice.setFrom('abac', 0); OM.store.change(s => { s.mastery = {}; }, { now: true }); OM.practice.placement('abac')")
+        await solve_one(pg); await solve_one(pg); await shot(pg, 'prova-nivell'); await solve_one(pg, True); await solve_one(pg)
+        await pg.wait_for_selector('.placed'); r = await pg.evaluate(state)
+        check('prova de nivell amb un error a l\'etapa 2: s\'acaba i comença a l\'etapa 2', r['from'] == 'ab-add' and r['next'] == 'ab-add' and r['open'][-1] == 'ab-add' and len(r['open']) == 8, str(r))
+        await pg.evaluate("OM.practice.setFrom('abac', 0); OM.practice.placement('abac')"); await solve_one(pg, True); await solve_one(pg)
+        await pg.wait_for_selector('.placed'); r = await pg.evaluate(state)
+        check('prova de nivell fallada al principi: res canvia', r['from'] == '' and r['open'] == ['ab-zero'] and 'principi' in (await pg.inner_text('.placed')).lower(), str(r))
+        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.select_option('#s-abfrom', '3')
+        r = await pg.evaluate(state); check('pares: el camí comença a l\'etapa 4', r['from'] == 'ab-f10' and r['next'] == 'ab-f10', str(r))
+        await pg.select_option('#s-abfrom', '0'); r = await pg.evaluate(state); check('pares: torna al principi', r['from'] == '' and r['open'] == ['ab-zero'], str(r))
+        await pg.evaluate("OM.store.change(s => { s.mastery = {}; s.history = []; }, { now: true })")
+        r = await pg.evaluate("""(() => { const P = OM.practice, C = OM.curriculum, out = {};
+          for (const area of C.areas().filter(a => a !== 'abac')) {
+            const gs = P.groups(area), reg = C.units(area).filter(u => u.gi === C.gradeIdx(area)), o = { n: gs.length, can: P.canPlace(area), cover: gs.reduce((a, g) => a + g.units.length, 0) === reg.length };
+            if (o.can) {
+              const script = []; gs.slice(0, -1).forEach(g => g.lessons.slice(-2).forEach((u, j, a) => script.push({ u, group: g.i, last: j === a.length - 1 })));
+              const s = new P._test.Placement({ id: 'placement', area, kind: 'placement', icon: '', concept: '', title: '' }, script); let k = 0, bad = 0;
+              while (!s.done) { const ex = s.next(); if (!ex || !ex.kind || !OM.widgets[ex.kind]) bad++; s.record(ex, { errors: k === 3 ? 1 : 0, hints: 0 }); k++; }
+              s.finish(); const list = C.units(area), from = C.startIdx(area, list);
+              Object.assign(o, { asked: k, bad, start: OM.store.state.settings.startAt[area] === gs[1].lessons[0].id, open: list.every((u, i) => C.isUnlocked(u) === (u.gi < C.gradeIdx(area) || i <= from)), next: C.nextUnit(area).id === gs[1].lessons[0].id,
+                played: reg.some(u => C.unitProgress(u).plays), hist: OM.store.state.history.filter(h => h.area === area).map(h => h.unit).join() });
+              P.setFrom(area, 0); o.reset = !(area in OM.store.state.settings.startAt) && C.nextUnit(area).id === reg[0].id;
+            }
+            out[area] = o;
+          }
+          OM.store.change(s => { s.mastery = {}; s.history = []; s.srs = {}; }, { now: true }); return out; })()""")
+        for a, o in r.items():
+            check(f'{a}: trams del curs ({o["n"]}) que cobreixen totes les parades', o['n'] >= 1 and o['cover'], str(o))
+            if o['can']: check(f'{a}: prova de nivell amb un error al segon tram: 4 exercicis vàlids, comença al tram 2, res jugat, i es pot desfer',
+                               o['asked'] == min(4, 2 * (o['n'] - 1)) and not o['bad'] and o['start'] and o['open'] and o['next'] and not o['played'] and o['hist'] == 'place' and o['reset'], str(o))
+        check('prova de nivell disponible a la majoria de mons de 1r', sum(1 for o in r.values() if o['can']) >= 5, str({a: o['can'] for a, o in r.items()}))
         # 4. Jugar-ho tot
         shots = set()
         for uid in await pg.evaluate("OM.curriculum.worlds.abac.units.map(u => u.id)"):
@@ -114,6 +178,26 @@ async def main():
                     except Exception: check(f'{uid} {d["v"]}: resolt', False, str(d)); break
             check(f'{uid}: partida acabada ({n} exercicis) amb 3 estrelles', await pg.evaluate("(id) => document.body.dataset.screen === 'result' && OM.store.state.progress.abac[id].stars === 3", uid))
         check('medalla de l\'àbac', await pg.evaluate("!!OM.store.state.medals.abac5"))
+        # 4b. v2.22: pràctica per etapes i informe
+        await pg.evaluate("OM.ui.go('world', { area: 'abac' })"); await pg.wait_for_selector('#wprac')
+        check('amb parades jugades, ja no hi ha prova de nivell', await pg.locator('#wplace').count() == 0)
+        await pg.click('#wprac'); await pg.wait_for_selector('.prac-b')
+        check('pràctica: 7 etapes i «tot barrejat»', await pg.locator('.prac-b:not([disabled])').count() == 8); await shot(pg, 'practica')
+        await pg.click('.prac-b[data-k="g3"]'); n, src, tut = 0, set(), False
+        while True:
+            d = await pg.evaluate("document.body.dataset.screen === 'activity' && OM._dbg ? { u: OM._dbg.ex.srcUnit, m: OM._dbg.ex.mode } : null")
+            if d: src.add(d['u']); tut = tut or d['m'] == 'tutor'
+            if not await solve_one(pg): break
+            n += 1
+        r = await pg.evaluate("(() => { const s = OM.store.state; return [document.body.dataset.screen, s.history[s.history.length - 1].unit, 'practice' in s.progress.abac, Object.keys(s.progress.abac).length]; })()")
+        check('pràctica de l\'etapa 3: 6 exercicis dels amics del 5, sense tutor', n == 6 and src <= {'ab-f5', 'ab-f5add', 'ab-f5sub'} and not tut, str((n, src, tut)))
+        check('pràctica: queda a l\'historial i no toca el progrés del camí', r == ['result', 'prac-3', False, 37], str(r))
+        await pg.click('.rbtns [data-a="again"]'); await pg.wait_for_function("document.body.dataset.screen === 'activity' && OM._dbg && OM._dbg.sess.pk === 'g3'")
+        check('pràctica: «una altra vegada» torna a practicar', True)
+        r = await pg.evaluate("(() => { const r = OM.practice.report(OM.store.state, 'abac'); return [r.rows.length, r.total.stops, OM.practice.reports(OM.store.state).map(x => x.area), r.rows.filter(x => x.kind === 'extra').map(x => x.id), r.rows[0].n > 0 && r.rows[0].first <= r.rows[0].n, OM.practice.csv([{ who: 'Pau', reps: [r] }]).split('\\n').length]; })()")
+        check('informe: 37 parades, la pràctica a part, només mons amb activitat i CSV', r == [38, 37, ['abac'], ['prac-3'], True, 39], str(r))
+        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'stops' })"); await pg.wait_for_selector('.rep'); await shot(pg, 'informe-pares')
+        check('pares: pestanya de l\'àbac amb les 7 etapes', await pg.locator('.rep .rep-g').count() == 8)
         check('minuts i CSV amb l\'àbac', 'minuts_abac' in await pg.evaluate("OM.parents.buildCSV()"))
         # 5. Àbac lliure: clic, arrossegar, teclat
         await pg.evaluate("OM.ui.go('world', { area: 'abac' })"); await pg.click('#abfree'); await pg.wait_for_selector('.abfree')
