@@ -97,5 +97,8 @@ dades del joc, sense el PIN) es guarda també al vostre projecte de Supabase, pr
 
 ## Llicències
 
+Posicions i brillantor de les estrelles de les constel·lacions (`js/content/constellations.js`): derivades de d3-celestial, llicència BSD
+(`js/content/LICENSE-d3-celestial.txt`).
+
 Codi, contes, cançons, personatges i il·lustracions SVG: originals d'aquest projecte. Tipografies Fredoka i Andika: SIL Open Font License
 (`assets/fonts/OFL-*.txt`). Les il·lustracions emoji es mostren amb la tipografia d'emoji del sistema (Apple Color Emoji a macOS).

@@ -11,7 +11,7 @@ def check(name, cond, extra=''):
     print(('OK   ' if cond else 'FAIL ') + name, extra)
     if not cond: fails.append(name)
 
-VOLER = re.compile(r"\b(vull|vols|vol|volem|voleu|volen|voler|vulgui|vulguis)\b", re.I)
+VOLER = re.compile(r"\b(vull|vols|vol|volem|voleu|volen|voler|vulgui|vulguis|volia|volien|volies)\b", re.I)
 FINISH = """(a) => { const u = OM.curriculum.unit(a[0]); const res = OM.rewards.finish({ unit: u, area: u.area, kind: a[1] || 'lesson', concept: u.concept, n: 6, first: a[2] == null ? 6 : a[2] });
   OM.ui.go('result', { res, unit: u }); return res; }"""
 
@@ -54,14 +54,29 @@ async def main():
         # --- D. Cel d'estrelles ---
         await pg.evaluate("OM.store.change(s => { s.wallet.stars = 18; s.chest.pending = 0; }, { now: true })")
         r = await pg.evaluate(FINISH, [units[6]])
-        check('passar de 20 estrelles encén el cargol i dona un cofre', [c['id'] for c in r['sky']] == ['snail'] and r['chest'] >= 1, str([c['id'] for c in r['sky']]))
-        await pg.wait_for_selector('#rsky'); await pg.wait_for_timeout(400); await shot(pg, 'result_sky_1512')
-        await pg.click('#rsky'); await pg.wait_for_selector('.sky-svg')
+        check('passar de 20 estrelles encén l\'Ossa Major i dona un cofre', [c['id'] for c in r['sky']] == ['snail'] and r['chest'] >= 1, str([c['id'] for c in r['sky']]))
+        await pg.wait_for_selector('.rsky'); await pg.wait_for_timeout(400); await shot(pg, 'result_sky_1512')
+        await pg.wait_for_function("(window._said || []).join(' ').includes('Cal·listo')", timeout=60000); check('en aparèixer, s\'explica la història', True)
+        await pg.evaluate("window._said = []"); await pg.click('.rsky'); await pg.wait_for_selector('.cst-modal .cst-my')
+        await pg.wait_for_function("(window._said || []).join(' ').includes('Cal·listo')", timeout=60000); check('tocant-la als resultats es torna a sentir', True)
+        await shot(pg, 'story_1512')
+        await pg.evaluate("window._said = []"); await pg.click('.cst-big')
+        await pg.wait_for_function("(window._said || []).join(' ').includes('Cal·listo')", timeout=60000); check('tocant el dibuix es repeteix', True)
+        await pg.click('.cst-modal .modal-btns .btn:not(.primary)'); await pg.wait_for_selector('.sky-grid')
         check('cel: 1 constel·lació encesa i la pròxima marcada', await pg.locator('.cst.lit').count() == 1 and await pg.locator('.cst.next').count() == 1)
         await pg.evaluate("OM.store.change(s => { s.wallet.stars = 420; s.sky = {}; s.chest.pending = 0; }, { now: true })")
         r = await pg.evaluate(FINISH, [units[7]])
         check('progrés d\'abans: s\'encenen sense cofres', len(r['sky']) == 0 and await pg.evaluate("Object.keys(OM.store.state.sky).length") == 7)
-        await pg.evaluate("OM.ui.go('sky')"); await pg.wait_for_selector('.sky-svg'); await pg.wait_for_timeout(300); await shot(pg, 'sky_1512')
+        await pg.evaluate("OM.ui.go('sky')"); await pg.wait_for_selector('.sky-grid'); await pg.wait_for_timeout(300); await shot(pg, 'sky_1512')
+        await pg.click('.cst[data-c=boat]'); await pg.wait_for_selector('.cst-modal'); check('al cel, tocar Orió obre la història', 'gegant' in (await pg.inner_text('.cst-my')).lower()); await close_modal(pg)
+        await pg.click('.cst.off >> nth=0'); await pg.wait_for_timeout(200); check('una d\'apagada no obre res', await pg.locator('.cst-modal').count() == 0)
+        # Progrés molt avançat abans de l'actualització: les noves ja es veuen enceses, sense restes negatives.
+        await pg.evaluate("OM.store.change(s => { s.wallet.stars = 1300; }, { now: true }); OM.ui.go('sky')"); await pg.wait_for_timeout(200)
+        check('1300 estrelles: 12 enceses i la pròxima a 1500', await pg.locator('.cst.lit').count() == 12 and '1500' in await pg.inner_text('.cst.next'))
+        d = await pg.evaluate('''() => { const S = OM.content.rewards.SKY; return { n: S.length, ids: new Set(S.map(c => c.id)).size, up: S.every((c, i) => !i || c.stars > S[i - 1].stars),
+          old: S.slice(0, 10).map(c => c.id + c.stars).join(), ok: S.every(c => c.my && c.myEn && c.lines.every(l => l.every(i => c.pts[i])) && c.pts.every(p => p[0] >= 0 && p[0] <= 100 && p[1] >= 0 && p[1] <= 100)) }; }''')
+        check('24 constel·lacions vàlides; les 10 antigues conserven id i estrelles', d['n'] == d['ids'] == 24 and d['up'] and d['ok'] and d['old'] == 'snail20,fish50,boat90,cat140,rocket200,whale280,dragon380,crown500,butterfly650,castle850', str(d))
+        await shot(pg, 'sky_1300')
 
         # --- G. Calendari del repte del dia ---
         await pg.evaluate("""() => OM.store.change(s => { const t = OM.util.dayKey(); s.dailyLog = {}; s.daily = { date: '', done: false };
@@ -124,7 +139,7 @@ async def main():
         txt = await pg.evaluate("window._said || []")
         bad = [t for t in txt if VOLER.search(t or '')]
         check('textos parlats sense «voler» (' + str(len(txt)) + ')', not bad, str(bad[:4]))
-        allt = await pg.evaluate("""() => { const R = OM.content.rewards; return [].concat(R.SKY.map(c => c.ca), R.CREATURES.map(c => c.ca), R.CARDS.flatMap(c => [c.ca, c.fca]), OM.rewards.WEEKLY.map(w => w.ca)); }""")
+        allt = await pg.evaluate("""() => { const R = OM.content.rewards; return [].concat(R.SKY.flatMap(c => [c.ca, c.my]), R.CREATURES.map(c => c.ca), R.CARDS.flatMap(c => [c.ca, c.fca]), OM.rewards.WEEKLY.map(w => w.ca)); }""")
         bad = [t for t in allt if VOLER.search(t)]
         check('dades sense «voler»', not bad, str(bad))
 

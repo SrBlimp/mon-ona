@@ -1,11 +1,11 @@
 /* Service worker: permet jugar sense connexió.
  * Les dades de l'Ona són a IndexedDB/localStorage i NO es toquen mai des d'aquí:
  * actualitzar l'aplicació només canvia els fitxers en memòria cau. */
-const VERSION = 'om-v2.22.1';
+const VERSION = 'om-v2.23.0';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/main.css',
   'js/config.js', 'js/core/util.js', 'js/core/schema.js', 'js/core/merge.js', 'js/core/storage.js', 'js/core/store.js', 'js/core/cloud.js', 'js/vendor/supabase.js', 'js/core/speech.js', 'js/core/sound.js', 'js/core/adaptive.js', 'js/core/rewards.js',
-  'js/content/english.js', 'js/content/catalan.js', 'js/content/math.js', 'js/content/logic.js', 'js/content/more.js', 'js/content/feel.js', 'js/content/science.js', 'js/content/society.js', 'js/content/mid.js', 'js/content/high.js', 'js/content/plus-inf.js', 'js/content/plus-prim.js', 'js/content/plus-prim2.js', 'js/content/plus-prim3.js', 'js/content/rewards-data.js', 'js/content/album-themes.js', 'js/content/curriculum.js',
+  'js/content/english.js', 'js/content/catalan.js', 'js/content/math.js', 'js/content/logic.js', 'js/content/more.js', 'js/content/feel.js', 'js/content/science.js', 'js/content/society.js', 'js/content/mid.js', 'js/content/high.js', 'js/content/plus-inf.js', 'js/content/plus-prim.js', 'js/content/plus-prim2.js', 'js/content/plus-prim3.js', 'js/content/constellations.js', 'js/content/rewards-data.js', 'js/content/album-themes.js', 'js/content/curriculum.js',
   'js/ui/viz.js', 'js/engine/gen-english.js', 'js/engine/gen-math.js', 'js/engine/gen-reading.js', 'js/engine/gen-logic.js', 'js/engine/gen-more.js', 'js/engine/gen-feel.js', 'js/engine/gen-early.js', 'js/engine/gen-sci.js', 'js/engine/gen-soc.js', 'js/engine/gen-mid.js', 'js/engine/gen-robot.js', 'js/engine/gen-high.js', 'js/engine/gen-art.js', 'js/engine/gen-plus.js', 'js/engine/gen-abac.js', 'js/engine/session.js', 'js/engine/variety.js',
   'js/ui/mascot.js', 'js/ui/fx.js', 'js/ui/core.js', 'js/ui/widgets.js', 'js/ui/widgets2.js', 'js/ui/widgets3.js', 'js/ui/abacus.js', 'js/ui/album-art.js',
   'js/screens/activity.js', 'js/screens/home.js', 'js/screens/media.js', 'js/screens/rewards.js', 'js/screens/bonus.js', 'js/screens/practice.js', 'js/screens/parents.js', 'js/games/minigames.js', 'js/app.js',

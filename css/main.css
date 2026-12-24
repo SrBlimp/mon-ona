@@ -1659,7 +1659,8 @@ button.stk { cursor: pointer; }
 .rh-ic { font-size: 84px; font-family: var(--emoji); line-height: 1.1; animation: starIn .8s .4s backwards; } .rhatch b { font-size: 24px; } .rhatch small { font-size: 16px; opacity: .75; }
 /* Pujada de nivell, constel·lació, reptes */
 .rlevel { padding: 6px 28px; border-radius: 99px; background: linear-gradient(90deg, #9b8cff, #ff86bd); color: #fff; font: 700 30px var(--ui); box-shadow: var(--shadow); animation: starIn .8s .3s backwards; }
-.rsky { padding: 10px 22px; border-radius: 99px; background: linear-gradient(90deg, #1b1650, #4a3aa8); color: #ffe38a; font-size: 21px; font-weight: 700; box-shadow: var(--shadow); animation: fadeUp .6s; }
+.rsky { display: flex; align-items: center; gap: 18px; padding: 10px 26px 10px 16px; border-radius: 28px; background: linear-gradient(90deg, #0d0b2e, #4a3aa8); color: #ffe38a; text-align: left; box-shadow: var(--shadow); animation: fadeUp .6s; }
+.rsky .cst-svg { width: 110px; flex: none; } .rsky span { display: flex; flex-direction: column; } .rsky b { font-size: 26px; } .rsky small { font-size: 16px; color: #d9d4ff; }
 .rweekly { padding: 8px 20px; border-radius: 99px; background: #ecfdf3; box-shadow: var(--shadow); font-size: 19px; font-weight: 600; }
 .rweek { animation: fadeUp .6s; }
 /* Calendari de la setmana */
@@ -1698,10 +1699,17 @@ button.stk { cursor: pointer; }
 .sky-back { flex: none; }
 .sky-head { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
 .sky-sum { font-size: 20px; font-weight: 600; } .sky-bar { flex: 1; min-width: 220px; }
-.sky-svg { width: 100%; height: auto; display: block; border-radius: 28px; box-shadow: var(--shadow); }
-.cst { cursor: pointer; } .cst-n { fill: #ffe38a; font: 600 22px var(--ui); } .cst-n.next { fill: #c9c3ff; }
-.cst .tw { animation: twinkle 2.4s ease-in-out infinite; animation-delay: var(--d); transform-box: fill-box; transform-origin: center; }
-.cst.lit polyline { filter: drop-shadow(0 0 4px #ffe38a); }
+.sky-grid { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 10px; padding: 24px 20px; border-radius: 28px; overflow: hidden; background: linear-gradient(#0d0b2e, #2d2378); box-shadow: var(--shadow); }
+.sky-dots { position: absolute; inset: 0; pointer-events: none; } .sky-dots i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; }
+.cst { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 4px; border-radius: 20px; cursor: pointer; }
+.cst-svg { width: 100%; max-width: 160px; height: auto; display: block; overflow: visible; }
+.cst-n { min-height: 1.3em; color: #ffe38a; font: 600 19px/1.3 var(--ui); text-align: center; } .cst.next .cst-n { color: #c9c3ff; }
+.cst.lit:hover { background: rgba(255, 255, 255, .08); }
+.cst-svg .tw { animation: twinkle 2.4s ease-in-out infinite; animation-delay: var(--d); transform-box: fill-box; transform-origin: center; }
+.cst-svg polyline { filter: drop-shadow(0 0 2px #ffe38a); }
+.cst-modal { text-align: center; } .cst-modal .modal-btns { justify-content: center; }
+.cst-big { position: relative; width: 100%; padding: 14px; border-radius: 24px; background: linear-gradient(#0d0b2e, #2d2378); cursor: pointer; } .cst-big .cst-svg { max-width: 270px; margin: 0 auto; }
+.cst-rep { position: absolute; right: 14px; bottom: 10px; font-size: 32px; } .cst-my { margin: 14px 0 0; font-size: 20px; line-height: 1.45; }
 /* Panell de pares: premis */
 .pgoals { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 18px; }
 .pgoal { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 2px 8px rgba(43, 33, 71, .08); }
@@ -1713,12 +1721,12 @@ button.stk { cursor: pointer; }
 @media (max-width: 700px) {
   .wk-day { width: 38px; height: 48px; } .wk-day b { font-size: 18px; } .wk-txt { width: 100%; margin: 4px 0 0; text-align: center; font-size: 16px; }
   .goal-card { min-width: 0; width: 100%; } .gc-ic { font-size: 32px; }
-  .rlevel { font-size: 24px; } .rsky { font-size: 17px; } .rh-ic { font-size: 64px; } .rhatch b { font-size: 20px; }
+  .rlevel { font-size: 24px; } .rsky b { font-size: 21px; } .rsky .cst-svg { width: 84px; } .rh-ic { font-size: 64px; } .rhatch b { font-size: 20px; }
   .cardgrid { grid-template-columns: repeat(2, 1fr); } .fcard.big { width: 200px; }
-  .cst-n { font-size: 26px; }
+  .sky-grid { grid-template-columns: repeat(3, 1fr); gap: 8px 4px; padding: 14px 8px; } .cst-n { font-size: 15px; } .cst-my { font-size: 18px; } .cst-big .cst-svg { max-width: 210px; }
 }
-@media (max-height: 500px) and (orientation: landscape) { .rh-ic { font-size: 54px; } .fcard.big .fc-ic { font-size: 48px; } }
-@media (prefers-reduced-motion: reduce) { .mascot.dance, .egg-svg.shaky, .cst .tw { animation: none; } }
+@media (max-height: 500px) and (orientation: landscape) { .rh-ic { font-size: 54px; } .cst-modal { width: min(760px, 100%); } .cst-modal .modal-body { display: flex; align-items: center; gap: 16px; } .cst-big { width: 190px; flex: none; padding: 8px; } .cst-my { margin: 0; font-size: 17px; text-align: left; } .fcard.big .fc-ic { font-size: 48px; } }
+@media (prefers-reduced-motion: reduce) { .mascot.dance, .egg-svg.shaky, .cst-svg .tw { animation: none; } }
 
 /* v2.13.1: icones dibuixades (el tió) a la botiga, la casa i els cofres */
 .ico-svg { width: 1.5em; height: 1.26em; vertical-align: middle; overflow: visible; }

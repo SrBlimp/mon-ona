@@ -75,7 +75,7 @@ Mapa de fitxers detallat: `docs/ARQUITECTURA.md`. Com ampliar continguts, unitat
 index.html  sw.js  manifest.webmanifest  README.md  CLAUDE.md  PROJECT_STATUS.md  css/main.css
 .nojekyll  .gitignore                                            (pendents d'afegir: vegeu PROJECT_STATUS.md §7)
 js/core/     util schema merge storage store cloud speech sound adaptive rewards
-js/content/  english catalan math logic more feel science society mid high plus-inf plus-prim plus-prim2 plus-prim3 rewards-data album-themes curriculum   (dades pures)
+js/content/  english catalan math logic more feel science society mid high plus-inf plus-prim plus-prim2 plus-prim3 constellations rewards-data album-themes curriculum   (dades pures)
 js/engine/   gen-english gen-math gen-reading gen-logic gen-more gen-feel gen-early gen-sci gen-soc gen-mid gen-robot gen-high gen-art gen-plus gen-abac session variety
 js/ui/       viz mascot fx core widgets widgets2 widgets3 abacus album-art
 js/screens/  activity home media rewards bonus practice parents

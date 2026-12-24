@@ -100,46 +100,61 @@
   const cardHtml = (c) => '<span class="fcard big"><span class="fc-ic">' + c.icon + '</span><b>' + U.esc(OM.Lt(c.ca, c.en)) + '</b><small>' + U.esc(OM.Lt(c.fca, c.fen)) + '</small></span>';
 
   /* ---------- El cel d'estrelles ---------- */
-  function skySvg(s) {
-    const SKY = RD().SKY, next = SKY.find((c) => !s.sky[c.id]);
+  const isLit = (s, c) => !!s.sky[c.id] || s.wallet.stars >= c.stars;   // les noves es veuen enceses encara que no s'hagi jugat des de l'actualització
+  /** Dibuix d'una constel·lació: les estrelles més brillants, més grosses. mode: 'lit' | 'next' | 'off'. */
+  function cstSvg(c, mode) {
+    const lit = mode === 'lit', k = lit ? 1 : mode === 'next' ? 0.75 : 0.5;
+    const r = (m) => (U.clamp(3.4 - m * 0.5, 1.1, 3.8) * k).toFixed(2);
+    return '<svg class="cst-svg" viewBox="-4 -4 108 108" aria-hidden="true">' +
+      (lit ? c.lines.map((l) => '<polyline points="' + l.map((i) => c.pts[i][0] + ',' + c.pts[i][1]).join(' ') + '" fill="none" stroke="#ffe38a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" opacity=".7"/>').join('') : '') +
+      c.pts.map((p, j) => '<circle' + (lit ? ' class="tw" style="--d:' + ((j % 5) * 0.4) + 's"' : '') + ' cx="' + p[0] + '" cy="' + p[1] + '" r="' + r(p[2]) + '" fill="' + (lit ? '#fffbe6' : '#fff') + '"' + (lit ? '' : ' opacity="' + (mode === 'next' ? 0.6 : 0.28) + '"') + '/>').join('') + '</svg>';
+  }
+  function skyHtml(s) {
+    const SKY = RD().SKY, next = SKY.find((c) => !isLit(s, c));
     let seed = 7, bg = '';
-    for (let i = 0; i < 90; i++) { seed = (seed * 1103515245 + 12345) >>> 0; const x = seed % 1000; seed = (seed * 1103515245 + 12345) >>> 0; const y = seed % 600; bg += '<circle cx="' + x + '" cy="' + y + '" r="' + (1 + (i % 3) * 0.6) + '" fill="#fff" opacity="' + (0.25 + (i % 4) * 0.12) + '"/>'; }
-    const parts = SKY.map((c, i) => {
-      const ox = 40 + (i % 5) * 190, oy = 50 + Math.floor(i / 5) * 290, k = 1.45;
-      const P = (p) => (ox + p[0] * k).toFixed(1) + ',' + (oy + p[1] * k).toFixed(1);
-      const pts = [...new Map(c.lines.flat().map((p) => [p.join(','), p])).values()];
-      const lit = !!s.sky[c.id], isNext = next && next.id === c.id;
-      if (lit) {
-        return '<g class="cst lit" data-c="' + c.id + '">' + c.lines.map((l) => '<polyline points="' + l.map(P).join(' ') + '" fill="none" stroke="#ffe38a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>').join('') +
-          pts.map((p, j) => '<circle class="tw" style="--d:' + ((j % 5) * 0.4) + 's" cx="' + P(p).split(',')[0] + '" cy="' + P(p).split(',')[1] + '" r="6" fill="#fffbe6"/>').join('') +
-          '<text x="' + (ox + 72) + '" y="' + (oy + 178) + '" text-anchor="middle" class="cst-n">' + U.esc(OM.Lt(c.ca, c.en)) + '</text><rect x="' + ox + '" y="' + oy + '" width="150" height="150" fill="transparent"/></g>';
-      }
-      return '<g class="cst ' + (isNext ? 'next' : 'off') + '" data-c="' + c.id + '">' + pts.map((p) => '<circle cx="' + P(p).split(',')[0] + '" cy="' + P(p).split(',')[1] + '" r="' + (isNext ? 4 : 2.5) + '" fill="#fff" opacity="' + (isNext ? 0.5 : 0.18) + '"/>').join('') +
-        (isNext ? '<text x="' + (ox + 72) + '" y="' + (oy + 178) + '" text-anchor="middle" class="cst-n next">⭐ ' + c.stars + '</text>' : '') + '<rect x="' + ox + '" y="' + oy + '" width="150" height="150" fill="transparent"/></g>';
-    }).join('');
-    return '<svg class="sky-svg" viewBox="0 0 1000 620" role="img" aria-label="' + U.esc(OM.Lt('El cel d\'estrelles', 'The starry sky')) + '"><defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0b2e"/><stop offset="1" stop-color="#2d2378"/></linearGradient></defs>' +
-      '<rect width="1000" height="620" rx="28" fill="url(#skyg)"/>' + bg + parts + '</svg>';
+    const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < 140; i++) bg += '<i style="left:' + (rnd() * 100).toFixed(1) + '%;top:' + (rnd() * 100).toFixed(1) + '%;opacity:' + (0.2 + (i % 4) * 0.1).toFixed(1) + '"></i>';
+    return '<div class="sky-grid"><div class="sky-dots" aria-hidden="true">' + bg + '</div>' + SKY.map((c) => {
+      const mode = isLit(s, c) ? 'lit' : c === next ? 'next' : 'off';
+      const label = mode === 'lit' ? c.icon + ' ' + OM.Lt(c.ca, c.en) : '⭐ ' + c.stars;
+      return '<button class="cst nav-item ' + mode + '" data-c="' + c.id + '" aria-label="' + U.esc(label) + '">' + cstSvg(c, mode) + '<span class="cst-n">' + (mode === 'off' ? '' : U.esc(label)) + '</span></button>';
+    }).join('') + '</div>';
+  }
+  /** La història, frase a frase (Chrome talla les locucions massa llargues). */
+  const storyLines = (c) => { const f = (t) => t.match(/[^.!?]+[.!?]+/g).map((x) => x.trim()), en = f(c.myEn); return OM.isEn() ? en.map((t) => OM.L(t, t)) : f(c.my).map((t) => OM.L(t)); };
+  /** Fitxa d'una constel·lació: dibuix gran i història mitològica, llegida en veu alta; tocant el dibuix es torna a sentir. */
+  async function showCst(c, inSky) {
+    const tell = () => OM.speech.say([OM.L(c.ca + '.', c.en + '.')].concat(storyLines(c)));
+    const v = await OM.ui.modal({
+      cls: 'cst-modal', title: c.icon + ' ' + U.esc(OM.Lt(c.ca, c.en)),
+      html: '<button class="cst-big" aria-label="' + U.esc(OM.Lt('Tornar a escoltar la història', 'Hear the story again')) + '">' + cstSvg(c, 'lit') + '<span class="cst-rep">🔊</span></button><p class="cst-my">' + U.esc(OM.Lt(c.my, c.myEn)) + '</p>',
+      buttons: [{ label: OM.Lt('✔ D\'acord', '✔ OK'), value: 'ok', cls: 'primary' }].concat(inSky ? [] : [{ label: '🌌 ' + OM.Lt('El cel', 'The sky'), value: 'sky' }]),
+      cancelValue: 'ok',
+      onOpen(ov) { U.$('.cst-big', ov).onclick = () => { OM.sound.play('star'); tell(); }; OM.sound.play('star'); tell(); },
+    });
+    OM.speech.cancel();
+    if (v === 'sky') OM.ui.go('sky', { from: 'home' });
   }
   OM.screens.sky = {
     // v2.13.2: botó «Tornar» al lloc d'on s'ha vingut (Trofeus, la casa o el resultat); p = { from, back }.
     render(root, p) {
       OM.ui.setTitle('🌌 ' + OM.Lt('El cel d\'estrelles', 'The starry sky'));
-      const s = OM.store.state, SKY = RD().SKY, next = SKY.find((c) => !s.sky[c.id]), lit = SKY.filter((c) => s.sky[c.id]).length;
+      const s = OM.store.state, SKY = RD().SKY, next = SKY.find((c) => !isLit(s, c)), lit = SKY.filter((c) => isLit(s, c)).length;
       const prev = next ? (SKY[SKY.indexOf(next) - 1] || { stars: 0 }).stars : 0;
       root.innerHTML = '<div class="starsky"><div class="sky-head"><button class="btn nav-item sky-back">⬅️ ' + U.esc(OM.Lt('Tornar', 'Back')) + '</button><span class="wallet">⭐ ' + s.wallet.stars + '</span><span class="sky-sum">' + lit + '/' + SKY.length + ' ' + U.esc(OM.Lt('constel·lacions', 'constellations')) + '</span>' +
         (next ? '<div class="xpbar sky-bar"><span style="width:' + Math.round(U.clamp((s.wallet.stars - prev) / (next.stars - prev), 0, 1) * 100) + '%"></span><b>' + U.esc(OM.Lt('Pròxima a les ', 'Next at ') + next.stars + ' ⭐') + '</b></div>' : '') +
-        '</div>' + skySvg(s) + '<p class="alb-help">' + U.esc(OM.Lt('Cada estrella que guanyes jugant ajuda a encendre el cel. Cada constel·lació nova dona un cofre.', 'Every star you win helps light up the sky. Each new constellation gives you a chest.')) + '</p></div>';
+        '</div>' + skyHtml(s) + '<p class="alb-help">' + U.esc(OM.Lt('Cada estrella que guanyes jugant ajuda a encendre el cel. Cada constel·lació nova dona un cofre. Toca les enceses per escoltar-ne la història.', 'Every star you win helps light up the sky. Each new constellation gives you a chest. Tap the lit ones to hear their story.')) + '</p></div>';
       U.$('.sky-back', root).onclick = () => { OM.sound.play('click'); OM.ui.go((p && p.from) || 'trophies', (p && p.back) || {}); };
       U.$$('.cst', root).forEach((g) => {
         g.addEventListener('click', () => {
           const c = SKY.find((x) => x.id === g.dataset.c);
-          if (s.sky[c.id]) { OM.sound.play('star'); OM.speech.say([OM.L(c.ca, c.en)]); return; }
+          if (isLit(s, c)) { showCst(c, true); return; }
           const left = c.stars - s.wallet.stars;
           OM.sound.play('click');
           OM.speech.say([OM.L('Aquesta constel·lació s\'encendrà quan tinguis ' + c.stars + ' estrelles. Et falten ' + left + '.', 'This constellation will light up when you have ' + c.stars + ' stars. You need ' + left + ' more.')]);
         });
       });
-      OM.ui.say([lit ? OM.L('Mira el teu cel! Ja has encès ' + lit + (lit === 1 ? ' constel·lació.' : ' constel·lacions.'), 'Look at your sky! You have lit up ' + lit + (lit === 1 ? ' constellation.' : ' constellations.'))
+      OM.ui.say([lit ? OM.L('Mira el teu cel! Ja has encès ' + lit + (lit === 1 ? ' constel·lació.' : ' constel·lacions.') + ' Toca\'n una i t\'explicaré la seva història.', 'Look at your sky! You have lit up ' + lit + (lit === 1 ? ' constellation.' : ' constellations.') + ' Tap one and I will tell you its story.')
         : OM.L('Aquest és el cel d\'estrelles. Amb les estrelles que guanyes s\'encendran constel·lacions.', 'This is the starry sky. The stars you win will light up constellations.')]);
       return {};
     },
@@ -150,7 +165,7 @@
     let h = '';
     if (res.levelUp) h += '<div class="rlevel">🎉 ' + U.esc(OM.Lt('Nivell ', 'Level ') + res.levelUp) + '!</div>';
     if (res.hatched) h += '<div class="rhatch"><span class="rh-ic">' + res.hatched.icon + '</span><b>' + U.esc(OM.Lt('Ha nascut ' + res.hatched.ca + '!', 'Out came ' + res.hatched.en + '!')) + '</b><small>' + U.esc(OM.Lt('Viurà a la teva casa.', 'It will live in your house.')) + '</small></div>';
-    if (res.sky.length) h += '<button class="rsky nav-item" id="rsky">🌌 ' + U.esc(OM.Lt('Constel·lació nova: ', 'New constellation: ') + res.sky.map((c) => OM.Lt(c.ca, c.en)).join(', ')) + ' ' + res.sky.map((c) => c.icon).join('') + '</button>';
+    res.sky.forEach((c) => { h += '<button class="rsky nav-item" data-sky="' + c.id + '">' + cstSvg(c, 'lit') + '<span><small>🌌 ' + U.esc(OM.Lt('Constel·lació nova', 'New constellation')) + '</small><b>' + c.icon + ' ' + U.esc(OM.Lt(c.ca, c.en)) + '</b><small>🔊 ' + U.esc(OM.Lt('Toca per escoltar la història', 'Tap to hear the story')) + '</small></span></button>'; });
     if (res.dailyWeek) h += '<div class="rweek">' + weekStrip() + '</div>';
     res.goals.forEach((g) => { h += '<div class="rgoal">🎯 ' + goalCard(g) + '</div>'; });
     res.weekly.forEach((ch) => { h += '<div class="rweekly">✅ ' + U.esc(OM.Lt('Repte de la setmana: ', 'Weekly challenge: ') + OM.Lt(ch.ca, ch.en)) + '</div>'; });
@@ -165,7 +180,7 @@
   function resultLines(res) {
     const L = [];
     if (res.hatched) L.push(OM.L('Mira! Ha nascut ' + res.hatched.ca + ' de l\'ou. Viurà a la teva casa.', 'Look! ' + res.hatched.en.charAt(0).toUpperCase() + res.hatched.en.slice(1) + ' came out of the egg. It will live in your house.'));
-    res.sky.forEach((c) => L.push(OM.L('S\'ha encès una constel·lació al cel: ' + c.ca.toLowerCase() + '!', 'A constellation lit up in the sky: ' + c.en.toLowerCase() + '!')));
+    res.sky.forEach((c) => { L.push(OM.L('S\'ha encès una constel·lació al cel: ' + c.ca + '!', 'A constellation lit up in the sky: ' + c.en + '!')); storyLines(c).forEach((x) => L.push(x)); });
     if (res.week) L.push(OM.L('Has fet el repte del dia cinc dies aquesta setmana! Tens 30 monedes més i un cofre.', 'You did the daily challenge five days this week! You get 30 more coins and a chest.'));
     res.goals.forEach((g) => goalSay(g).forEach((x) => L.push(x)));
     res.weekly.forEach((ch) => L.push(OM.L('Has superat un repte de la setmana: ' + ch.ca.toLowerCase() + '.', 'You completed a weekly challenge: ' + ch.en.toLowerCase() + '.')));
@@ -182,8 +197,7 @@
     if (lv) setTimeout(() => { const r = lv.getBoundingClientRect(); OM.fx.burst(r.left + r.width / 2, r.top + r.height / 2, '🎉'); OM.sound.play('unlock'); }, 700);
     const hb = U.$('.rhatch', root);
     if (hb) setTimeout(() => { const r = hb.getBoundingClientRect(); OM.fx.burst(r.left + r.width / 2, r.top + 30, res.hatched.icon); }, 900);
-    const sk = U.$('#rsky', root);
-    if (sk) sk.onclick = () => OM.ui.go('sky', { from: 'home' });
+    U.$$('.rsky', root).forEach((b) => { b.onclick = () => showCst(RD().SKY.find((c) => c.id === b.dataset.sky)); });
     bindGoals(root);
   }
 
@@ -227,5 +241,5 @@
     });
   }
 
-  OM.bonus = { eggSvg, eggNow, weekStrip, weekDots, homePills, bindHome, weekPanel, showCards, cardsPanel, bindCards, cardHtml, skySvg, resultHtml, eggGain, resultLines, celebrate, parentsGoals, bindGoals };
+  OM.bonus = { eggSvg, eggNow, weekStrip, weekDots, homePills, bindHome, weekPanel, showCards, cardsPanel, bindCards, cardHtml, skyHtml, showCst, resultHtml, eggGain, resultLines, celebrate, parentsGoals, bindGoals };
 })();

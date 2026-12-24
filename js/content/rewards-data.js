@@ -1,25 +1,10 @@
-/* Dades de les recompenses de la v2.13 (dades pures): constel·lacions del cel d'estrelles, criatures dels ous,
+/* Dades de les recompenses de la v2.13 (dades pures): criatures dels ous,
  * cartes col·leccionables (3r–6è) i icones dels premis pactats amb els pares. Els identificadors no s'han de canviar mai
  * (es desen al progrés). */
 (function () {
   'use strict';
   const OM = window.OM;
   OM.content = OM.content || {};
-
-  /* Constel·lacions: s'encenen quan el total d'estrelles guanyades arriba a `stars`. `lines` són traços (polilínies)
-   * en una caixa de 0–100; cada vèrtex és una estrella del dibuix. */
-  const SKY = [
-    { id: 'snail', stars: 20, icon: '🐌', ca: 'El cargol', en: 'The snail', lines: [[[50, 50], [60, 45], [62, 58], [48, 64], [36, 52], [42, 36], [62, 32], [76, 48], [72, 70]], [[8, 72], [72, 70], [94, 72], [98, 58]]] },
-    { id: 'fish', stars: 50, icon: '🐟', ca: 'El peix', en: 'The fish', lines: [[[10, 50], [35, 30], [70, 38], [85, 50], [70, 62], [35, 70], [10, 50]], [[85, 50], [100, 32], [100, 68], [85, 50]]] },
-    { id: 'boat', stars: 90, icon: '⛵', ca: 'La barca', en: 'The boat', lines: [[[8, 62], [92, 62], [76, 82], [24, 82], [8, 62]], [[50, 62], [50, 8]], [[50, 14], [82, 56], [50, 56]]] },
-    { id: 'cat', stars: 140, icon: '🐱', ca: 'El gat', en: 'The cat', lines: [[[28, 44], [36, 14], [50, 32], [64, 14], [72, 44], [66, 66], [34, 66], [28, 44]], [[66, 66], [88, 80], [96, 62]]] },
-    { id: 'rocket', stars: 200, icon: '🚀', ca: 'El coet', en: 'The rocket', lines: [[[50, 4], [64, 28], [64, 68], [50, 78], [36, 68], [36, 28], [50, 4]], [[36, 58], [20, 86], [36, 76]], [[64, 58], [80, 86], [64, 76]]] },
-    { id: 'whale', stars: 280, icon: '🐳', ca: 'La balena', en: 'The whale', lines: [[[5, 56], [20, 36], [55, 30], [80, 44], [86, 60], [60, 72], [20, 70], [5, 56]], [[86, 60], [100, 44]], [[86, 60], [98, 74]], [[32, 32], [26, 12]], [[32, 32], [40, 12]]] },
-    { id: 'dragon', stars: 380, icon: '🐉', ca: 'El drac', en: 'The dragon', lines: [[[6, 62], [24, 42], [40, 46], [56, 36], [70, 46], [86, 40], [98, 56], [82, 62], [64, 72], [40, 72], [6, 62]], [[40, 46], [46, 12], [62, 36]]] },
-    { id: 'crown', stars: 500, icon: '👑', ca: 'La corona', en: 'The crown', lines: [[[10, 82], [10, 40], [30, 62], [50, 22], [70, 62], [90, 40], [90, 82], [10, 82]]] },
-    { id: 'butterfly', stars: 650, icon: '🦋', ca: 'La papallona', en: 'The butterfly', lines: [[[50, 50], [20, 18], [8, 50], [24, 82], [50, 50]], [[50, 50], [80, 18], [92, 50], [76, 82], [50, 50]], [[50, 50], [42, 24]], [[50, 50], [58, 24]]] },
-    { id: 'castle', stars: 850, icon: '🏰', ca: 'El castell', en: 'The castle', lines: [[[10, 92], [10, 42], [26, 42], [26, 56], [40, 56], [40, 32], [60, 32], [60, 56], [74, 56], [74, 42], [90, 42], [90, 92], [10, 92]], [[50, 32], [50, 8], [64, 14], [50, 20]]] },
-  ];
 
   /* Criatures que surten dels ous (viuen a la casa). [icona, nom amb article, name with article, color de l'ou] */
   const CREATURES = [
@@ -71,5 +56,5 @@
 
   const GOAL_EMOJI = ['🎁', '🛝', '🍦', '🎬', '📚', '🧸', '🎨', '🚲', '🏊', '🍕', '🎡', '🌳', '🎮', '🍿'];
 
-  OM.content.rewards = { SKY, CREATURES, CARDS, GOAL_EMOJI };
+  OM.content.rewards = { SKY: OM.content.SKY /* constellations.js */, CREATURES, CARDS, GOAL_EMOJI };
 })();
