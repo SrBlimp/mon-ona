@@ -112,7 +112,7 @@ HIDE = """(h) => {
   Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true });
   document.dispatchEvent(new Event('visibilitychange'));
 }"""
-# Notes creades en engegar la música, amb l'app amagada (cap) i en tornar-hi
+# Notes creades en engegar la música, amb l'app amagada (cap, tampoc d'efectes) i en tornar-hi
 NOTES = """() => {
   let n = 0, tick = null;
   const P = (window.AudioContext || window.webkitAudioContext).prototype, create = P.createOscillator, interval = window.setInterval;
@@ -120,6 +120,7 @@ NOTES = """() => {
   window.setInterval = (f, ms) => (ms === 4000 ? ((tick = f), 0) : interval(f, ms));
   OM.sound.unlock(); OM.sound.music(true); window.setInterval = interval;
   const first = n; Object.defineProperty(document, 'hidden', { value: true, configurable: true }); tick(); tick();
+  OM.sound.play('beat'); OM.sound.tone(440);   // el ritme d'una cançó tampoc no sona amb l'app amagada
   const hidden = n - first; Object.defineProperty(document, 'hidden', { value: false, configurable: true }); tick();
   P.createOscillator = create; OM.sound.music(false);
   return [first > 0, hidden, n - first - hidden > 0];
@@ -137,7 +138,7 @@ async def touch(b):
     quiet = await pg.evaluate('__tts.spoken.length'); await pg.evaluate(HIDE, False); await pg.wait_for_timeout(300)
     check('amb l\'app amagada en Marrac calla, i continua en tornar-hi', [quiet, await pg.evaluate('__tts.spoken.length')] == [0, 1])
     r = await pg.evaluate(NOTES)
-    check('la música no acumula notes amb l\'app amagada', r == [True, 0, True], r)
+    check('ni la música ni els efectes sonen amb l\'app amagada', r == [True, 0, True], r)
     # Un sol toc obre el món (sense que «passar-hi per sobre» parli abans)
     await pg.evaluate("OM.ui.go('home')"); await pg.evaluate('__tts.spoken.length = 0')
     await pg.tap('.world-card'); await pg.wait_for_timeout(150)
