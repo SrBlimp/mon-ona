@@ -23,6 +23,7 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
 5. **Seguretat Supabase:** a `js/config.js` només hi va la clau **publishable/anon**. **Mai** la `service_role` ni cap clau `secret`, enlloc.
    `js/config.js` es lliura **sempre ja omplert** amb les dades del projecte (vegeu més avall).
 6. **Veu en català:** no facis servir el verb **«voler»** («vols», «vol»...) als textos parlats: la veu catalana de macOS llegeix «vols» com «volum».
+   La **«l·l»** també es llegeix malament: evita-la als textos parlats nous (les que queden, `speech.spokenCa` les diu com una «l» sense canviar la pantalla).
    Reformula («Fem...?», «T'agradaria...?», «Prem... per...», «Si et ve de gust...»). El mateix per a qualsevol paraula que la TTS pronunciï malament.
 7. **Textos d'en Marrac (el drac)** sempre bilingües amb `OM.L('català', 'English')`. El contingut que s'aprèn té llengua fixa
    (`{text:'gat', lang:'ca'}`, `{text:'cat', lang:'en'}`). Anglès **americà** (ortografia i veu en-US, mai en-GB). Sense veu catalana no es parla mai en castellà.
@@ -131,6 +132,7 @@ OM_URL=http://localhost:8001/index.html python3 drag_stuck.py    # (v2.13.2) arr
 OM_URL=http://localhost:8001/index.html python3 sky_back.py      # (v2.13.2) el cel d'estrelles té «Tornar» (Trofeus amb la mateixa pestanya, casa) i no hereta .sky dels globus
 OM_URL=http://localhost:8001/index.html python3 album_themes_test.py  # (v2.14) temes de l'àlbum (clàssic, superherois, futbol), tria d'equip, carta especial, fusió; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 house_tidy.py  # (v2.15) casa amb habitacions: endreçar, barrejar, desfer, portar a una altra habitació, paret per habitació (5 mides); captures a SHOTS=...
+OM_URL=http://localhost:8001/index.html python3 spoken_ca.py   # (v2.23.1) «l·l» dita com «l» i històries del cel calmades (sintetitzador simulat)
 python3 sessions_test.py   # (v2.17) dispositius amb la sessió oberta: llista, tancar-ne un, tancar els altres, sense SQL; Supabase simulat
 OM_URL=http://localhost:8001/index.html python3 abac_test.py    # (v2.18) món de l'àbac: cursos, exercicis vàlids ca/en, jugar les 37 parades (v2.19: amics del 5 i del 10, nombres grans, càlcul mental, multiplicar i dividir; v2.20: milers, decimals, valor a les boles, comptador i aspecte clàssic), prova de nivell i pràctica (v2.22, també la lògica a la resta de mons), informe per parades, àbac lliure, pistes, pares; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 practice_test.py # (v2.22) prova de nivell, pràctica (només parades jugades) i informe a tots els mons; captures a SHOTS=...

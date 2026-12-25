@@ -138,6 +138,21 @@
       OM.bus.emit('voices', this.status());
     },
 
+    /** Text tal com s'envia a la veu catalana: la «l·l» es diu com una «l» (moltes veus s'hi entrebanquen: v2.23.1).
+     *  A la pantalla no canvia res. `at(i)` tradueix una posició del text dit a la del text original. */
+    spokenCa(text) {
+      const cuts = [];   // posicions (al text dit) on s'han tret dos caràcters
+      let out = '', last = 0;
+      const re = /l·l|ŀl/gi;
+      for (let m; (m = re.exec(text));) {
+        const inWord = /[a-zà-ÿ]/i.test(text.charAt(m.index - 1)) || /[a-zà-ÿ]/i.test(text.charAt(re.lastIndex));
+        out += text.slice(last, m.index) + (inWord ? m[0].charAt(0) : 'ela geminada'); last = re.lastIndex;
+        cuts.push([out.length, last]);
+      }
+      out += text.slice(last);
+      return { text: out, at(i) { let d = 0; cuts.forEach((c) => { if (i >= c[0]) d = c[1] - c[0]; }); return i + d; } };
+    },
+
     /** Pronuncia una sola frase. Resol quan acaba (o en cas d'error / sense veu). */
     _utter(text, lang, opts) {
       return new Promise((resolve) => {
@@ -149,11 +164,13 @@
           return setTimeout(resolve, readTime);
         }
         const st = OM.store.state.settings;
-        const u = new SpeechSynthesisUtterance(text);
+        const spoken = lang === 'ca' ? this.spokenCa(text) : { text, at: (i) => i };
+        const u = new SpeechSynthesisUtterance(spoken.text);
         u.voice = voice;
         u.lang = voice.lang;
         let rate = lang === 'ca' ? st.rateCa : st.rateEn;
         if (opts.slow) rate *= 0.62;
+        if (opts.pace) rate *= opts.pace;   // ritme propi del text (p. ex. les històries del cel, més calmades)
         u.rate = Math.max(0.4, Math.min(1.6, rate));
         u.pitch = opts.pitch || 1.05;
         u.volume = st.volume;
@@ -168,12 +185,12 @@
           OM.bus.emit('speech:start', { text, lang, missing: true });
           setTimeout(finish, readTime);
         };
-        if (opts.onBoundary) u.onboundary = (e) => { if (e.name === 'word' || e.name === undefined) opts.onBoundary(e.charIndex, e.charLength); };
+        if (opts.onBoundary) u.onboundary = (e) => { if (e.name === 'word' || e.name === undefined) opts.onBoundary(spoken.at(e.charIndex), e.charLength); };
         try { synth.speak(u); } catch (e) { finish(); }
       });
     },
 
-    /** Diu una llista d'elements [{text, lang, slow}] en ordre. Cancel·la el que s'estigui dient. */
+    /** Diu una llista d'elements [{text, lang, slow, pace, pause}] en ordre. Cancel·la el que s'estigui dient. */
     async say(items, opts) {
       opts = opts || {};
       if (!Array.isArray(items)) items = [items];

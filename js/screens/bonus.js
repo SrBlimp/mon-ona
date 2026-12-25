@@ -120,11 +120,12 @@
       return '<button class="cst nav-item ' + mode + '" data-c="' + c.id + '" aria-label="' + U.esc(label) + '">' + cstSvg(c, mode) + '<span class="cst-n">' + (mode === 'off' ? '' : U.esc(label)) + '</span></button>';
     }).join('') + '</div>';
   }
-  /** La història, frase a frase (Chrome talla les locucions massa llargues). */
-  const storyLines = (c) => { const f = (t) => t.match(/[^.!?]+[.!?]+/g).map((x) => x.trim()), en = f(c.myEn); return OM.isEn() ? en.map((t) => OM.L(t, t)) : f(c.my).map((t) => OM.L(t)); };
+  /** La història, frase a frase (Chrome talla les locucions massa llargues), a poc a poc i amb una pausa després de cada frase. */
+  const CALM = { pace: 0.78, pause: 750 };
+  const storyLines = (c) => { const f = (t) => t.match(/[^.!?]+[.!?]+/g).map((x) => x.trim()), en = f(c.myEn); return OM.isEn() ? en.map((t) => OM.L(t, t, CALM)) : f(c.my).map((t) => OM.L(t, null, CALM)); };
   /** Fitxa d'una constel·lació: dibuix gran i història mitològica, llegida en veu alta; tocant el dibuix es torna a sentir. */
   async function showCst(c, inSky) {
-    const tell = () => OM.speech.say([OM.L(c.ca + '.', c.en + '.')].concat(storyLines(c)));
+    const tell = () => OM.speech.say([OM.L(c.ca + '.', c.en + '.', CALM)].concat(storyLines(c)));
     const v = await OM.ui.modal({
       cls: 'cst-modal', title: c.icon + ' ' + U.esc(OM.Lt(c.ca, c.en)),
       html: '<button class="cst-big" aria-label="' + U.esc(OM.Lt('Tornar a escoltar la història', 'Hear the story again')) + '">' + cstSvg(c, 'lit') + '<span class="cst-rep">🔊</span></button><p class="cst-my">' + U.esc(OM.Lt(c.my, c.myEn)) + '</p>',
