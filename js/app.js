@@ -12,6 +12,7 @@
       if (splash) splash.querySelector('p').textContent = 'No s\'ha pogut obrir l\'emmagatzematge. Proveu de recarregar la pàgina.';
       return;
     }
+    OM.onaVoice.init();   // veu catalana pròpia, si s'ha baixat (en segon pla)
     await Promise.race([OM.speech.init(), new Promise((r) => setTimeout(r, 2500))]);
     OM.ui.mount();
     OM.setDocTitle();
