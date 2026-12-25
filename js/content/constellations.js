@@ -1,7 +1,8 @@
 /* Constel·lacions reals del cel d'estrelles (v2.23; dades pures). Generat a partir de les posicions i magnituds del catàleg
  * de d3-celestial (BSD, vegeu LICENSE-d3-celestial.txt), projectades com es veuen al cel: nord amunt i est a l'esquerra.
  * `stars`: total d'estrelles guanyades que cal per encendre-la. `pts`: [x, y, magnitud] en una caixa de 0–100
- * (com més petita la magnitud, més brilla). `lines`: traços amb índexs de `pts`. `my`/`myEn`: la història mitològica.
+ * (com més petita la magnitud, més brilla). `lines`: traços amb índexs de `pts`. `my`/`myEn`: la història mitològica
+ * (es llegeix en veu alta: a `my`, sense «l·l» ni noms difícils de dir).
  * Els `id` es desen al progrés i NO s'han de canviar mai: els deu primers són els de les constel·lacions inventades de la
  * v2.13 ('snail', 'fish'...), perquè les que ja estaven enceses ho continuïn estant. Les noves, sempre al final. */
 (function () {
@@ -10,12 +11,12 @@
   OM.content = OM.content || {};
   OM.content.SKY = [
     { id: 'snail', stars: 20, icon: '🐻', ca: 'Ossa Major', en: 'The Great Bear',
-      my: 'Cal·listo era una nimfa del bosc que es va convertir en una ossa. Zeus, el rei dels déus, la va posar al cel perquè ningú no li fes mal. Busca-hi set estrelles que brillen molt: dibuixen un carro!',
+      my: 'Una nimfa del bosc es va convertir en una ossa. Zeus, el rei dels déus, la va posar al cel perquè ningú no li fes mal. Busca-hi set estrelles que brillen molt: dibuixen un carro!',
       myEn: 'Callisto was a forest nymph who was turned into a bear. Zeus, the king of the gods, put her in the sky to keep her safe. Look for seven bright stars: they make the Big Dipper!',
       pts: [[36.3,29.6,3.3],[55.9,23.3,1.8],[56.1,34.1,2.3],[40.6,37.7,2.4],[25.4,27.9,1.8],[16.7,25.7,2.2],[4.0,31.6,1.9],[40.8,49.8,3.7],[47.8,80.6,3.5],[47.7,83.9,3.8],[52.7,57.7,3],[70.2,63.3,3.1],[71.8,60.2,3.5],[76.8,17.8,3.6],[92.2,16.1,3.4],[74.4,26.9,3.8],[76.3,36.7,4.5],[83.1,39.9,3.2],[96.0,43.3,3.1],[95.3,45.5,3.6]],
       lines: [[0,1,2,3,0,4,5,6],[3,7,8,9],[7,10,11],[10,12],[1,13,14,15,2],[2,16,17,18],[19,17]] },
     { id: 'fish', stars: 50, icon: '🧸', ca: 'Ossa Menor', en: 'The Little Bear',
-      my: 'És l\'Arcas, el fill de l\'Ossa Major. Zeus el va convertir en un osset i el va posar al cel, a prop de la seva mare. A la punta de la cua hi té l\'estrella Polar, que sempre assenyala el nord.',
+      my: 'És el fill de l\'Ossa Major. Zeus el va convertir en un osset i el va posar al cel, a prop de la seva mare. A la punta de la cua hi té l\'estrella Polar, que sempre assenyala el nord.',
       myEn: 'This is Arcas, the son of the Great Bear. Zeus turned him into a little bear and put him in the sky, close to his mother. At the tip of his tail is the North Star, which always points north.',
       pts: [[46.4,67.3,4.3],[36.4,76.6,5.0],[55.5,96.0,3],[64.2,83.0,2.1],[35.8,45.2,4.2],[38.4,22.5,4.3],[44.8,4.0,2.0]],
       lines: [[0,1,2,3,0,4,5,6]] },
@@ -40,7 +41,7 @@
       pts: [[94.2,29.7,2.9],[94.3,15.7,2.3],[90.6,4.0,2.6],[74.5,25.9,2.9],[67.0,28.9,1.1],[61.1,35.7,2.8],[48.8,59.4,2.3],[47.6,74.2,3],[45.7,91.2,3.6],[33.1,95.2,3.3],[14.9,96.0,1.9],[5.7,85.8,3.0],[8.9,80.9,2.4],[14.8,72.5,1.6]],
       lines: [[0,1,2],[1,3,4,5,6,7,8,9,10,11,12,13]] },
     { id: 'dragon', stars: 380, icon: '🦢', ca: 'Cigne', en: 'The Swan',
-      my: 'Un noi que es deia Cicne tenia un amic que va caure en un riu. El va buscar tant i tant sota l\'aigua que els déus el van convertir en un cigne. Ara té les ales ben obertes al cel.',
+      my: 'Un noi tenia un amic que va caure en un riu. El va buscar tant i tant sota l\'aigua que els déus el van convertir en un cigne. Ara té les ales ben obertes al cel.',
       myEn: 'A boy named Cycnus had a friend who fell into a river. He searched and searched under the water, so the gods turned him into a swan. Now he spreads his wings in the sky.',
       pts: [[9.8,85.3,3.2],[31.9,74.5,2.5],[50.5,53.2,2.2],[74.7,35.4,2.9],[81.4,10.9,3.8],[87.4,4.0,3.8],[39.1,34.5,1.2],[68.9,71.7,3.9],[90.2,96.0,3.0]],
       lines: [[0,1,2,3,4,5],[6,2,7,8]] },
@@ -50,7 +51,7 @@
       pts: [[4.0,29.4,3.0],[45.6,45.5,0.9],[50.6,47.4,3.4],[56.7,48.2,3.6],[54.6,42.6,3.8],[50.8,37.9,3.5],[14.0,8.2,1.6],[70.2,57.1,3.4],[94.2,64.3,3.7],[68.7,75.9,3.9],[96.0,66.2,3.6],[88.1,91.8,4.3]],
       lines: [[0,1,2,3,4,5,6],[3,7,8,9],[8,10,11]] },
     { id: 'butterfly', stars: 650, icon: '👬', ca: 'Bessons', en: 'The Twins',
-      my: 'Càstor i Pòl·lux eren germans bessons i sempre anaven junts. S\'estimaven tant que Pòl·lux va demanar a Zeus que no els separés mai. Per això les seves dues estrelles brillen de costat.',
+      my: 'Eren dos germans bessons que sempre anaven junts. S\'estimaven tant que van demanar a Zeus que no els separés mai. Per això les seves dues estrelles brillen de costat.',
       myEn: 'Castor and Pollux were twin brothers who were always together. They loved each other so much that Pollux asked Zeus never to separate them. That is why their two stars shine side by side.',
       pts: [[96.0,48.1,3.3],[87.6,48.7,2.9],[65.4,38.0,3.1],[38.1,15.2,4.4],[15.8,6.9,1.6],[4.0,23.5,1.2],[13.0,29.3,4.1],[28.2,52.2,3.5],[44.8,58.8,4.0],[73.3,77.0,1.9],[65.5,93.1,3.4],[29.7,76.7,3.6]],
       lines: [[0,1,2,3,4,5,6,7,8,9,10],[7,11]] },
@@ -105,7 +106,7 @@
       pts: [[81.3,16.6,4.1],[96.0,44.6,3.7],[77.7,75.1,2.2],[55.1,80.6,3.8],[35.8,83.4,4.6],[13.5,72.8,4.1],[4.0,35.0,5.0]],
       lines: [[0,1,2,3,4,5,6]] },
     { id: 'sagittarius', stars: 3600, icon: '🎯', ca: 'Sagitari', en: 'The Archer',
-      my: 'Crotos era meitat home i meitat animal, i tirava molt bé amb l\'arc. Quan les muses cantaven, picava de mans: diuen que va inventar els aplaudiments! Les muses van demanar a Zeus que el posés al cel.',
+      my: 'Era meitat home i meitat animal, i tirava molt bé amb l\'arc. Quan les muses cantaven, picava de mans: diuen que va inventar els aplaudiments! Les muses van demanar a Zeus que el posés al cel.',
       myEn: 'Crotus was half man and half animal, and he was great with a bow. When the Muses sang, he clapped his hands: they say he invented applause! The Muses asked Zeus to put him in the sky.',
       pts: [[78.5,72.3,3.1],[75.0,64.2,1.8],[78.5,49.8,2.7],[74.6,35.2,2.8],[86.3,22.0,3.8],[37.6,96.0,4.0],[36.3,83.5,4.0],[49.5,48.6,2.6],[61.6,39.6,3.2],[17.5,89.3,4.1],[11.8,68.3,4.4],[11.2,39.1,4.7],[24.7,33.3,4.6],[33.0,31.7,5.0],[40.1,33.9,4.9],[54.8,37.2,2.0],[88.8,52.8,3.0],[46.4,41.5,3.3],[48.0,22.5,3.8],[44.2,20.2,2.9],[38.1,13.6,4.9],[34.9,10.1,3.9],[34.7,4.0,4.5],[53.2,20.5,3.5],[55.8,25.8,4.9]],
       lines: [[0,1,2,3,4],[5,6,7,8,3],[9,10,11,12,13,14,15,8,2,16,1,7,17,15,18,19,20,21,22],[18,23,24,15]] },
@@ -125,7 +126,7 @@
       pts: [[30.5,32.0,4.7],[32.0,20.5,4.5],[28.1,26.2,4.7],[31.3,39.4,4.7],[20.9,50.7,3.6],[13.3,63.1,4.3],[4.0,76.1,3.8],[8.5,75.4,4.6],[15.0,70.8,4.5],[20.8,69.7,4.8],[29.3,67.0,5.2],[34.8,66.4,4.3],[42.0,67.1,4.4],[67.0,68.4,4.0],[77.0,70.6,4.1],[83.1,68.8,4.3],[87.2,70.8,5.0],[89.0,75.1,3.7],[84.1,79.5,5.0],[76.1,78.7,4.5],[73.8,75.2,5.0],[96.0,73.6,4.5]],
       lines: [[0,1,2,0,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,14],[17,21]] },
     { id: 'delphinus', stars: 5200, icon: '🐬', ca: 'Dofí', en: 'The Dolphin',
-      my: 'Posidó, el déu del mar, estava enamorat d\'Amfitrite, però ella s\'havia amagat. Un dofí molt simpàtic la va trobar i la va portar amb ell. Per donar-li les gràcies, Posidó el va posar al cel.',
+      my: 'Posidó, el déu del mar, estava enamorat d\'una deessa, però ella s\'havia amagat. Un dofí molt simpàtic la va trobar i la va portar amb ell. Per donar-li les gràcies, Posidó el va posar al cel.',
       myEn: 'Poseidon, the god of the sea, was in love with Amphitrite, but she was hiding. A friendly dolphin found her and brought her to him. To say thank you, Poseidon put the dolphin in the sky.',
       pts: [[81.1,96.0,4.0],[60.7,33.3,3.6],[51.0,8.2,3.8],[18.9,4.0,5.2],[33.4,24.1,4.4]],
       lines: [[0,1,2,3,4,1]] },
