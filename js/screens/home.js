@@ -285,7 +285,9 @@
       const slot = U.$('#vslot', root);
       slot.onclick = (e) => { if (e.target.closest('#vwarn')) OM.parents.voiceHelp(); };
       // L'avís apareix o desapareix sol quan canvien les veus (p. ex. en tornar de la configuració de la tauleta).
-      const onVoices = () => { slot.innerHTML = voiceWarn(); };
+      // Només es toca si canvia: mentre es baixa la veu «Ona» arriben molts avisos i es perdria el toc.
+      let warn = voiceWarn();
+      const onVoices = () => { const w = voiceWarn(); if (w !== warn) slot.innerHTML = warn = w; };
       OM.bus.on('voices', onVoices);
       if (U.$('#rwarn', root)) U.$('#rwarn', root).onclick = async () => { await OM.ui.modal({ parent: true, title: 'Recuperació de dades', html: '<p>' + U.esc(s.meta.recovered) + '</p><p>Podeu revisar les còpies al panell de pares → Còpies de seguretat.</p>' }); OM.store.change((st) => { st.meta.recovered = ''; }); OM.ui.go('home'); };
       const greet = OM.ui._greet;

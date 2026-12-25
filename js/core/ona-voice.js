@@ -168,9 +168,9 @@
     /** Els navegadors només deixen sonar un àudio si l'element s'ha fet servir dins d'un gest (iPad i iPhone). */
     unlock() {
       if (unlocked || !this.chosen()) return;
-      unlocked = true;
       if (!audio) audio = new Audio();
-      if (stopNow) return;
+      if (stopNow) return;   // ja en prepara o en diu una: es tornarà a provar al toc següent
+      unlocked = true;
       audio.src = SILENCE;
       audio.play().catch(() => { unlocked = false; });
     },

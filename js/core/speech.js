@@ -28,6 +28,10 @@
 
     init() {
       OM.bus.on('ona', () => OM.bus.emit('voices', this.status()));   // la veu pròpia ja és a punt, falla o s'ha esborrat
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') this.refresh();
+        else if (OM.touch()) this.cancel();   // tauleta: en sortir de l'app, en Marrac calla
+      });
       if (!this.supported) { this.ready = true; return Promise.resolve(); }
       return new Promise((resolve) => {
         let tries = 0;
@@ -42,10 +46,6 @@
         };
         // Les veus poden arribar tard (Android) o canviar mentre els pares en baixen una a la configuració del dispositiu.
         if ('onvoiceschanged' in synth) synth.onvoiceschanged = () => { load(); };
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') this.refresh();
-          else if (OM.touch()) this.cancel();   // tauleta: en sortir de l'app, en Marrac calla
-        });
         if (load()) return;
         const poll = setInterval(() => { tries++; if (load()) clearInterval(poll); }, 150);
       });

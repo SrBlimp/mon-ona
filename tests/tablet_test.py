@@ -57,12 +57,22 @@ async def voices(b):
     check('una veu que falla (no baixada) es dona per no disponible', not st['ca'] and st['en'], st)
     check('i l\'avís apareix sol a l\'inici', 'catalana' in (await pg.locator('#vwarn').text_content() or '') if await pg.locator('#vwarn').count() else False)
     check('en Marrac ensenya el text encara que la veu falli', await pg.evaluate("OM.mascot.bubble.textContent.includes('Hola') && !!OM.mascot.bubble.querySelector('.novoice')"))
+    r = await pg.evaluate("""() => { const w = document.querySelector('#vwarn'); OM.bus.emit('ona'); return w === document.querySelector('#vwarn'); }""")
+    check("mentre es baixa la veu «Ona», l'avís no es refà (no es perd el toc)", r)
     await pg.tap('#vwarn'); await pg.wait_for_selector('.vh-steps')
     check('l\'ajuda obre primer els passos d\'Android', await pg.locator('.vh-tabs .primary').text_content() == 'Tauleta o mòbil Android')
     check('i diu que la veu no funciona', 'no funciona' in await pg.locator('[data-vs="ca"]').text_content())
     if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'ajuda_android.png'))
     await pg.evaluate('__tts.broken = false'); await pg.tap('[data-test="ca"]'); await pg.wait_for_timeout(300)
     check('«Provar» la torna a donar per bona quan ja sona', '✅' in await pg.locator('[data-vs="ca"]').text_content())
+    # Veu «Ona» (sense baixar-la de debò): progrés, marca de la pestanya i sortir de l'app
+    r = await pg.evaluate("""async () => { const o = OM.onaVoice, q = (x) => document.querySelector(x); OM.ui.go('parents', { ok: true, tab: 'voices' }); await OM.util.sleep(300);
+      o.progress = 0.1; OM.bus.emit('ona'); const stop = q('#v-ona-stop'); o.progress = 0.5; OM.bus.emit('ona');
+      const same = !!stop && stop === q('#v-ona-stop'), txt = q('#v-ona b').textContent, bar = q('#v-ona progress').value; o.progress = null; OM.bus.emit('ona');
+      let stops = 0; const real = o.stop; o.stop = () => { stops++; }; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; o.stop = real;
+      return [same, txt.includes('50%'), bar, !!q('#v-ona-get'), stops]; }""")
+    check('veu «Ona»: el botó d\'aturar no es refà amb cada avís de progrés, i calla en sortir de l\'app', r == [True, True, 0.5, True, 1], r)
     await pg.context.close()
 
     pg = await page(b, late=True)
