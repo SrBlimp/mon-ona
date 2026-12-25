@@ -20,13 +20,14 @@
   const speech = {
     supported: !!synth && typeof window.SpeechSynthesisUtterance === 'function',
     voices: { ca: [], en: [] },
-    failed: { ca: false, en: false },   // v2.24: l'última locució en aquesta llengua ha fallat
+    failed: { ca: false, en: false },   // v2.25: l'última locució en aquesta llengua ha fallat
     ready: false,
     unlocked: false,
     speaking: false,
     _queueToken: 0,
 
     init() {
+      OM.bus.on('ona', () => OM.bus.emit('voices', this.status()));   // la veu pròpia ja és a punt, falla o s'ha esborrat
       if (!this.supported) { this.ready = true; return Promise.resolve(); }
       return new Promise((resolve) => {
         let tries = 0;
@@ -85,8 +86,10 @@
       return s;
     },
 
-    /** Veu que s'utilitzarà per a una llengua ('ca' | 'en'), o null si no n'hi ha. */
-    voiceFor(lang) {
+    /** Veu que s'utilitzarà per a una llengua ('ca' | 'en'), o null si no n'hi ha.
+     *  En català pot ser la veu pròpia de l'app (`app: true`, vegeu ona-voice.js); `system` la deixa de banda. */
+    voiceFor(lang, system) {
+      if (lang === 'ca' && !system && OM.onaVoice.active()) return { name: OM.onaVoice.NAME, lang: 'ca-ES', app: true };
       const list = this.voices[lang] || [];
       if (!list.length) return null;
       const st = OM.store && OM.store.state ? OM.store.state.settings : {};
@@ -98,11 +101,13 @@
 
     status() {
       const ca = this.voiceFor('ca'), en = this.voiceFor('en');
-      return { supported: this.supported, ca: !!ca && !this.failed.ca, en: !!en && !this.failed.en, caName: ca ? ca.name : '', enName: en ? en.name : '', caList: this.voices.ca.map((v) => v.name), enList: this.voices.en.filter((v) => !NOVELTY.test(v.name)).map((v) => v.name) };
+      const own = OM.onaVoice.installed && OM.onaVoice.chosen() && !OM.onaVoice.error;   // la veu pròpia, encara que s'estigui engegant
+      return { supported: this.supported, ca: own || (!!ca && (ca.app || !this.failed.ca)), en: !!en && !this.failed.en, caName: ca ? ca.name : own ? OM.onaVoice.NAME : '', enName: en ? en.name : '', caList: this.voices.ca.map((v) => v.name), enList: this.voices.en.filter((v) => !NOVELTY.test(v.name)).map((v) => v.name) };
     },
 
     /** Cal cridar-ho dins d'un gest de l'usuari (clic/tecla) per complir les restriccions d'autoplay. */
     unlock() {
+      OM.onaVoice.unlock();
       if (this.unlocked || !this.supported) return;
       try {
         const u = new SpeechSynthesisUtterance(' ');
@@ -116,6 +121,7 @@
       this._queueToken++;
       this.speaking = false;
       if (this.supported) { try { synth.cancel(); } catch (e) { /* res */ } }
+      OM.onaVoice.stop();
       OM.bus.emit('speech:end');
     },
 
@@ -153,10 +159,30 @@
       return { text: out, at(i) { let d = 0; cuts.forEach((c) => { if (i >= c[0]) d = c[1] - c[0]; }); return i + d; } };
     },
 
+    /** Velocitat d'una frase: la configurada, més lenta amb la tortuga o amb el ritme propi del text (històries del cel). */
+    _rate(lang, opts) {
+      const st = OM.store.state.settings;
+      return Math.max(0.4, Math.min(1.6, (lang === 'ca' ? st.rateCa : st.rateEn) * (opts.slow ? 0.62 : 1) * (opts.pace || 1)));
+    },
+
     /** Pronuncia una sola frase. Resol quan acaba (o en cas d'error / sense veu). */
-    _utter(text, lang, opts) {
+    async _utter(text, lang, opts) {
+      if (lang === 'ca' && text && OM.onaVoice.chosen()) {
+        const token = this._queueToken;
+        await OM.onaVoice.settle();
+        if (token !== this._queueToken) return;
+        if (OM.onaVoice.active()) {
+          const spoken = this.spokenCa(text);
+          OM.bus.emit('speech:start', { text, lang, missing: false });
+          if (await OM.onaVoice.speak(spoken.text, this._rate(lang, opts), OM.store.state.settings.volume, opts.onBoundary && ((i, n) => opts.onBoundary(spoken.at(i), n)))) return;
+          if (token !== this._queueToken) return;
+        }
+      }
+      return this._utterSystem(text, lang, opts);
+    },
+    _utterSystem(text, lang, opts) {
       return new Promise((resolve) => {
-        const voice = this.voiceFor(lang);
+        const voice = this.voiceFor(lang, true);
         const readTime = Math.min(2500, 400 + text.length * 40);   // sense veu: temps per llegir el subtítol
         OM.bus.emit('speech:start', { text, lang, missing: !voice });
         if (!this.supported || !voice || !text) {
@@ -168,10 +194,7 @@
         const u = new SpeechSynthesisUtterance(spoken.text);
         u.voice = voice;
         u.lang = voice.lang;
-        let rate = lang === 'ca' ? st.rateCa : st.rateEn;
-        if (opts.slow) rate *= 0.62;
-        if (opts.pace) rate *= opts.pace;   // ritme propi del text (p. ex. les històries del cel, més calmades)
-        u.rate = Math.max(0.4, Math.min(1.6, rate));
+        u.rate = this._rate(lang, opts);
         u.pitch = opts.pitch || 1.05;
         u.volume = st.volume;
         let done = false;
@@ -206,12 +229,16 @@
       if (token !== this._queueToken) return false;
       if (this.supported) { try { synth.resume(); } catch (e) { /* res */ } }
       this.speaking = true;
-      for (const it of items) {
-        for (const ch of this.chunks(it.text)) {
-          if (token !== this._queueToken) return false;
-          await this._utter(ch, it.lang || 'ca', Object.assign({}, opts, it));
-          if (it.pause) await OM.util.sleep(it.pause);
-        }
+      const list = [];
+      items.forEach((it) => this.chunks(it.text).forEach((ch) => list.push({ ch, it, lang: it.lang || 'ca', o: Object.assign({}, opts, it) })));
+      for (let i = 0; i < list.length; i++) {
+        const { ch, it, lang, o } = list[i], next = list[i + 1];
+        if (token !== this._queueToken) return false;
+        const said = this._utter(ch, lang, o);
+        // La veu pròpia prepara la frase següent mentre diu aquesta: així no hi ha silencis.
+        if (next && next.lang === 'ca' && OM.onaVoice.active()) OM.onaVoice.prepare(this.spokenCa(next.ch).text, this._rate('ca', next.o)).catch(() => {});
+        await said;
+        if (it.pause) await OM.util.sleep(it.pause);
       }
       if (token === this._queueToken) { this.speaking = false; OM.bus.emit('speech:end'); }
       return true;

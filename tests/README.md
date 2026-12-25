@@ -16,7 +16,7 @@ python3 adapt.py          # comportament del motor adaptatiu i de la repetició 
 python3 srs_keys.py       # claus del repàs: mai «[object Object]»; neteja de la clau corrupta en importar i en carregar (v2.0.4)
 python3 i4_stops.py       # parades d'I4 (v2.1) inserides: cap parada oberta es tanca, la següent és la primera nova, s'obren en cadena (OM_BACKUP=còpia.json opcional)
 python3 responsive_audit.py  # (v2.10) totes les parades i pantalles a mides d'ordinador, iPad i iPhone (vertical i horitzontal): desbordaments, fora de pantalla, en Marrac tapant botons; VIEWS=iphone,iphone-l GRADES=i4 SHOTS=dir
-python3 tablet_test.py    # (v2.24) tauletes iPad i Android: veus (codis d'Android, tardanes, que fallen), ajuda de les veus, teclat propi, tocs i pantalles que hi caben senceres; SHOTS=dir
+python3 tablet_test.py    # (v2.25) tauletes iPad i Android: veus (codis d'Android, tardanes, que fallen), ajuda de les veus, teclat propi, tocs i pantalles que hi caben senceres; SHOTS=dir
 python3 high_test.py      # cicle superior (v2.8): parades de 5è–6è i món de l'art i la música (a tots els cursos); GRADES=i3,i4,... i ONLY=art per triar
 python3 mid_test.py       # cicle mitjà (v2.7): parades de 3r–4t a tots els mons i món dels robots; lògica fins a 3r i robots des de 4t; exercicis vàlids ca/en; sense «voler»; jugar-los; mòbil
 python3 worlds_test.py    # mons nous de la fase 3 (v2.6): cursos on surten, exercicis vàlids als 5 nivells i en les dues llengües, sense «voler» ni «de el», jugar-los, inici amb 7 mons a 4 mides, Pares

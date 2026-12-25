@@ -165,7 +165,7 @@
       buttons: [{ label: '📋 Copiar', value: 'copy' }, { label: 'Tancar', value: true, cls: 'primary' }], onOpen: (ov) => { const b = ov.querySelector('[data-i="0"]'); b.onclick = (e) => { e.stopPropagation(); try { navigator.clipboard.writeText(text).then(() => OM.ui.toast('Copiat!')); } catch (er) { ov.querySelector('textarea').select(); document.execCommand('copy'); OM.ui.toast('Copiat!'); } }; } });
   }
 
-  /* ---------- Ajuda per configurar les veus (v2.24: iPad i iPhone, Android, Mac i Windows) ----------
+  /* ---------- Ajuda per configurar les veus (v2.25: iPad i iPhone, Android, Mac i Windows) ----------
    * Els noms dels menús surten en català i, entre parèntesis, en castellà: moltes tauletes hi estan configurades. */
   const mn = (ca, es) => '<b>' + ca + '</b> <span class="muted">(' + es + ')</span>';
   const VOICE_HELP = {
@@ -230,7 +230,8 @@
       html: '<p class="vh-row"><span data-vs="ca"></span><button class="btn" data-test="ca">▶ Provar el català</button></p>' +
         '<p class="vh-row"><span data-vs="en"></span><button class="btn" data-test="en">▶ Provar l\'anglès</button></p>' +
         (OM.speech.supported ? '' : '<p class="warnbox">Aquest navegador no ofereix síntesi de veu. Feu servir Safari (iPad, iPhone, Mac) o Google Chrome (Android, Mac, Windows).</p>') +
-        '<p>Les veus són del dispositiu, no de l\'aplicació: són gratuïtes, s\'instal·len un sol cop i després funcionen sense Internet. Quan en falta una, l\'aplicació <b>no</b> la substitueix per una altra llengua: mostra el text a la bombolla de la mascota.</p>' +
+        (OM.onaVoice.supported ? '<p>💡 <b>El més fàcil per al català:</b> baixeu la veu pròpia de l\'aplicació, «Ona», a <b>Pares → Veus</b>. L\'anglès fa servir sempre la veu del dispositiu.</p>' : '') +
+        '<p>Les veus del dispositiu són gratuïtes, s\'instal·len un sol cop i després funcionen sense Internet. Quan en falta una, l\'aplicació <b>no</b> la substitueix per una altra llengua: mostra el text a la bombolla de la mascota.</p>' +
         '<h3>Com instal·lar-les</h3><div class="vh-tabs">' + Object.keys(VOICE_HELP).map((k) => '<button class="btn sm" data-plat="' + k + '">' + VOICE_HELP[k].name + '</button>').join('') + '</div><div class="vh-steps"></div>' +
         '<p class="muted"><b>No se sent res?</b> Apugeu el volum amb els botons del dispositiu, traieu el mode silenciós i comproveu el volum a Pares → Configuració.</p>',
       onOpen: (ov) => {
@@ -528,13 +529,39 @@
         const vs = OM.speech.refresh();
         const st = OM.store.state.settings;
         const opts = (list, cur) => '<option value="">Automàtica (la millor disponible)</option>' + list.map((n) => '<option' + (n === cur ? ' selected' : '') + '>' + U.esc(n) + '</option>').join('');
+        const ona = OM.onaVoice;
+        const caNames = (ona.installed ? [ona.NAME] : []).concat(vs.caList);
         b.innerHTML = '<h2>Veus</h2>' +
-          '<div class="vgrid"><div class="cbox"><h3>Català (ca-ES) <span data-vok="ca"></span></h3>' + (vs.caList.length ? '<label>Veu <select id="v-ca">' + opts(vs.caList, st.voiceCa) + '</select></label>' : '<p>No s\'ha trobat cap veu catalana. L\'aplicació mostrarà el text en pantalla i no farà servir cap veu d\'una altra llengua.</p>') + '<button class="btn" id="t-ca">▶ Provar</button></div>' +
+          '<div class="vgrid"><div class="cbox"><h3>Català (ca-ES) <span data-vok="ca"></span></h3>' + (caNames.length ? '<label>Veu <select id="v-ca">' + opts(caNames, st.voiceCa) + '</select></label>' : '<p>No s\'ha trobat cap veu catalana al dispositiu. Podeu baixar la veu «Ona» aquí sota; si no, l\'aplicació mostrarà el text en pantalla i no farà servir cap veu d\'una altra llengua.</p>') + '<button class="btn" id="t-ca">▶ Provar</button><div id="v-ona"></div></div>' +
           '<div class="cbox"><h3>Anglès americà (en-US) <span data-vok="en"></span></h3>' + (vs.enList.length ? '<label>Veu <select id="v-en">' + opts(vs.enList, st.voiceEn) + '</select></label>' : '<p>No s\'ha trobat cap veu en-US.</p>') + '<button class="btn" id="t-en">▶ Provar</button> <button class="btn" id="t-en-s">🐢 Provar lent</button></div></div>' +
           '<p><button class="btn" id="v-refresh">🔄 Tornar a buscar veus</button> <button class="btn primary" id="v-help">❓ Com instal·lar les veus (iPad, Android, Mac, Windows)</button></p>' +
           '<p class="muted">La pronunciació depèn de la veu del sistema. La síntesi de veu no pronuncia bé fonemes aïllats; per això l\'aplicació ensenya el so de les lletres amb síl·labes i paraules.</p>';
+        // Veu «Ona»: es baixa un sol cop, en segon pla, i es pot continuar fent servir l'app mentrestant.
+        const mb = Math.round(ona.TOTAL / 1e6) + ' MB';
+        const drawOna = () => {
+          const o = U.$('#v-ona', b);
+          if (!o) return;
+          const bad = ona.error ? '<p class="small">⚠️ No ha funcionat: ' + U.esc(ona.error) + '. Mentrestant parla la veu del dispositiu.</p>' : '';
+          if (!ona.supported) o.innerHTML = '';
+          else if (ona.progress !== null) o.innerHTML = '<p><b>⬇️ Baixant la veu «Ona»… ' + Math.round(ona.progress * 100) + '%</b><br><progress max="1" value="' + ona.progress + '"></progress></p><p class="muted small">Podeu sortir d\'aquí i continuar jugant; no tanqueu l\'aplicació. Mentrestant parla la veu de sempre.</p><button class="btn sm" id="v-ona-stop">Aturar la baixada</button>';
+          else if (ona.installed) o.innerHTML = bad + '<p class="muted small">Veu «Ona» baixada (' + mb + '). ' + (!ona.chosen() ? 'Trieu-la a la llista per fer-la servir.' : ona.ready ? 'És la que parla ara, també sense connexió.' : ona.error ? '' : 'S\'està preparant…') + '</p><button class="btn sm" id="v-ona-del">🗑️ Esborrar-la d\'aquest dispositiu</button>';
+          else o.innerHTML = bad + '<p>L\'aplicació té una veu catalana pròpia, la veu <b>«Ona»</b>. Es baixa un sol cop a cada dispositiu i després funciona sense connexió.</p><button class="btn primary" id="v-ona-get">⬇️ Baixar la veu «Ona» (' + mb + ')</button><p class="muted small">Millor amb Wi-Fi. No s\'envia res enlloc: la veu es fa dins del dispositiu. Veu lliure de Piper, amb dades de la UPC i FestCat (CC BY-SA 3.0 ES).</p>';
+          const on = (id, fn) => { const x = U.$('#' + id, o); if (x) x.onclick = fn; };
+          on('v-ona-get', async () => {
+            if (!(await ona.download())) return;
+            sv('voiceCa', ona.NAME); ona.unlock();
+            OM.ui.toast('La veu «Ona» ja és a punt ✔');
+            if (b.isConnected && U.$('#v-ona', b)) voices(b);
+            await ona.load().catch(() => {});
+          });
+          on('v-ona-stop', () => ona.cancelDownload());
+          on('v-ona-del', async () => { OM.speech.cancel(); sv('voiceCa', ''); await ona.remove(); voices(b); });
+        };
+        drawOna();
+        if (voices.off) voices.off();
+        voices.off = OM.bus.on('ona', () => { if (b.isConnected && U.$('#v-ona', b)) drawOna(); else { voices.off(); voices.off = null; } });
         const sv = (k, v) => OM.store.change((s) => { s.settings[k] = v; }, { now: true });
-        if (U.$('#v-ca', b)) U.$('#v-ca', b).onchange = (e) => { sv('voiceCa', e.target.value); OM.speech.ca('Hola, ' + OM.store.name + '! Sóc ' + OM.petArt() + '.'); };
+        if (U.$('#v-ca', b)) U.$('#v-ca', b).onchange = async (e) => { sv('voiceCa', e.target.value); if (ona.chosen()) { ona.unlock(); drawOna(); await ona.load().catch(() => {}); } OM.speech.ca('Hola, ' + OM.store.name + '! Sóc ' + OM.petArt() + '.'); };
         if (U.$('#v-en', b)) U.$('#v-en', b).onchange = (e) => { sv('voiceEn', e.target.value); OM.speech.en('Hello, ' + OM.store.name + '! My favorite color is purple.'); };
         // «Provar» pot descobrir que una veu falla o que ja funciona: la marca canvia sola mentre la pestanya és oberta.
         const marks = () => {

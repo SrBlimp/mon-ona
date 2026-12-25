@@ -184,7 +184,7 @@
   };
 
   /* ---------- Escriure amb el teclat ---------- */
-  /* v2.24: teclat propi per a tauletes i mòbils. El del sistema taparia mitja pantalla (i a l'iPad no surt sol), a més de
+  /* v2.25: teclat propi per a tauletes i mòbils. El del sistema taparia mitja pantalla (i a l'iPad no surt sol), a més de
    * proposar paraules i corregir. Lletres amb accent només en català. */
   const PAD = {
     ca: 'qwertyuiop' + 'asdfghjklç' + 'zxcvbnm·' + 'àèéíòóúïü',

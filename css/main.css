@@ -1896,7 +1896,7 @@ button.stk { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .abacus.live .ab-bead { transition: none; } }
 
 /* =====================================================================
-   v2.24 · Tauletes (iPad i Android)
+   v2.25 · Tauletes (iPad i Android)
    ===================================================================== */
 /* Ajuda de les veus (Pares) */
 .vh-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin: 8px 0; }

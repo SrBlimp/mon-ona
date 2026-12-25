@@ -1,4 +1,4 @@
-"""Tauletes iPad i Android (v2.24): veus del dispositiu, teclat propi, textos per al dit i pantalles que hi caben senceres.
+"""Tauletes iPad i Android (v2.25): veus del dispositiu, teclat propi, textos per al dit i pantalles que hi caben senceres.
 
   OM_URL=http://localhost:8001/index.html python3 tablet_test.py      (SHOTS=dir per desar captures)
 

@@ -160,7 +160,7 @@
   /** Només el text (per a etiquetes visibles), en l'idioma d'en Marrac. */
   OM.Lt = (caText, enText) => (OM.isEn() && enText != null ? OM.tapText(enText) : caText);
 
-  /* v2.24: dispositiu. A la tauleta i al mòbil el punter principal és el dit (`coarse`), encara que hi hagi un teclat connectat. */
+  /* v2.25: dispositiu. A la tauleta i al mòbil el punter principal és el dit (`coarse`), encara que hi hagi un teclat connectat. */
   OM.touch = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   /** 'ios' | 'android' | 'mac' | 'windows' | 'other'. L'iPad es presenta com un Mac: es distingeix perquè té pantalla tàctil. */
   OM.platform = () => {
@@ -201,5 +201,5 @@
   OM.setDocTitle = () => { try { document.title = 'El món ' + OM.deName(); } catch (e) { /* res */ } };
 
   OM.util = util;
-  OM.VERSION = '2.24.0';
+  OM.VERSION = '2.25.0';
 })();

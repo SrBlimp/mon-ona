@@ -66,7 +66,9 @@ python3 -m http.server 8000
 
 ## Configurar les veus
 
-L'aplicació utilitza les veus del sistema. Si falten, ho avisa a la pantalla d'inici i **no** les substitueix per una altra llengua.
+**Català, el més fàcil:** a **Pares → Veus** podeu baixar la veu pròpia de l'aplicació, «Ona» (49 MB, un sol cop per dispositiu; després funciona sense connexió).
+
+Si no la baixeu, i sempre per a l'anglès, l'aplicació utilitza les veus del sistema. Si falten, ho avisa a la pantalla d'inici i **no** les substitueix per una altra llengua.
 Els mateixos passos són dins de l'aplicació, amb botons per provar cada veu: **Pares → Veus → «Com instal·lar les veus»** (o tocant l'avís de la pantalla d'inici).
 
 ### iPad i iPhone

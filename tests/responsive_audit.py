@@ -20,7 +20,7 @@ ALL_VIEWS = {
     'ipad':      dict(w=820,  h=1180, touch=True),
     'ipad-l':    dict(w=1180, h=820,  touch=True),
     'ipadmini':  dict(w=744,  h=1133, touch=True),
-    # v2.24: tauletes en horitzontal amb la barra del navegador (mides reals: Chrome en una Pixel Tablet, Safari en un iPad)
+    # v2.25: tauletes en horitzontal amb la barra del navegador (mides reals: Chrome en una Pixel Tablet, Safari en un iPad)
     'android-l':   dict(w=1280, h=636, touch=True),
     'android':     dict(w=800,  h=1116, touch=True),
     'android-8-l': dict(w=960,  h=528, touch=True),

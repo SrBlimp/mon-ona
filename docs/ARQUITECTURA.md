@@ -24,6 +24,7 @@ el-mon-de-lona/
 │   │   ├── merge.js        (v2.10.1) Fusió de dues còpies del mateix infant (dos dispositius), a tres bandes amb la base
 │   │   ├── storage.js      StorageManager: IndexedDB + mirall localStorage + instantànies + còpies
 │   │   ├── store.js        Estat en memòria, desament automàtic, temps d'ús
+│   │   ├── ona-voice.js    Veu catalana pròpia «Ona» (baixada opcional, Web Worker a assets/veu/ona-1/)
 │   │   ├── speech.js       Servei de veu ca-ES / en-US i reconeixement de veu opcional
 │   │   ├── sound.js        Efectes i música sintetitzats amb Web Audio
 │   │   ├── adaptive.js     Motor adaptatiu per concepte + repetició espaiada (Leitner)
