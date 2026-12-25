@@ -228,7 +228,7 @@
       used.add(k); items.push({ c, s, big });
     }
     const t = items[0];
-    const phrase = L <= 1 ? 'Click the ' + enColor[t.c.id] + ' star.' : 'Click the ' + (L >= 4 ? (t.big ? 'big ' : 'small ') : '') + enColor[t.c.id] + ' ' + t.s.en + '.';
+    const phrase = OM.tapText(L <= 1 ? 'Click the ' + enColor[t.c.id] + ' star.' : 'Click the ' + (L >= 4 ? (t.big ? 'big ' : 'small ') : '') + enColor[t.c.id] + ' ' + t.s.en + '.');
     return {
       kind: 'choice', mode: 'instructions',
       say: [en(phrase)],

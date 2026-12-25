@@ -110,6 +110,9 @@
       return s;
     },
 
+    /** En passar-hi el ratolí per sobre. Amb el dit no es fa res: si no, a l'iPad caldria tocar dos cops el botó. */
+    onHover(el, fn) { el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') fn(); }); },
+
     /** Text en majúscules → minúscules amb majúscula inicial de frase (per a la veu: algunes veus lletregen les majúscules). */
     speakable(t) {
       t = String(t || '');
@@ -152,10 +155,23 @@
   OM.isEn = () => !!(OM.store && OM.store.state && OM.store.state.settings.fumetLang === 'en');
   OM.L = (caText, enText, extra) => {
     const useEn = OM.isEn() && enText != null;
-    return Object.assign({ text: useEn ? enText : caText, lang: useEn ? 'en' : 'ca' }, extra || {});
+    return Object.assign({ text: useEn ? OM.tapText(enText) : caText, lang: useEn ? 'en' : 'ca' }, extra || {});
   };
   /** Només el text (per a etiquetes visibles), en l'idioma d'en Marrac. */
-  OM.Lt = (caText, enText) => (OM.isEn() && enText != null ? enText : caText);
+  OM.Lt = (caText, enText) => (OM.isEn() && enText != null ? OM.tapText(enText) : caText);
+
+  /* v2.24: dispositiu. A la tauleta i al mòbil el punter principal és el dit (`coarse`), encara que hi hagi un teclat connectat. */
+  OM.touch = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  /** 'ios' | 'android' | 'mac' | 'windows' | 'other'. L'iPad es presenta com un Mac: es distingeix perquè té pantalla tàctil. */
+  OM.platform = () => {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    if (/Macintosh/.test(ua)) return 'mac';
+    return /Windows/.test(ua) ? 'windows' : 'other';
+  };
+  /** Instruccions en anglès: amb el dit es diu «tap», no «click» (en català ja es diu «toca»). */
+  OM.tapText = (t) => (OM.touch() ? String(t).replace(/\bClick/g, 'Tap').replace(/\bclick\b/g, 'tap') : t);
 
   /* Nen o nena: OM.G('exploradora', 'explorador') tria la forma segons el perfil. */
   OM.isBoy = () => !!(OM.store && OM.store.state && OM.store.state.profile.gender === 'm');
@@ -185,5 +201,5 @@
   OM.setDocTitle = () => { try { document.title = 'El món ' + OM.deName(); } catch (e) { /* res */ } };
 
   OM.util = util;
-  OM.VERSION = '2.23.0';
+  OM.VERSION = '2.24.0';
 })();

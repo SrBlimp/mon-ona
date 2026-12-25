@@ -292,7 +292,7 @@
     const vals = ex.gaps.map(() => '');
     boxes.forEach((b, i) => { b.style.setProperty('--n', ex.gaps[i].length); b.setAttribute('role', 'textbox'); b.setAttribute('aria-label', OM.Lt('Forat ' + (i + 1), 'Gap ' + (i + 1))); });
     const kb = U.h('<div class="gapkeys' + (ex.numeric ? ' numeric' : '') + '"><div class="typebtns"></div><div class="gapact">' +
-      '<button class="keycap wide nav-item" data-bs aria-label="Esborrar">⌫</button>' + W._okBtn('✔ Enter') + '</div></div>');
+      '<button class="keycap wide nav-item" data-bs aria-label="Esborrar">⌫</button>' + W._okBtn(OM.touch() ? '' : '✔ Enter') + '</div></div>');
     root.appendChild(kb);
     const keyBtns = {};
     ex.keys.forEach((c) => {

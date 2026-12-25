@@ -221,11 +221,20 @@
     return { done, total: units.length, stars, max: units.length * 3 };
   }
 
+  /** Avís per als pares si falta alguna veu (buit si no en falta cap). */
+  function voiceWarn() {
+    const vs = OM.speech.status();
+    if (vs.ca && vs.en) return '';
+    let msg = 'falta la veu d\'anglès americà';
+    if (!vs.supported) msg = 'aquest navegador no té síntesi de veu';
+    else if (!vs.ca) msg = vs.en ? 'falta la veu catalana' : 'falta la veu catalana i la d\'anglès americà';
+    return '<button class="voice-warn nav-item" id="vwarn">⚠️ Per als pares: ' + msg + '. Toqueu aquí.</button>';
+  }
+
   /* ---------- Menú principal ---------- */
   OM.screens.home = {
     render(root) {
       const s = OM.store.state, n = OM.store.name;
-      const vs = OM.speech.status();
       const rec = OM.adaptive.recommend(3)[0];
       const dailyDone = s.daily.date === U.dayKey() && s.daily.done;
       const areas = C().areas();
@@ -238,7 +247,7 @@
           '<span class="wc-stars">⭐ ' + st.stars + ' · ' + st.done + '/' + st.total + '</span></button>';
       }).join('');
       root.innerHTML = '<div class="home">' +
-        (!vs.ca || !vs.en ? '<button class="voice-warn nav-item" id="vwarn">⚠️ Per als pares: ' + (!vs.supported ? 'aquest navegador no té síntesi de veu' : 'falta la veu ' + (!vs.ca && !vs.en ? 'catalana i la d\'anglès americà' : !vs.ca ? 'catalana' : 'd\'anglès americà')) + '. Toqueu aquí.</button>' : '') +
+        '<div id="vslot">' + voiceWarn() + '</div>' +
         (s.meta.recovered ? '<button class="voice-warn nav-item" id="rwarn">ℹ️ Per als pares: s\'han recuperat dades després d\'un problema. Toqueu aquí.</button>' : '') +
         '<h1 class="hello">Hola, <span>' + U.esc(n) + '</span>! On anem avui?</h1>' +
         (areas.length ? '<div class="worlds n' + areas.length + '">' + worlds + '</div>' : '<p class="start-hint">Encara estem preparant els mons d\'aquest curs. Mentrestant, els pares poden triar un altre curs a Pares → Configuració.</p>') +
@@ -256,7 +265,7 @@
       U.$$('.world-card', root).forEach((b) => {
         const a = b.dataset.area;
         b.onclick = () => { OM.sound.play('whoosh'); OM.ui.go('world', { area: a }); };
-        b.onmouseenter = () => { if (!OM.speech.speaking) OM.speech.say([OM.L(C().worlds[a].title, C().worlds[a].titleEn)]); };
+        U.onHover(b, () => { if (!OM.speech.speaking) OM.speech.say([OM.L(C().worlds[a].title, C().worlds[a].titleEn)]); });
       });
       U.$$('.dock-btn', root).forEach((b) => {
         b.onclick = () => {
@@ -273,7 +282,11 @@
       if (rec) U.$('#rec', root).onclick = () => OM.ui.startUnit(rec.unit);
       OM.chestUI.bind(root, 'home');
       OM.bonus.bindHome(root);
-      if (U.$('#vwarn', root)) U.$('#vwarn', root).onclick = () => OM.parents.voiceHelp();
+      const slot = U.$('#vslot', root);
+      slot.onclick = (e) => { if (e.target.closest('#vwarn')) OM.parents.voiceHelp(); };
+      // L'avís apareix o desapareix sol quan canvien les veus (p. ex. en tornar de la configuració de la tauleta).
+      const onVoices = () => { slot.innerHTML = voiceWarn(); };
+      OM.bus.on('voices', onVoices);
       if (U.$('#rwarn', root)) U.$('#rwarn', root).onclick = async () => { await OM.ui.modal({ parent: true, title: 'Recuperació de dades', html: '<p>' + U.esc(s.meta.recovered) + '</p><p>Podeu revisar les còpies al panell de pares → Còpies de seguretat.</p>' }); OM.store.change((st) => { st.meta.recovered = ''; }); OM.ui.go('home'); };
       const greet = OM.ui._greet;
       OM.ui._greet = false;
@@ -289,7 +302,7 @@
         setTimeout(() => { if (OM.ui.currentName !== 'home' || U.$('#overlay.on')) return; const g = OM.chestUI.grew(); if (g > 0) OM.chestUI.celebrateGrow(g); }, 1200);
       }
       setTimeout(() => { const f = U.$('.world-card', root); if (f) f.focus({ preventScroll: true }); }, 60);
-      return {};
+      return { destroy() { OM.bus.off('voices', onVoices); } };
     },
   };
 

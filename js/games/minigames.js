@@ -340,7 +340,7 @@
       const stage = U.h('<div class="game-stage"></div>');
       root.appendChild(stage);
       const enIntro = { jump: 'Use the arrow keys to move and the space bar to jump. Catch the right bubble!', balloons: 'Pop the right balloon with your keyboard!', maze: 'Use the arrow keys and find the right answer!' }[unit.game];
-      const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      const coarse = OM.touch();
       const touchCa = { jump: 'Mou-te amb els botons de les fletxes i salta amb el botó de saltar. També pots tocar la bombolla!', balloons: 'Toca el globus correcte!', maze: 'Mou-te pel laberint amb els botons de les fletxes i troba la resposta correcta!' }[unit.game];
       const touchEn = { jump: 'Use the arrow buttons to move and the jump button to jump. You can also tap the bubble!', balloons: 'Tap the right balloon!', maze: 'Use the arrow buttons and find the right answer!' }[unit.game];
       const enMode = OM.isEn() || (unit.area === 'en' && OM.enLang.mode() === 'en');

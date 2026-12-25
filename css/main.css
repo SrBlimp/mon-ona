@@ -1894,3 +1894,107 @@ button.stk { cursor: pointer; }
   .abfree-n { font-size: 24px; flex-basis: 100%; max-width: 160px; margin: 0 40%; } .abfree .ab-btns { display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .abacus.live .ab-bead { transition: none; } }
+
+/* =====================================================================
+   v2.24 · Tauletes (iPad i Android)
+   ===================================================================== */
+/* Ajuda de les veus (Pares) */
+.vh-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; margin: 8px 0; }
+.vh-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.vh-steps li { margin: 8px 0; } .vh-steps a { color: #4c3fd1; font-weight: 700; }
+/* Teclat de lletres de l'app (dictats i còpia de paraules, només amb pantalla tàctil): 10 tecles per fila */
+.fullpad .typebtns { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; width: min(760px, 100%); }
+.fullpad .keycap { min-width: 0; padding: 0; height: 58px; font-size: 28px; }
+.fullpad .keycap.wide { grid-column: span 2; }
+@media (pointer: coarse) {
+  /* Dos tocs seguits no fan zoom i mantenir el dit no obre el menú de l'iPad */
+  body { touch-action: manipulation; -webkit-touch-callout: none; }
+}
+/* En vertical, una paraula llarga (iPad mini) o una fila d'emojis (mòbil) no surt de la pantalla */
+@media (pointer: coarse) and (min-width: 701px) and (max-width: 820px) { .readword { font-size: 8.5vw; } }
+@media (pointer: coarse) and (max-width: 700px) { .bigq > .emo[style*="11vh"] { font-size: min(11vh, 17vw) !important; text-align: center; } }
+@media (max-width: 700px) { .fullpad .typebtns { gap: 5px; } .fullpad .keycap { height: 48px; font-size: 22px; border-radius: 10px; } }
+@media (max-height: 500px) and (orientation: landscape) { .fullpad .typebtns { gap: 5px; } .fullpad .keycap { height: 40px; font-size: 20px; } }
+
+/* Tauleta en horitzontal: amb la barra del navegador queden 530–740 px d'alçada (menys que qualsevol portàtil).
+   En Marrac va a una columna a l'esquerra, i a les preguntes l'enunciat queda al costat de les respostes, perquè tot es vegi sense baixar. */
+@media (pointer: coarse) and (orientation: landscape) and (min-height: 501px) and (max-height: 760px) {
+  #topbar { height: 56px; }
+  .tb-btn { width: 46px; height: 44px; font-size: 22px; } .tb-btn.parents { width: 64px; }
+  #screen { padding-top: 10px; }
+  .start { min-height: calc(100vh - 20px); min-height: calc(100dvh - 20px); gap: 6px; }
+  .logo { font-size: clamp(34px, 9vh, 60px); } .start-mascot { width: 25vh; height: 26vh; } .namebox { gap: 8px; }
+  .nb-input { font-size: 32px; padding: 8px 18px; }
+
+  #mascot-dock .mascot { width: 92px; height: 98px; } .bubble { bottom: 98px; font-size: 18px; }
+  body[data-screen="activity"] #screen, body[data-screen="game"] #screen, body[data-screen="story"] #screen, body[data-screen="talk"] #screen, body[data-screen="song"] #screen {
+    padding-left: calc(112px + env(safe-area-inset-left)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .act-top { margin-bottom: 4px; }
+  .gatebar { padding: 2px 12px; margin-bottom: 4px; font-size: 15px; } .gate-door { font-size: 24px; }
+  .act-body { min-height: calc(100vh - 150px); min-height: calc(100dvh - 150px); gap: 14px; padding: 4px 0; }
+  .act-body.kind-choice, .act-body.kind-type { flex-direction: row; gap: 26px; }
+  .act-body.kind-choice > .prompt, .act-body.kind-type > .prompt { max-width: 52%; }
+  .act-body.kind-choice > .options, .act-body.kind-type > .typebox { flex: 1 1 0; max-width: 720px; }
+
+  .options { gap: 12px; }
+  .opt { min-height: 104px; padding: 8px; border-radius: 22px; }
+  .lay-words .opt, .lay-list .opt { min-height: 64px; }
+  .opt-pic .emo, .opt > .emo:only-child, .opt > .emo:first-child:last-child { font-size: 60px; }
+  .emo { font-size: 50px; } .emo.xl { font-size: 96px; }
+  .bigsay { width: 92px; height: 92px; font-size: 42px; }
+  .bigletter { font-size: 92px; } .bigletter.syl { font-size: 80px; } .readword { font-size: 56px; padding: 6px 18px; } .bigq { font-size: 54px; } .num { font-size: 46px; }
+  .kid-input { font-size: 40px; padding: 8px 18px; width: 100%; } .typebox { gap: 8px; } .diff { min-height: 28px; font-size: 24px; }
+  .typebtns { gap: 8px; } .keycap { min-width: 56px; height: 54px; font-size: 28px; }
+
+  /* Bombolles, forats i fletxes: també en dues columnes */
+  .act-body.kind-qpop { flex-direction: row; gap: 22px; }
+  .act-body.kind-qpop > .prompt { max-width: 45%; }
+  .act-body.kind-qpop > .qpopbox { flex: 1 1 0; width: auto; min-height: 0; padding: 20px 12px; gap: 14px 20px; } .qbub { --s: clamp(96px, 20vh, 140px); }
+  .qpopbox.wide .qbub { width: clamp(170px, 22vw, 280px); height: clamp(72px, 14vh, 104px); }
+  .act-body.kind-gap { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row dense; align-content: center; align-items: center; justify-items: center; gap: 8px 26px; }
+  .act-body.kind-gap > .prompt, .act-body.kind-gap > .gapline { grid-column: 1; }
+  .act-body.kind-gap > .gapkeys { grid-column: 2; grid-row: 1 / span 2; margin: 0; } .act-body.kind-gap .typebtns { max-width: 320px; }
+  .arrowsbox { flex-flow: row wrap; justify-content: center; gap: 10px 26px; }
+  .arrowsbox > .instr { flex: 0 0 100%; justify-content: center; padding: 6px 18px; font-size: 32px; } .ins-ic { font-size: 40px; }
+  .agrid { --cell: min(92px, calc((100vh - 330px) / var(--h, 3)), calc((100vw - 460px) / var(--w))); }
+
+  /* Peces més baixes */
+  .vop { font-size: 48px; padding: 10px 24px; }
+  .b10-bar i { width: 20px; height: 10px; } .b10-units { grid-template-columns: repeat(3, 20px); } .b10-units i { width: 20px; height: 20px; } .b10-mat { min-height: 136px; padding: 10px; } .b10box { gap: 8px; }
+  .pr-it { min-height: 76px; min-width: 120px; padding: 6px 12px; } .pr-it .emo { font-size: 50px; } .pr-col { gap: 8px; }
+  .sortbox { gap: 12px; } .sort-pool { min-height: 76px; gap: 10px; } .sitem { min-height: 76px; min-width: 76px; } .sbin { min-height: 140px; padding: 8px 10px 10px; } .sbin-head { min-height: 48px; }
+  .build { gap: 16px; } .tile { min-height: 72px; min-width: 76px; font-size: 40px; } .slot { min-width: 82px; height: 82px; }
+  .puzzlebox { flex-wrap: nowrap; gap: 20px; } .pz-side { flex-direction: row; align-items: flex-start; gap: 12px; } .pz-side, .pz-tray { flex: 1 1 0; } .pz-model { zoom: .6; }
+  .song { grid-template-columns: 220px 1fr; gap: 16px; } .song-stage { position: sticky; height: 220px; } .song-pic { font-size: 96px; }
+  .codebox { flex-wrap: nowrap; gap: 20px; } .codebox > .cgrid { flex: none; } .cgrid { --cs: min(76px, calc((100vh - 210px) / var(--h, 4)), calc((100vw - 520px) / var(--w))); }
+  .numline { width: min(1100px, 100%); }
+  .act-body.kind-choice > .prompt svg { max-width: 100%; max-height: calc(100vh - 220px); }
+  .lrscene { max-width: 100%; padding: 14px 16px; }
+  /* Grups iguals (multiplicar i repartir): com més grups, més petits, fins a 10 grups de 10 */
+  .prompt .opvis { gap: 8px 10px; } .prompt .basket { padding: 6px 10px; border-width: 3px; border-radius: 16px; } .prompt .basket .objgroup .obj { font-size: 44px; }
+  .prompt .opvis:has(> .basket:nth-child(4)) .objgroup { gap: 3px; } .prompt .opvis:has(> .basket:nth-child(4)) .objgroup .obj { font-size: 26px; }
+  .prompt .opvis:has(> .basket:nth-child(4)):has(.obj:nth-child(6)) .objgroup { gap: 1px; } .prompt .opvis:has(> .basket:nth-child(4)):has(.obj:nth-child(6)) .objgroup .obj { font-size: 16px; }
+  .pgrid { --cell: min(68px, calc((100vh - 330px) / var(--h)), calc((100vw - 160px) / (var(--w) * 2 + 2))); }
+  .mode-mirror .pgrid { --cell: min(68px, calc((100vh - 355px) / var(--h)), calc((100vw - 160px) / (var(--w) + 1))); }
+  .dscene { grid-template-columns: repeat(var(--c), 84px); gap: 4px; padding: 10px; } .dcell { height: 84px; } .dcell .emo { font-size: 54px; }
+}
+/* Inici: 4 mons per fila (i no 2) a les tauletes petites en horitzontal */
+@media (pointer: coarse) and (orientation: landscape) and (min-height: 501px) and (max-height: 760px) and (max-width: 1100px) {
+  .worlds[class*=" n"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .worlds[class*=" n"] > .world-card { width: auto; padding: 8px 8px 10px; border-radius: 22px; }
+  .worlds[class*=" n"] .wc-scene { height: 72px; } .worlds[class*=" n"] .wc-icon { font-size: 54px; } .worlds[class*=" n"] .wd { font-size: 20px; }
+  .worlds[class*=" n"] .wc-title { font-size: 17px; line-height: 1.1; } .worlds[class*=" n"] .wc-sub { display: none; }
+}
+/* Tauletes de 7–8 polzades en horitzontal */
+@media (pointer: coarse) and (orientation: landscape) and (min-height: 501px) and (max-height: 600px) {
+  .opt { min-height: 84px; } .lay-words .opt, .lay-list .opt { min-height: 54px; } .options { gap: 8px; }
+  .opt-pic .emo, .opt > .emo:only-child, .opt > .emo:first-child:last-child { font-size: 48px; }
+  .emo { font-size: 42px; } .emo.xl { font-size: 76px; } .bigsay { width: 76px; height: 76px; font-size: 36px; }
+  .bigletter { font-size: 72px; } .readword { font-size: 44px; } .bigq { font-size: 44px; }
+  .tile { min-height: 60px; min-width: 62px; font-size: 32px; } .slot { min-width: 68px; height: 68px; } .build { gap: 10px; }
+  .pr-it { min-height: 60px; padding: 4px 10px; } .pr-it .emo { font-size: 38px; } .fullpad .keycap { height: 46px; }
+  .start-mascot { width: 22vh; height: 23vh; } .logo { font-size: 38px; } .start .btn.huge { padding-top: 10px; padding-bottom: 10px; }
+  .prompt .b10-bar i { width: 16px; height: 7px; } .prompt .b10-units { grid-template-columns: repeat(3, 14px); gap: 4px; } .prompt .b10-units i { width: 14px; height: 14px; }
+  .dscene { grid-template-columns: repeat(var(--c), 68px); } .dcell { height: 68px; } .dcell .emo { font-size: 44px; } .dcell.small .emo { font-size: 26px; }
+  .build.cards .tile { width: 104px; min-height: 92px; } .build.cards .slot { width: 110px; height: 100px; }
+}

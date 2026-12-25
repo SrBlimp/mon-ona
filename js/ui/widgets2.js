@@ -462,7 +462,18 @@
       '<div class="pz-tray">' + order.map((i) => '<button class="pz-piece opt" data-p="' + i + '" style="--rot:' + pieces[i].rot + 'deg' + (pieces[i].rot % 180 ? ';margin:' + (pw - ph) / 2 + 'px ' + (ph - pw) / 2 + 'px' : '') + '">' + pieceHTML(pieces[i]) + '</button>').join('') + '</div></div></div>');
     root.appendChild(wrap);
     // Escala el tauler perquè càpiga a pantalles petites.
-    const fit = () => { const board = U.$('.pz-board', wrap); const max = Math.min(wrap.clientWidth - 20, 560); const maxH = window.innerHeight <= 500 ? window.innerHeight - 150 : Infinity; const k = Math.min(1, max / ex.aw, maxH / ex.ah); wrap.style.setProperty('--k', k); board.style.transform = 'scale(' + k + ')'; board.style.marginBottom = (ex.ah * (k - 1)) + 'px'; board.style.marginRight = (ex.aw * (k - 1)) + 'px'; const side = U.$('.pz-side', wrap); if (side) side.style.zoom = k < 1 ? Math.max(0.55, k) : ''; };
+    const fit = () => {
+      const board = U.$('.pz-board', wrap), side = U.$('.pz-side', wrap), H = window.innerHeight;
+      const lowTablet = OM.touch() && H > 500 && H <= 760 && window.innerWidth > H;   // tauleta en horitzontal
+      const max = Math.min(wrap.clientWidth - 20, 560), maxH = H <= 500 ? H - 150 : lowTablet ? H - 280 : Infinity;
+      const k = Math.min(1, max / ex.aw, maxH / ex.ah);
+      wrap.style.setProperty('--k', k);
+      board.style.transform = 'scale(' + k + ')'; board.style.marginBottom = (ex.ah * (k - 1)) + 'px'; board.style.marginRight = (ex.aw * (k - 1)) + 'px';
+      if (!side) return;
+      side.style.zoom = k < 1 ? Math.max(0.55, k) : '';
+      // Tauleta: les peces de la safata s'encongeixen fins que es veuen totes sense haver de baixar.
+      if (OM.touch() && H > 500 && window.innerWidth >= 600) for (let z = Math.min(k, 0.95); z >= 0.5 && wrap.getBoundingClientRect().bottom + window.scrollY > H - 10; z -= 0.05) side.style.zoom = z;
+    };
     setTimeout(fit, 0);
     const pEls = U.$$('.pz-piece', wrap), slots = U.$$('.pz-slot', wrap);
     let sel = null, done = false;

@@ -184,27 +184,39 @@
   };
 
   /* ---------- Escriure amb el teclat ---------- */
+  /* v2.24: teclat propi per a tauletes i mòbils. El del sistema taparia mitja pantalla (i a l'iPad no surt sol), a més de
+   * proposar paraules i corregir. Lletres amb accent només en català. */
+  const PAD = {
+    ca: 'qwertyuiop' + 'asdfghjklç' + 'zxcvbnm·' + 'àèéíòóúïü',
+    en: 'qwertyuiop' + 'asdfghjkl\'' + 'zxcvbnm',
+  };
   W.type = function (ex, root, ctl) {
     promptBox(ex, root, ctl);
+    const touch = OM.touch();
     const upper = ex.lang === 'ca' && OM.text.mode() === 'upper' && !ex.numeric;
     const shown = (s) => (upper ? s.toLocaleUpperCase('ca') : s);
     const wrap = U.h('<div class="typebox' + (ex.numeric ? ' numeric' : '') + '">' +
       (ex.model ? '<div class="model ' + (ex.lang === 'en' ? 'en' : '') + '">' + U.esc(shown(ex.answer)) + '</div>' : '') +
-      '<input class="kid-input ' + (upper ? 'upper' : '') + (ex.lang === 'en' ? ' en' : '') + '" type="text" inputmode="' + (ex.numeric ? 'numeric' : 'text') + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="Escriu aquí">' +
+      '<input class="kid-input ' + (upper ? 'upper' : '') + (ex.lang === 'en' ? ' en' : '') + '" type="text" inputmode="' + (touch ? 'none' : ex.numeric ? 'numeric' : 'text') + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="Escriu aquí">' +
       '<div class="diff"></div>' +
-      '<div class="typebtns"></div>' + okBtn('✔ Enter') + '</div>');
+      '<div class="typebtns"></div>' + okBtn(touch ? '' : '✔ Enter') + '</div>');
     root.appendChild(wrap);
     const input = U.$('input', wrap), diff = U.$('.diff', wrap), btns = U.$('.typebtns', wrap);
     let done = false;
-    if (ex.showLetters || ex.numeric) {
+    if (ex.showLetters || ex.numeric || touch) {
       let letters;
-      if (ex.numeric) letters = '1234567890'.split('');
-      else {
+      // Tot el que surt a la resposta ha de tenir tecla (coma decimal, signe menys, apòstrof...).
+      const withAnswer = (keys) => keys.concat(Array.from(new Set(String(ex.answer).toLowerCase())).filter((c) => c !== ' ' && !keys.includes(c)));
+      if (ex.numeric) letters = withAnswer('1234567890'.split(''));
+      else if (!ex.showLetters) {
+        wrap.classList.add('fullpad');
+        letters = withAnswer(PAD[ex.lang === 'en' ? 'en' : 'ca'].split(''));
+      } else {
         const base = Array.from(new Set(Array.from(ex.answer.toLowerCase()).filter((c) => c !== ' ')));
         const extra = U.sample('aeioumpstlnrc'.split('').filter((c) => !base.includes(c)), Math.min(3, 8 - Math.min(base.length, 8)));
         letters = U.shuffle(base.concat(extra));
-        if (ex.answer.includes(' ')) letters.push(' ');
       }
+      if (!ex.numeric && ex.answer.includes(' ')) letters.push(' ');
       letters.forEach((c) => {
         const b = U.h('<button class="keycap nav-item">' + (c === ' ' ? '␣' : U.esc(shown(c))) + '</button>');
         b.onclick = () => { if (done) return; input.value += c; OM.sound.play('click'); input.focus(); };
@@ -453,7 +465,7 @@
     const wrap = U.h('<div class="keyfind"><div class="bigletter">' + U.esc(OM.text.ca(ex.key)) + '</div>' + keyboardHTML() + '</div>');
     root.appendChild(wrap);
     // A tauletes i mòbils (sense teclat físic) les tecles del dibuix es poden tocar des del principi.
-    let done = false, clickable = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    let done = false, clickable = OM.touch();
     const keyEl = (k) => U.$('.kb-key[data-k="' + k + '"]', wrap);
     U.$$('.kb-key', wrap).forEach((el) => { el.onclick = () => { if (clickable) press(el.dataset.k); }; });
     function press(k) {

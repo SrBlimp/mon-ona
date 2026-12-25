@@ -320,14 +320,15 @@
       if (steps.length && opposite[steps[steps.length - 1]] === d) continue;
       steps.push(d); p = { x: nx, y: ny };
     }
+    const touch = OM.touch();   // tauleta i mòbil: les fletxes són botons de la pantalla
     const intro = ctx.area === 'en'
-      ? OM.enLang.intro('Escolta les ordres en anglès i prem la fletxa del teclat.', 'Listen and press the arrow keys.')
-      : [T('Escolta i mou el conill amb les fletxes del teclat.', 'Listen and move the bunny with the arrow keys.')];
+      ? (touch ? OM.enLang.intro('Escolta les ordres en anglès i toca la fletxa.', 'Listen and tap the arrows.') : OM.enLang.intro('Escolta les ordres en anglès i prem la fletxa del teclat.', 'Listen and press the arrow keys.'))
+      : [touch ? T('Escolta i mou el conill amb les fletxes de la pantalla.', 'Listen and move the bunny with the arrows on the screen.') : T('Escolta i mou el conill amb les fletxes del teclat.', 'Listen and move the bunny with the arrow keys.')];
     return {
       kind: 'arrows', mode: 'follow', w, h, start, goal: p, steps, words, lang,
       hero: '🐰', target: '🥕',
       say: intro.concat([{ text: words[steps[0]], lang }]),
-      hint: [T('Les fletxes són a baix a la dreta del teclat.', 'The arrow keys are at the bottom right of the keyboard.')],
+      hint: [touch ? T('Les fletxes són els botons de sota del dibuix.', 'The arrows are the buttons below the picture.') : T('Les fletxes són a baix a la dreta del teclat.', 'The arrow keys are at the bottom right of the keyboard.')],
     };
   };
 

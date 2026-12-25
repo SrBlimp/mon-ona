@@ -172,7 +172,7 @@
         U.$$('.shopitem', root).forEach((b) => {
           const it = item(b.dataset.id);
           const lock = b.classList.contains('locked');
-          b.onmouseenter = () => { if (!OM.speech.speaking) OM.speech.say([lock ? OM.L(it.name + ', al nivell ' + it.lvl, it.en + ', at level ' + it.lvl) : OM.L(it.name + (owned(it.id) && it.type !== 'furn' ? '' : ', ' + it.price + ' monedes'), it.en + (owned(it.id) && it.type !== 'furn' ? '' : ', ' + it.price + ' coins'))]); };
+          U.onHover(b, () => { if (!OM.speech.speaking) OM.speech.say([lock ? OM.L(it.name + ', al nivell ' + it.lvl, it.en + ', at level ' + it.lvl) : OM.L(it.name + (owned(it.id) && it.type !== 'furn' ? '' : ', ' + it.price + ' monedes'), it.en + (owned(it.id) && it.type !== 'furn' ? '' : ', ' + it.price + ' coins'))]); });
           b.onclick = async () => {
             if (lock) { OM.sound.play('oops'); OM.ui.say([OM.L('Això arribarà a la botiga quan siguis al nivell ' + it.lvl + '. Continua jugant!', 'This will come to the store when you reach level ' + it.lvl + '. Keep playing!')]); return; }
             if (owned(it.id) && it.type !== 'furn') { OM.ui.go(['color', 'hat', 'acc'].includes(it.type) ? 'pet' : 'house'); return; }

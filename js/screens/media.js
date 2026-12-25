@@ -319,7 +319,7 @@
         '<h2>💬 Conversations</h2><div class="libgrid">' + OM.content.english.conversations.map((s) => card('talk', s.id, s.who, s.title, s.level, prog(unitFor('talk', s.id)), 'en')).join('') + '</div></div>';
       U.$$('.libcard', root).forEach((b) => {
         b.onclick = () => { const k = b.dataset.k; OM.ui.go(k, k === 'story' ? { story: b.dataset.id } : k === 'song' ? { song: b.dataset.id } : { talk: b.dataset.id }); };
-        b.onmouseenter = () => { if (!OM.speech.speaking) OM.speech.say([{ text: U.speakable(U.$('.lc-t', b).textContent), lang: U.$('.lc-t', b).classList.contains('en') ? 'en' : 'ca' }]); };
+        U.onHover(b, () => { if (!OM.speech.speaking) OM.speech.say([{ text: U.speakable(U.$('.lc-t', b).textContent), lang: U.$('.lc-t', b).classList.contains('en') ? 'en' : 'ca' }]); });
       });
       OM.ui.say([OM.L('Aquesta és la biblioteca. Tria un conte, una cançó o una conversa.', 'This is the library. Choose a story, a song or a conversation.')]);
       return {};

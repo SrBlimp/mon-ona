@@ -12,11 +12,15 @@
   const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|pipe organ|fred|junior|ralph|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/i;
   const EN_PREF = ['samantha', 'ava', 'allison', 'susan', 'zoe', 'nicky', 'evan', 'nathan', 'joelle', 'tom', 'google us english', 'aaron'];
 
-  const norm = (l) => String(l || '').replace('_', '-').toLowerCase();
+  // Android fa servir «ca_ES» i alguns navegadors els codis de tres lletres («cat-ESP», «eng-USA»).
+  const norm = (l) => String(l || '').replace(/_/g, '-').toLowerCase().replace(/^cat(?=-|$)/, 'ca').replace(/^eng(?=-|$)/, 'en').replace(/^en-usa/, 'en-us');
+  // Errors que volen dir que la veu surt a la llista però el dispositiu no la pot fer servir (p. ex. a Android, si no s'ha baixat).
+  const VOICE_ERRORS = ['language-unavailable', 'voice-unavailable', 'synthesis-unavailable', 'synthesis-failed', 'network'];
 
   const speech = {
     supported: !!synth && typeof window.SpeechSynthesisUtterance === 'function',
     voices: { ca: [], en: [] },
+    failed: { ca: false, en: false },   // v2.24: l'última locució en aquesta llengua ha fallat
     ready: false,
     unlocked: false,
     speaking: false,
@@ -27,10 +31,7 @@
       return new Promise((resolve) => {
         let tries = 0;
         const load = () => {
-          const all = synth.getVoices() || [];
-          this.voices.ca = all.filter((v) => norm(v.lang).startsWith('ca'));
-          this.voices.en = all.filter((v) => norm(v.lang) === 'en-us');
-          if (all.length || tries > 30) {
+          if (this._read() || tries > 30) {
             this.ready = true;
             OM.bus.emit('voices', this.status());
             resolve();
@@ -38,18 +39,29 @@
           }
           return false;
         };
-        if (load()) return;
+        // Les veus poden arribar tard (Android) o canviar mentre els pares en baixen una a la configuració del dispositiu.
         if ('onvoiceschanged' in synth) synth.onvoiceschanged = () => { load(); };
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') this.refresh();
+          else if (OM.touch()) this.cancel();   // tauleta: en sortir de l'app, en Marrac calla
+        });
+        if (load()) return;
         const poll = setInterval(() => { tries++; if (load()) clearInterval(poll); }, 150);
       });
+    },
+
+    /** Llegeix les veus del dispositiu i retorna quantes n'hi ha en total. */
+    _read() {
+      const all = synth.getVoices() || [];
+      this.voices.ca = all.filter((v) => /^ca(-|$)/.test(norm(v.lang)));
+      this.voices.en = all.filter((v) => norm(v.lang) === 'en-us');
+      return all.length;
     },
 
     /** Torna a llegir la llista de veus (p. ex. després que els pares n'instal·lin una). */
     refresh() {
       if (!this.supported) return this.status();
-      const all = synth.getVoices() || [];
-      this.voices.ca = all.filter((v) => norm(v.lang).startsWith('ca'));
-      this.voices.en = all.filter((v) => norm(v.lang) === 'en-us');
+      this._read();
       OM.bus.emit('voices', this.status());
       return this.status();
     },
@@ -86,7 +98,7 @@
 
     status() {
       const ca = this.voiceFor('ca'), en = this.voiceFor('en');
-      return { supported: this.supported, ca: !!ca, en: !!en, caName: ca ? ca.name : '', enName: en ? en.name : '', caList: this.voices.ca.map((v) => v.name), enList: this.voices.en.filter((v) => !NOVELTY.test(v.name)).map((v) => v.name) };
+      return { supported: this.supported, ca: !!ca && !this.failed.ca, en: !!en && !this.failed.en, caName: ca ? ca.name : '', enName: en ? en.name : '', caList: this.voices.ca.map((v) => v.name), enList: this.voices.en.filter((v) => !NOVELTY.test(v.name)).map((v) => v.name) };
     },
 
     /** Cal cridar-ho dins d'un gest de l'usuari (clic/tecla) per complir les restriccions d'autoplay. */
@@ -120,15 +132,21 @@
       return out;
     },
 
+    _setFailed(lang, on) {
+      if (this.failed[lang] === on) return;
+      this.failed[lang] = on;
+      OM.bus.emit('voices', this.status());
+    },
+
     /** Pronuncia una sola frase. Resol quan acaba (o en cas d'error / sense veu). */
     _utter(text, lang, opts) {
       return new Promise((resolve) => {
         const voice = this.voiceFor(lang);
+        const readTime = Math.min(2500, 400 + text.length * 40);   // sense veu: temps per llegir el subtítol
         OM.bus.emit('speech:start', { text, lang, missing: !voice });
         if (!this.supported || !voice || !text) {
           if (!voice && this.supported) OM.bus.emit('speech:missing', lang);
-          // Sense veu: deixem temps per llegir el subtítol.
-          return setTimeout(resolve, Math.min(2500, 400 + text.length * 40));
+          return setTimeout(resolve, readTime);
         }
         const st = OM.store.state.settings;
         const u = new SpeechSynthesisUtterance(text);
@@ -143,8 +161,13 @@
         const finish = () => { if (done) return; done = true; clearTimeout(safety); resolve(); };
         // Xarxa de seguretat: alguns navegadors no disparen onend.
         const safety = setTimeout(finish, 2500 + (text.length * 95) / u.rate);
-        u.onend = finish;
-        u.onerror = finish;
+        u.onend = () => { this._setFailed(lang, false); finish(); };
+        u.onerror = (e) => {
+          if (!VOICE_ERRORS.includes(e && e.error)) return finish();
+          this._setFailed(lang, true);
+          OM.bus.emit('speech:start', { text, lang, missing: true });
+          setTimeout(finish, readTime);
+        };
         if (opts.onBoundary) u.onboundary = (e) => { if (e.name === 'word' || e.name === undefined) opts.onBoundary(e.charIndex, e.charLength); };
         try { synth.speak(u); } catch (e) { finish(); }
       });
@@ -154,12 +177,16 @@
     async say(items, opts) {
       opts = opts || {};
       if (!Array.isArray(items)) items = [items];
-      items = items.filter(Boolean).map((it) => (typeof it === 'string' ? { text: it, lang: 'ca' } : it));
+      items = items.filter(Boolean).map((it) => (typeof it === 'string' ? { text: it, lang: 'ca' } : it))
+        .map((it) => (it.lang === 'en' ? Object.assign({}, it, { text: OM.tapText(it.text) }) : it));
       const wasBusy = this.supported && (synth.speaking || synth.pending);
       if (!opts.queue) this.cancel();
       const token = ++this._queueToken;
       // Chrome a vegades descarta una locució que arriba just després de cancel(): esperem un moment.
       if (wasBusy && !opts.queue) await OM.util.sleep(80);
+      // Tauleta amb l'app amagada: els contes, cançons i converses esperen que l'infant hi torni.
+      if (OM.touch() && document.hidden) await new Promise((r) => document.addEventListener('visibilitychange', r, { once: true }));
+      if (token !== this._queueToken) return false;
       if (this.supported) { try { synth.resume(); } catch (e) { /* res */ } }
       this.speaking = true;
       for (const it of items) {

@@ -51,7 +51,14 @@
       this.updateBar();
 
       document.addEventListener('keydown', (e) => this.onKey(e), true);
-      ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { this.lastInput = Date.now(); OM.speech.unlock(); OM.sound.unlock(); }, true));
+      // La veu i el so només es poden activar dins d'un gest. Amb el dit, el navegador no el dona per bo fins que s'aixeca (pointerup).
+      ['pointerdown', 'pointerup', 'keydown'].forEach((ev) => document.addEventListener(ev, (e) => {
+        this.lastInput = Date.now();
+        if (ev === 'pointerdown' && e.pointerType !== 'mouse') return;
+        OM.speech.unlock(); OM.sound.unlock();
+      }, true));
+      // Tauleta: mantenir el dit a sobre d'un dibuix no ha d'obrir cap menú del navegador.
+      document.addEventListener('contextmenu', (e) => { if (OM.touch() && !e.target.closest('input, textarea, .parents, .modal')) e.preventDefault(); });
       // Comptador de temps actiu (només si la pestanya és visible i hi ha hagut activitat recent).
       setInterval(() => {
         if (document.visibilityState !== 'visible' || !this.area) return;

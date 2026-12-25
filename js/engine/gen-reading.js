@@ -255,7 +255,7 @@
     const L = ctx.level;
     const pool = wordsFor(L, (w) => w.w.length <= 8 && !/[·]/.test(w.w));
     const w = pickWord(ctx, pool);
-    return { kind: 'type', item: key(w), lang: 'ca', say: [I('Escriu', 'Type'), ca(w.w), I('amb el teclat. Prem Enter quan acabis.', 'on the keyboard. Press Enter when you finish.')], prompt: { html: '<div class="pic-mid">' + V.emo(w.e) + '</div>', sayBtn: [ca(w.w)] },
+    return { kind: 'type', item: key(w), lang: 'ca', say: [I('Escriu', 'Type'), ca(w.w), OM.touch() ? I('amb les lletres. Prem el botó verd quan acabis.', 'with the letters. Press the green button when you finish.') : I('amb el teclat. Prem Enter quan acabis.', 'on the keyboard. Press Enter when you finish.')], prompt: { html: '<div class="pic-mid">' + V.emo(w.e) + '</div>', sayBtn: [ca(w.w)] },
       answer: w.w, showLetters: L <= 3, model: L <= 2, strict: L >= 5,
       hint: [ca(w.s.join('... '))], praise: [ca(w.w + '!')] };
   };

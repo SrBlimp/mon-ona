@@ -16,7 +16,7 @@
       musicGain.gain.value = 0;
       musicGain.connect(master);
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   }
 
@@ -59,7 +59,8 @@
   // Música: arpegi pentatònic suau, generat per franges perquè no es repeteixi exactament.
   const SCALE = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 587.3, 659.3];
   function scheduleMusic() {
-    if (!ctx) return;
+    // Amb l'app amagada el rellotge de l'àudio s'atura: les notes s'acumularien i sonarien totes de cop en tornar.
+    if (!ctx || (OM.touch() && document.hidden)) return;
     const t0 = ctx.currentTime + 0.05;
     const chord = [0, 2, 4][Math.floor(Math.random() * 3)];
     for (let i = 0; i < 8; i++) {
@@ -106,6 +107,12 @@
       musicGain.gain.setTargetAtTime(v, ctx.currentTime, 0.2);
     },
   };
+
+  // Tauleta i mòbil: en sortir de l'app la música calla, i torna en tornar-hi (iOS deixa l'àudio en estat «interrupted»).
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx || !OM.touch()) return;
+    if (document.visibilityState === 'visible') ensure(); else ctx.suspend().catch(() => {});
+  });
 
   OM.bus.on('speech:start', () => OM.sound.duck(true));
   OM.bus.on('speech:end', () => OM.sound.duck(false));

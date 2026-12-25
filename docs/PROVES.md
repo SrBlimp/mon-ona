@@ -33,6 +33,7 @@ Els scripts són a `tests/` i es poden tornar a executar.
 | v2.0 · Compatibilitat | `migration_v2.py`: progrés creat amb la 1.6.4 (25 parades de números, compres, drac, veus, PIN...) → publicació de la 2.0 al mateix lloc → es conserva tot, les 25 parades surten fetes i la següent és la 26; importació d'una còpia JSON de la 1.6.4 | ✅ |
 | v2.0 · Idioma | `lang_all.py`: en mode català no hi ha cap frase en anglès al món de la lògica, i en mode anglès cap en català | ✅ |
 | v2.0 · Pantalles | Revisió visual de les 101 parades noves a 1512×945 (MacBook), 1180×820 i 820×1180 (iPad) i 390×844 (mòbil) | ✅ |
+| v2.24 · Tauletes | `tablet_test.py` (veus que arriben tard, codis `ca_ES`, veus que fallen, teclat propi, «Tap», pantalles que hi caben) i `responsive_audit.py` amb mides reals d'Android i d'iPad amb la barra del navegador. Chrome d'Android emulat: veus catalana i anglesa, un sol toc, escriure sense el teclat del sistema, arrossegar peces, girar la pantalla. Safari del simulador d'iPad: veus detectades, teclat i ajuda (sense tocs) | ✅ |
 | Regles de seguretat (RLS) | `supabase/schema.sql` executat en un PostgreSQL 16 real amb rols `anon`/`authenticated`: cada família només veu i modifica els seus infants; una altra família no pot llegir, canviar, esborrar ni crear dades d'altri; l'administrador ho llegeix tot però no pot modificar res d'altri; sense sessió no s'hi pot accedir | ✅ |
 | Núvol (Supabase) | Amb un client de Supabase simulat que aplica les mateixes regles RLS: el login és la primera pantalla i no es pot jugar ni entrar al panell sense sessió; la sessió es recorda en reobrir el navegador; servidor inaccessible en obrir l'app → es juga amb les dades del dispositiu; sessió invalidada → torna a demanar el login; tancar sessió torna al login sense esborrar dades; compte sense infants → es crea el primer infant a la pantalla d'inici; contrasenya errònia, pujar el progrés local com a infant nou (sense el PIN), afegir/canviar/esborrar infants (cal escriure ESBORRAR), canvi de nom des del Perfil, selector «Qui juga avui?», canvi d'infant conservant el progrés de cadascun, pujada automàtica en acabar una activitat, baixada d'una versió més nova, sense connexió (es desa en local i es puja en tornar), mode consulta només lectura, sortida automàtica del mode consulta, administrador veu totes les famílies sense modificar-les, un dispositiu d'una altra família no es puja al compte de l'administrador | ✅ (no s'ha provat contra un servidor Supabase real des de l'entorn de proves) |
 | Actualitzacions | Amb un servidor que imita GitHub Pages (memòria cau de 10 minuts): en publicar una versió nova, el service worker baixa els fitxers nous i no els de la memòria cau del navegador (`tests/sw_update.py`) | ✅ (corregit a la v1.6.2: abans la versió nova podia quedar amb el CSS antic) |
@@ -42,8 +43,8 @@ Els scripts són a `tests/` i es poden tornar a executar.
 
 ## Limitacions detectades
 
-- **Tauleta i mòbil:** s'han provat amb Chrome emulant pantalles tàctils (iPad i mòbil). No s'ha pogut provar en un iPad o
-  un telèfon reals ni amb Safari d'iPadOS/iOS: cal una prova manual, especialment d'arrossegar peces amb el dit.
+- **Tauleta i mòbil:** des de la v2.24 s'ha provat amb el Chrome d'una tauleta Android emulada (Android 15, tocs i arrossegaments del sistema)
+  i amb el Safari del simulador d'iPad. No s'ha provat en cap aparell físic, ni en una tauleta Samsung: hi cal una prova manual.
 - **Arrossegar amb el dit** es basa en Pointer Events (com al trackpad); les proves automàtiques fan servir el mode «tocar i
   col·locar», que funciona igual a tots els dispositius.
 

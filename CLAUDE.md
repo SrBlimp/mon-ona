@@ -125,7 +125,8 @@ OM_URL=http://localhost:8001/index.html python3 variety_test.py  # varietat de l
 OM_URL=http://localhost:8001/index.html python3 plus_sweep.py   # (v2.11) parades noves de banc (385): exercicis vàlids a tots els nivells → 0 errors
 OM_URL=http://localhost:8001/index.html python3 rewards_test.py  # (v2.12) drac que creix, cofres, àlbum per pàgines, botiga per nivell i temporada, fusió; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 rewards2_test.py # (v2.13) cel d'estrelles, ous, calendari del repte del dia, premis pactats, reptes de la setmana i cartes, fusió
-OM_URL=http://localhost:8001/index.html python3 responsive_audit.py  # (v2.10) totes les parades a 9 mides (ordinador, iPad, iPhone vertical/horitzontal) → 0 problemes; VIEWS=... GRADES=...
+OM_URL=http://localhost:8001/index.html python3 responsive_audit.py  # (v2.10) totes les parades a 6 mides (14 de disponibles amb VIEWS: ordinador, iPad, Android, iPhone; vertical/horitzontal) → 0 problemes; VIEWS=... GRADES=...
+OM_URL=http://localhost:8001/index.html python3 tablet_test.py   # (v2.24) iPad i Android: veus, ajuda, teclat propi, tocs i pantalles que hi caben senceres
 OM_URL=http://localhost:8001/index.html python3 drag_stuck.py    # (v2.13.2) arrossegar: cap peça flotant enganxada (DOM mogut, multitoc, blur, canvi de pantalla, fora de la finestra)
 OM_URL=http://localhost:8001/index.html python3 sky_back.py      # (v2.13.2) el cel d'estrelles té «Tornar» (Trofeus amb la mateixa pestanya, casa) i no hereta .sky dels globus
 OM_URL=http://localhost:8001/index.html python3 album_themes_test.py  # (v2.14) temes de l'àlbum (clàssic, superherois, futbol), tria d'equip, carta especial, fusió; captures a SHOTS=...
@@ -141,6 +142,8 @@ node --experimental-strip-types roles_db_test.mjs  # (v2.21) permisos: SQL en un
 `OM._dbg` exposa l'exercici actual (resposta correcta) per a les proves. Si afegeixes classes CSS que només fa servir el JS com a «ganxo»,
 afegeix-les a `IGNORE` de `css_audit.py`. Mides de revisió visual: 1512×945 (MacBook, principal), 1180×820 i 820×1180 (iPad), 393×852 i 852×393 (iPhone vertical i horitzontal).
 Responsive (v2.10): l'ordinador no ha de canviar mai; les regles de pantalla petita van dins de `@media (max-width: 1100px)`, `(max-width: 700px)` o `(max-height: 500px) and (orientation: landscape)` (iPhone girat).
+Tauletes (v2.24): en horitzontal, regles dins de `(pointer: coarse) and (orientation: landscape) and (min-height: 501px) and (max-height: 760px)`. Al JS, `OM.touch()` i `OM.platform()`
+(l'iPad es presenta com un Mac: no miris mai el `userAgent` sol), `util.onHover` en lloc de `mouseenter` (a l'iPad obligaria a tocar dues vegades) i `OM.tapText` per als textos «Click» que no passen per `OM.L`.
 
 ## Desplegament
 
