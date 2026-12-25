@@ -328,7 +328,7 @@
       kind: 'arrows', mode: 'follow', w, h, start, goal: p, steps, words, lang,
       hero: '🐰', target: '🥕',
       say: intro.concat([{ text: words[steps[0]], lang }]),
-      hint: [touch ? T('Les fletxes són els botons de sota del dibuix.', 'The arrows are the buttons below the picture.') : T('Les fletxes són a baix a la dreta del teclat.', 'The arrow keys are at the bottom right of the keyboard.')],
+      hint: [touch ? T('Les fletxes són els botons grossos, al costat o a sota del dibuix.', 'The arrows are the big buttons, next to the picture or below it.') : T('Les fletxes són a baix a la dreta del teclat.', 'The arrow keys are at the bottom right of the keyboard.')],
     };
   };
 

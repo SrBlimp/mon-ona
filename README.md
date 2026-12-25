@@ -79,7 +79,7 @@ Els mateixos passos són dins de l'aplicació, amb botons per provar cada veu: *
 
 ### Tauleta o mòbil Android
 
-1. Instal·leu o actualitzeu [Reconeixement i síntesi de parla de Google](https://play.google.com/store/apps/details?id=com.google.android.tts) (gratuïta; moltes tauletes ja la porten).
+1. Instal·leu o actualitzeu [Reconeixement i síntesi de parla de Google](https://play.google.com/store/apps/details?id=com.google.android.tts) (gratuïta; a la botiga pot sortir com a «Speech Recognition & Synthesis»; moltes tauletes ja la porten).
 2. A la configuració de la tauleta, busqueu **text a parla** i obriu **Sortida de text a parla**. A **Motor preferent**, trieu el de Google (el motor propi d'algunes marques, com Samsung, pot no tenir català).
 3. Rodeta ⚙️ del costat del motor → **Instal·la dades de veu** → baixeu **català (Espanya)** i **anglès (Estats Units)**.
 4. Torneu a l'aplicació i premeu **Provar**. A Android una veu pot sortir a la llista sense estar baixada: si falla, l'aplicació ho avisa.

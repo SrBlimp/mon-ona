@@ -182,7 +182,7 @@
     android: {
       name: 'Tauleta o mòbil Android',
       steps: [
-        'Instal·leu o actualitzeu l\'aplicació gratuïta ' + mn('Reconeixement i síntesi de parla de Google', 'Reconocimiento y síntesis de voz de Google') + ': <a href="https://play.google.com/store/apps/details?id=com.google.android.tts" target="_blank" rel="noopener noreferrer">obrir-la a Google Play</a>. Moltes tauletes ja la porten.',
+        'Instal·leu o actualitzeu l\'aplicació gratuïta ' + mn('Reconeixement i síntesi de parla de Google', 'Reconocimiento y síntesis de voz de Google') + ' (a la botiga pot sortir com a «Speech Recognition &amp; Synthesis»): <a href="https://play.google.com/store/apps/details?id=com.google.android.tts" target="_blank" rel="noopener noreferrer">obrir-la a Google Play</a>. Moltes tauletes ja la porten.',
         'Obriu la configuració de la tauleta i, a la lupa 🔍, busqueu ' + mn('text a parla', 'texto a voz') + '. S\'obrirà ' + mn('Sortida de text a parla', 'Salida de conversión de texto a voz') + '.',
         'A ' + mn('Motor preferent', 'Motor preferido') + ' trieu el de <b>Google</b>. Les tauletes Samsung en porten un de propi que pot no tenir català.',
         'Toqueu la rodeta ⚙️ del costat del motor → ' + mn('Instal·la dades de veu', 'Instalar datos de voz') + ' i baixeu ' + mn('català (Espanya)', 'catalán (España)') + ' i ' + mn('anglès (Estats Units)', 'inglés (Estados Unidos)') + '.',
