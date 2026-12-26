@@ -170,6 +170,12 @@
     if (/Macintosh/.test(ua)) return 'mac';
     return /Windows/.test(ua) ? 'windows' : 'other';
   };
+  /* v2.26: instal·lar l'app. Chrome (Android, ordinador) dona un avís que permet oferir un botó; a l'iPad i l'iPhone s'ha de fer a mà. */
+  OM.installed = () => navigator.standalone === true ||
+    (!document.fullscreenElement && ['standalone', 'fullscreen'].some((m) => window.matchMedia('(display-mode: ' + m + ')').matches));
+  OM.installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); OM.installPrompt = e; OM.bus.emit('install'); });
+  window.addEventListener('appinstalled', () => { OM.installPrompt = null; OM.bus.emit('install'); });
   /** Instruccions en anglès: amb el dit es diu «tap», no «click» (en català ja es diu «toca»). */
   OM.tapText = (t) => (OM.touch() ? String(t).replace(/\bClick/g, 'Tap').replace(/\bclick\b/g, 'tap') : t);
 
@@ -201,5 +207,5 @@
   OM.setDocTitle = () => { try { document.title = 'El món ' + OM.deName(); } catch (e) { /* res */ } };
 
   OM.util = util;
-  OM.VERSION = '2.25.3';
+  OM.VERSION = '2.26.0';
 })();

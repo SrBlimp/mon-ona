@@ -465,7 +465,7 @@
             prompt: { html: '<div class="clues">' + cs.map((c) => '<span class="clue">🔎 ' + U.esc(isEn() ? c.en : c.ca) + '</span>').join('') + '</div>' },
             options: U.shuffle(opts).map((a) => ({ value: a.e, html: emo(a.e), say: [isEn() ? { text: a.en, lang: 'en' } : { text: a.ca, lang: 'ca' }] })), answer: ans.e,
             hint: [T('Fes servir les pistes una a una per descartar animals.', 'Use the clues one by one to rule out animals.')],
-            praise: [T('Era ' + art(ans) + '! Ets una gran detectiu!', 'It was the ' + ans.en + '! You are a great detective!')],
+            praise: [T('Era ' + art(ans) + '! Has resolt el misteri!', 'It was the ' + ans.en + '! You solved the mystery!')],
           };
         }
       }

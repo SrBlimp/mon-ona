@@ -56,15 +56,43 @@
   async function askPin() {
     const st = OM.store.state.settings;
     const a = U.rand(3, 9), b = U.rand(2, 9);
+    const account = OM.cloud.configured && OM.cloud.signedIn;
     const ok = await OM.ui.modal({
       title: '🔒 Zona per als pares', cls: 'pin',
       html: '<p>Introduïu el PIN per entrar.</p><input id="pin-in" class="pin-input" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN">' +
         (!st.pinChanged ? '<p class="muted">PIN inicial: <b>1234</b>. Canvieu-lo a Configuració.</p>' : '') +
-        '<p class="muted small">Si no recordeu el PIN, resoleu: ' + a + ' × ' + b + ' = <input id="pin-math" class="pin-math" inputmode="numeric" maxlength="3" aria-label="Resultat"></p><p class="pin-err" aria-live="polite"></p>',
-      buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Entrar', value: 'try', cls: 'primary' }], cancelValue: false,
+        // v2.26: amb compte, el PIN es recupera amb la contrasenya (un infant de 3r ja sap multiplicar).
+        (account ? '' : '<p class="muted small">Si no recordeu el PIN, resoleu: ' + a + ' × ' + b + ' = <input id="pin-math" class="pin-math" inputmode="numeric" maxlength="3" aria-label="Resultat"></p>'),
+      buttons: [{ label: 'Cancel·lar', value: false }].concat(account ? [{ label: 'No recordo el PIN', value: 'forgot' }] : [], { label: 'Entrar', value: 'try', cls: 'primary' }), cancelValue: false,
     });
     if (!ok) return false;
+    if (ok === 'forgot') return recoverPin();
     return checkPin(null, a * b);
+  }
+  /** v2.26: PIN oblidat: es demana la contrasenya del compte i se'n posa un de nou. */
+  async function recoverPin() {
+    const C = OM.cloud, email = C.user.email;   // si la sessió es tanca mentrestant, C.user desapareix
+    let err = '';
+    for (;;) {
+      const ok = await OM.ui.modal({
+        title: '🔑 PIN oblidat', cls: 'pin',
+        html: '<p>Escriviu la contrasenya del compte <b>' + U.esc(email) + '</b> i un PIN nou.</p>' +
+          '<label class="pin-lab">Contrasenya <input id="rp-pass" type="password" autocomplete="new-password"></label>' +
+          '<label class="pin-lab">PIN nou (de 4 a 8 xifres) <input id="rp-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label>' +
+          '<p class="pin-err" role="alert">' + U.esc(err) + '</p>',
+        buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Desar i entrar', value: true, cls: 'primary' }], cancelValue: false,
+      });
+      if (!ok) return false;
+      const v = OM.ui.modalValues, pin = v['rp-pin'].replace(/\D/g, '');
+      if (pin.length < 4) { err = 'El PIN ha de tenir com a mínim 4 xifres.'; continue; }
+      try { await C.checkPassword(email, v['rp-pass']); } catch (ex) {
+        if (C.blocked) { OM.ui.toast(ex.message, 4500); OM.ui.go('start'); return false; }
+        err = ex.message; continue;
+      }
+      OM.store.change((s) => { s.settings.pin = pin; s.settings.pinChanged = true; }, { now: true });
+      OM.ui.toast('PIN canviat ✔');
+      return true;
+    }
   }
   function checkPin(_, prod) {
     const st = OM.store.state.settings;
@@ -653,10 +681,10 @@
             (C.status.state === 'error' ? '<p class="warnbox">' + U.esc(C.status.msg) + '</p>' : '');
           return;
         }
-        if (!C.signedIn) {
-          b.innerHTML = '<h2>Compte i infants</h2><p>Inicieu sessió amb el correu i la contrasenya del compte de la família per guardar el progrés al núvol i consultar-lo des de qualsevol dispositiu.</p>' +
+        if (!C.signedIn || C.expired) {
+          b.innerHTML = '<h2>Compte i infants</h2>' + (C.expired ? '<p class="warnbox">' + U.esc(C.offlineMsg()) + '</p>' : '') + '<p>Inicieu sessió amb el correu i la contrasenya del compte de la família per guardar el progrés al núvol i consultar-lo des de qualsevol dispositiu.</p>' +
             '<form class="pform loginform" id="login"><fieldset><legend>Iniciar sessió</legend>' +
-            '<label>Correu <input id="lg-email" type="email" autocomplete="username" required></label>' +
+            '<label>Correu <input id="lg-email" type="email" autocomplete="username" value="' + U.esc(C.expired ? C.user.email || '' : '') + '" required></label>' +
             '<label>Contrasenya <input id="lg-pass" type="password" autocomplete="current-password" required></label>' +
             '<button class="btn primary" type="submit" id="lg-go">Entrar</button><p class="lg-err warnbox hidden" aria-live="polite"></p></fieldset></form>' +
             '<p class="muted small">Els comptes els crea l\'administrador. Si no recordeu la contrasenya, demaneu-li que la canviï.</p>';
@@ -668,7 +696,10 @@
               await C.signIn(U.$('#lg-email', b).value, U.$('#lg-pass', b).value);
               await afterLogin();
               draw();
-            } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'Entrar'; }
+            } catch (ex) {
+              if (C.blocked && !C.user) { OM.ui.toast(ex.message, 4500); OM.ui.go('start'); return; }
+              err.textContent = ex.message; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'Entrar';
+            }
           };
           return;
         }
@@ -677,8 +708,8 @@
         const statusTxt = { idle: '✅ Sincronitzat' + (st.at ? ' (' + U.fmtDate(st.at) + ')' : ''), pending: '⏳ Pendent de pujar', error: '⚠️ ' + (st.msg || 'Error de sincronització'), signedout: '', off: '' }[st.state] || '';
         b.innerHTML = '<h2>Compte i infants</h2>' +
           '<div class="kpis">' + kpi('Compte', C.user.email) + kpi('En aquest dispositiu juga', linked ? s.profile.name : (C.foreignLink() ? s.profile.name + ' (d\'un altre compte)' : 'Cap infant del compte (dades locals)')) + kpi('Estat', linked ? statusTxt : '—') + (C.isAdmin ? kpi('Rol', 'Superadministrador') : C.isManager ? kpi('Rol', 'Administrador') : '') + '</div>' +
-          '<div class="bkbtns"><button class="btn" id="ac-sync">🔄 Sincronitzar ara</button><button class="btn" id="ac-out">Tancar sessió</button></div>' +
-          '<h3>Dispositius amb la sessió oberta</h3><p class="muted small">Ordinadors, tauletes i mòbils on s\'ha entrat amb aquest compte. Si en tanqueu un, deixarà de sincronitzar en menys d\'una hora i demanarà el correu i la contrasenya; el que s\'hi hagi jugat es queda guardat en aquell dispositiu.</p>' +
+          '<div id="ac-inst"></div><div class="bkbtns"><button class="btn" id="ac-sync">🔄 Sincronitzar ara</button><button class="btn" id="ac-out">Tancar sessió</button></div>' +
+          '<h3>Dispositius amb la sessió oberta</h3><p class="muted small">Ordinadors, tauletes i mòbils on s\'ha entrat amb aquest compte. Si en tanqueu un, deixarà de sincronitzar en menys d\'una hora. L\'infant hi podrà continuar jugant, però el progrés no es pujarà fins que un adult hi torni a entrar.</p>' +
           '<div id="sess"><p class="muted">Carregant…</p></div><div class="bkbtns"><button class="btn" id="ac-others">🚪 Tancar la sessió en tots els altres dispositius</button></div>' +
           '<h3>Infants del compte</h3><div class="scroll"><table class="tbl"><thead><tr><th>Nom</th><th>Nen/nena</th><th>Curs</th><th>Últim desament al núvol</th><th></th></tr></thead><tbody>' +
           (C.children.length ? C.children.map((c) => '<tr><td><b>' + U.esc(c.name) + '</b>' + (c.id === linked ? ' <span class="chip ok">juga aquí</span>' : '') + '</td><td>' + (c.gender === 'm' ? 'Nen' : 'Nena') + '</td><td>' + gradeName(c.id === linked ? s.profile.grade || c.grade : c.grade) + '</td><td>' + (c.saved_at ? U.fmtDate(Date.parse(c.saved_at)) : '—') + '</td><td class="acts">' +
@@ -697,9 +728,10 @@
             '<form class="pform" id="addacc"><fieldset><legend>Afegir un compte de família</legend><label>Correu <input id="aa-email" type="email" autocomplete="off" required></label>' +
             '<label>Contrasenya <input id="aa-pass" type="text" autocomplete="new-password" minlength="8" maxlength="72" required></label><button class="btn" type="button" id="aa-gen">🎲 Generar</button>' +
             '<button class="btn primary" type="submit" id="aa-go">➕ Crear el compte</button></fieldset><p class="muted small">Apunteu-vos la contrasenya per donar-la a la família: després no es pot tornar a veure. Mínim 8 caràcters.</p></form>' : '');
+        OM.installTip(U.$('#ac-inst', b));
         const busy = async (btn, fn) => { const t = btn.textContent; btn.disabled = true; btn.textContent = '…'; try { await fn(); } catch (ex) { OM.ui.toast(ex.message, 4000); } finally { btn.disabled = false; btn.textContent = t; } };
         U.$('#ac-sync', b).onclick = (e) => busy(e.target, async () => { await C.refreshChildren(); const r = await C.syncActive(); await C.flush(); OM.ui.toast({ pulled: 'S\'ha baixat la versió més nova del núvol', pushed: 'Progrés pujat al núvol', same: 'Ja estava sincronitzat', skip: 'Res a sincronitzar', error: C.status.msg }[r] || 'Fet'); draw(); });
-        U.$('#ac-out', b).onclick = async () => { const ok = await OM.ui.modal({ title: 'Tancar sessió?', html: '<p>Caldrà tornar a entrar el correu i la contrasenya per jugar en aquest ordinador. El progrés es manté guardat al dispositiu i al núvol.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar sessió', value: true, cls: 'primary' }], cancelValue: false }); if (ok) { await C.signOut(); OM.ui.go('start'); } };
+        U.$('#ac-out', b).onclick = async () => { const ok = await OM.ui.modal({ title: 'Tancar sessió?', html: '<p>Caldrà tornar a entrar el correu i la contrasenya per jugar en aquest dispositiu. El progrés es manté guardat al dispositiu i al núvol.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar sessió', value: true, cls: 'primary' }], cancelValue: false }); if (ok) { await C.signOut(); OM.ui.go('start'); } };
         // v2.17: dispositius amb la sessió oberta (supabase/v2.17-sessions.sql). Si les funcions no hi són, només queda el botó de tancar-les totes.
         const sessBox = U.$('#sess', b);
         const drawSessions = async () => {
@@ -716,7 +748,7 @@
           U.$$('[data-sout]', sessBox).forEach((y) => {
             y.onclick = async () => {
               const x = list.find((z) => z.id === y.dataset.sout);
-              const ok = await OM.ui.modal({ title: 'Tancar la sessió?', html: '<p>Es tancarà la sessió a <b>' + U.esc(x.device.name) + '</b>. En menys d\'una hora deixarà de sincronitzar i demanarà el correu i la contrasenya. El progrés que hi hagi es queda guardat en aquell dispositiu.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar la sessió', value: true, cls: 'primary' }], cancelValue: false });
+              const ok = await OM.ui.modal({ title: 'Tancar la sessió?', html: '<p>Es tancarà la sessió a <b>' + U.esc(x.device.name) + '</b>. En menys d\'una hora deixarà de sincronitzar. S\'hi podrà continuar jugant, però el progrés no es pujarà fins que un adult hi torni a entrar.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar la sessió', value: true, cls: 'primary' }], cancelValue: false });
               if (!ok) return;
               busy(y, async () => { await C.revokeSession(x.id); OM.ui.toast('Sessió tancada: ' + x.device.name, 4000); await drawSessions(); });
             };
@@ -725,7 +757,7 @@
         drawSessions();
         U.$('#ac-others', b).onclick = async (e) => {
           const btn = e.currentTarget;
-          const ok = await OM.ui.modal({ title: 'Tancar la sessió en els altres dispositius?', html: '<p>Aquest dispositiu continuarà connectat. Els altres deixaran de sincronitzar en menys d\'una hora i demanaran el correu i la contrasenya. El progrés que hi hagi es queda guardat en cada dispositiu.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar-les', value: true, cls: 'primary' }], cancelValue: false });
+          const ok = await OM.ui.modal({ title: 'Tancar la sessió en els altres dispositius?', html: '<p>Aquest dispositiu continuarà connectat. Els altres deixaran de sincronitzar en menys d\'una hora. S\'hi podrà continuar jugant, però el progrés no es pujarà fins que un adult hi torni a entrar.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar-les', value: true, cls: 'primary' }], cancelValue: false });
           if (!ok) return;
           busy(btn, async () => { await C.signOutOthers(); OM.ui.toast('Sessió tancada en els altres dispositius ✔', 4000); await drawSessions(); });
         };

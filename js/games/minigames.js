@@ -98,7 +98,7 @@
         OM.mascot.mood('cheer', 900);
         flash = { t: 30, ok: true };
         if (score >= goal) { setTimeout(() => finish(), 900); return; }
-        OM.speech.say([OM.mascot.praise(area === 'en' && OM.enLang.mode() !== 'ca')]).then(() => { if (alive) setTimeout(newQ, 300); });
+        OM.speech.say([OM.mascot.praise(area === 'en' && OM.enLang.mode() !== 'ca', area)]).then(() => { if (alive) setTimeout(newQ, 300); });
       } else {
         b.pop = -1; wrongs++; roundWrong++;
         OM.sound.play('oops');
@@ -189,7 +189,7 @@
         OM.sound.play('pop'); OM.sound.play('star');
         const r = b.getBoundingClientRect(); OM.fx.burst(r.left + r.width / 2, r.top + r.height / 2, '✨');
         if (score >= goal) { alive = false; setTimeout(() => done({ n: goal, first, errors: wrongs }), 900); return; }
-        OM.speech.say([OM.mascot.praise(area === 'en' && OM.enLang.mode() !== 'ca')]).then(() => { if (alive) newQ(); });
+        OM.speech.say([OM.mascot.praise(area === 'en' && OM.enLang.mode() !== 'ca', area)]).then(() => { if (alive) newQ(); });
       } else {
         wrongs++; roundWrong++;
         b.classList.add('nope'); setTimeout(() => b.classList.remove('nope'), 500);
@@ -306,7 +306,7 @@
           OM.sound.play('star'); OM.mascot.mood('cheer', 900);
           const r = he.getBoundingClientRect(); OM.fx.burst(r.left + r.width / 2, r.top, '⭐');
           if (rounds >= goal) { alive = false; setTimeout(() => done({ n: goal, first, errors: wrongs }), 900); return; }
-          OM.speech.say([OM.mascot.praise(area === 'en' && OM.enLang.mode() !== 'ca')]).then(() => { if (alive) newRound(); });
+          OM.speech.say([OM.mascot.praise(area === 'en' && OM.enLang.mode() !== 'ca', area)]).then(() => { if (alive) newRound(); });
         } else {
           wrongs++; roundWrong++;
           OM.sound.play('oops');

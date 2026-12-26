@@ -99,11 +99,34 @@
       '</g></svg>';
   }
 
-  const PRAISE_CA = ['Molt bé, {n}!', 'Ho has aconseguit!', '{gran}', 'Fantàstic, {n}!', 'Genial!', 'Bravo, {n}!', 'Que bé ho fas!', 'Increïble!', 'Perfecte!', 'Molt ben fet!'];
-  const PRAISE_EN = ['Great job, {n}!', 'Awesome!', 'You did it!', 'Excellent!', 'Super!', 'Well done, {n}!', 'Fantastic!', 'Way to go!'];
+  /* Elogis (v2.26). «{nena|nen}» tria la forma segons el perfil. Curts: se senten després de cada encert i no han de frenar el joc. */
+  const PRAISE_CA = ['Molt bé, {n}!', 'Ho has aconseguit!', 'Fantàstic, {n}!', 'Genial!', 'Bravo, {n}!', 'Que bé ho fas!', 'Increïble!', 'Perfecte!', 'Molt ben fet!',
+    'Magnífic!', 'Espectacular!', 'Així es fa, {n}!', 'Visca, {n}!', 'Ho has clavat!', 'Quina bona feina!', 'Ho fas de meravella!', 'Quin talent, {n}!', 'Ets una passada, {n}!',
+    'Cada dia en saps més!', 'Que bé que ho has pensat!', 'Quin cap més despert!', 'Ja ho tens!', 'Xoca-la, {n}!', 'Quin equip que fem!',
+    'Ets {una gran exploradora|un gran explorador}!', 'Ets {una gran investigadora|un gran investigador}!', 'Ets {una gran inventora|un gran inventor}!', 'Ets {una gran aventurera|un gran aventurer}!',
+    'Ets {una campiona|un campió}!', 'Ets {una heroïna|un heroi}!', 'Ets un crac, {n}!', 'Que {llesta|llest} que ets!'];
+  const PRAISE_EN = ['Great job, {n}!', 'Awesome!', 'You did it!', 'Excellent!', 'Super!', 'Well done, {n}!', 'Fantastic!', 'Way to go!',
+    'Amazing!', 'Wonderful!', 'Brilliant!', 'You nailed it!', 'Good thinking!', 'Nice work, {n}!', 'You rock, {n}!', 'High five, {n}!', 'You got it!', 'You learn more every day!', 'We make a great team!',
+    'You\'re a great explorer!', 'You\'re a great inventor!', 'You\'re a great investigator!', 'You\'re a champion!', 'You\'re a hero, {n}!'];
+  /** Elogis propis de cada món: [català, anglès]. */
+  const PRAISE_AREA = {
+    read: [['Ets {una gran lectora|un gran lector}!', 'Les lletres són amigues teves!'], ['You\'re a great reader!', 'Letters are your friends!']],
+    math: [['Els números són amics teus!', 'Quin cap per als números!'], ['Numbers are your friends!', 'You\'re a math star!']],
+    en: [['Quin bon anglès!', 'Que bé que entens l\'anglès!'], ['Your English is great!', 'You\'re an English star!']],
+    logic: [['Ets {una gran detectiva|un gran detectiu}!', 'Cap misteri se\'t resisteix!'], ['You\'re a great detective!', 'No mystery can stop you!']],
+    feel: [['Quin cor més gran que tens!', 'Que bé que entens els altres!'], ['You have a big heart!', 'You understand others so well!']],
+    sci: [['Ets {una gran científica|un gran científic}!', 'Que bé que observes!'], ['You\'re a great scientist!', 'You notice everything!']],
+    soc: [['Que bé que coneixes el món!', 'Ets {una gran viatgera|un gran viatger}!'], ['You know the world so well!', 'You\'re a great traveler!']],
+    art: [['Ets {una|un} gran artista!', 'Quin ull d\'artista!'], ['You\'re a great artist!', 'You have an artist\'s eye!']],
+    robot: [['Ets {una gran programadora|un gran programador}!', 'Penses com {una enginyera|un enginyer}!'], ['You\'re a great programmer!', 'You think like an engineer!']],
+    abac: [['Ets {una mestra|un mestre} de l\'àbac!', 'Com domines l\'àbac!'], ['You\'re an abacus master!', 'You rock at the abacus!']],
+  };
   const ENCOURAGE = ['Gairebé! Torna-ho a provar.', 'Pensa-hi una mica més, {n}.', 'Ups! Prova una altra vegada.', 'No passa res, tornem-hi!', 'Quasi, quasi! Una altra vegada.', 'Tu pots, {n}!'];
   const ENCOURAGE_EN = ['Almost! Try again.', 'Think a little more, {n}.', 'Oops! Try one more time.', 'That\'s okay, let\'s try again!', 'So close! One more time.', 'You can do it, {n}!'];
-  const fill = (s) => s.replace('{n}', OM.store.name).replace('{gran}', OM.G('Ets una gran exploradora!', 'Ets un gran explorador!'));
+  const fill = (s) => s.replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, fem, masc) => OM.G(fem, masc)).replace('{n}', () => OM.store.name);
+  /** Una frase a l'atzar que no hagi sortit entre les últimes 12. */
+  const recent = [];
+  const pickNew = (list) => { const t = U.pick(list.filter((x) => !recent.includes(x))); recent.push(t); if (recent.length > 12) recent.shift(); return t; };
 
   const mascot = {
     COLORS, HATS, ACCS, svg,
@@ -141,7 +164,13 @@
       this.el.classList.remove('dance'); void this.el.offsetWidth; this.el.classList.add('dance');
       clearTimeout(this._danceT); this._danceT = setTimeout(() => this.el.classList.remove('dance'), ms || 2400);
     },
-    praise(english) { english = english || OM.isEn(); const list = english ? PRAISE_EN : PRAISE_CA; return { text: fill(U.pick(list)), lang: english ? 'en' : 'ca' }; },
+    /** Elogi després d'un encert. `area` (opcional): també poden sortir els del seu món. `short`: només els curts, si després se n'explica la resposta. */
+    praise(english, area, short) {
+      english = english || OM.isEn();
+      const own = PRAISE_AREA[area];
+      const all = (english ? PRAISE_EN : PRAISE_CA).concat(own ? own[english ? 1 : 0] : []).map(fill);
+      return { text: pickNew(short ? all.filter((t) => t.length <= 22) : all), lang: english ? 'en' : 'ca' };
+    },
     encourage() { const e = OM.isEn(); return { text: fill(U.pick(e ? ENCOURAGE_EN : ENCOURAGE)), lang: e ? 'en' : 'ca' }; },
   };
 

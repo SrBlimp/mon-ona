@@ -79,13 +79,20 @@ Amb Supabase configurat, **no es pot jugar sense haver iniciat sessió**:
 3. Després:
    - compte **sense cap infant** → es demana el nom i si és nen o nena, i l'infant es crea al núvol;
    - compte amb **un infant** → botó «Juguem!»;
-   - compte amb **més d'un** → «Qui juga avui?» amb els noms.
+   - compte amb **més d'un** → «Qui juga avui?» amb el nom i el drac de cadascun; des de l'inici es canvia amb «👥 Canviar».
 4. Des de Pares → **☁️ Compte i infants** podeu **afegir més infants**, canviar-los el nom o el gènere, o esborrar-los.
    **Tancar sessió** només es pot fer des d'aquí (amb el PIN): es torna a la pantalla d'inici de sessió i el progrés queda guardat
    al dispositiu i al núvol, però no es pot jugar fins que algú torni a entrar.
 - **Sense Internet:** si l'ordinador ja havia iniciat sessió alguna vegada, es pot jugar igualment amb les dades del dispositiu
   i el progrés es puja quan torna la connexió. Sense cap sessió prèvia, cal connexió per entrar la primera vegada.
-- Si canvieu la contrasenya d'una família a Supabase, els seus dispositius tornaran a demanar-la la propera vegada que s'obrin amb connexió.
+- **Sessió caducada o tancada des d'un altre dispositiu (v2.26)**, també quan es canvia la contrasenya: l'infant pot continuar jugant amb les
+  dades del dispositiu i un avís demana a un adult que torni a entrar. En entrar-hi, es puja el que ha jugat l'infant actiu; el dels germans es puja quan es tornen a triar. Si entra un altre compte, el
+  que faltava per pujar queda guardat al dispositiu fins que torni a entrar el primer.
+- **Compte deshabilitat (v2.26):** en aquell dispositiu ja no es pot jugar i la pantalla d'inici ho explica; el progrés no s'esborra.
+  El dispositiu se n'assabenta en renovar la sessió (com a màxim al cap d'una hora) i li cal connexió: sense Internet, o si la sessió ja havia
+  caducat abans, no ho sap fins que un adult prova d'entrar-hi. Un compte **esborrat** es veu igual que una sessió caducada.
+- **PIN oblidat (v2.26):** a la pantalla del PIN, «No recordo el PIN» → contrasenya del compte i PIN nou (cal connexió).
+- **A l'iPad i a Android** convé instal·lar l'app a la pantalla d'inici: l'app explica com es fa.
 - Si `js/config.js` és buit, l'app funciona com abans, sense comptes i només amb les dades del dispositiu.
 5. El superadministrador veu, a la mateixa pestanya, la secció **Administració: tots els infants** → *Veure progrés* obre el resum,
    els conceptes i l'historial d'aquell infant en **mode consulta** (no es pot modificar res). *Sortir de la consulta* torna a les vostres dades.
@@ -110,8 +117,8 @@ que s'executa als servidors de Supabase): és l'única peça que té la clau sec
 |---|---|
 | Crear | Compte ja confirmat (no s'envia cap correu). Contrasenya de 8 caràcters com a mínim; apunteu-la per donar-la a la família. |
 | Canviar el correu | Immediat, sense correu de confirmació. La família entra amb el correu nou i la mateixa contrasenya. |
-| Canviar la contrasenya | Els dispositius on ja s'havia entrat la demanaran quan caduqui la sessió. |
-| Deshabilitar / Habilitar | El compte no pot iniciar sessió, però no s'esborra res (infants i progrés es conserven). Els dispositius on ja s'havia entrat deixen de sincronitzar en caducar la sessió (≤ 1 hora). Es torna a habilitar amb un clic. |
+| Canviar la contrasenya | Els dispositius on ja s'havia entrat la demanaran quan caduqui la sessió; mentrestant s'hi pot continuar jugant. |
+| Deshabilitar / Habilitar | El compte no pot iniciar sessió, però no s'esborra res (infants i progrés es conserven). Els dispositius on ja s'havia entrat deixen de sincronitzar i de deixar jugar en renovar la sessió (≤ 1 hora, amb connexió). Es torna a habilitar amb un clic. |
 | Esborrar | Cal escriure **ELIMINAR**. S'esborren també els seus infants i tot el seu progrés del núvol. **No es pot desfer.** |
 
 ### Administradors (v2.21)

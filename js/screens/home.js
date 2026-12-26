@@ -13,10 +13,36 @@
     logic: ['🌈 La vall dels colors', '🌲 El bosc dels misteris', '🤖 Les muntanyes dels robots', '🏴‍☠️ L\'illa dels pirates', '🏰 El castell de les estrelles'],
   };
 
+  /** Drac d'un infant a partir del seu estat (o el de sempre). Els id dels degradats no es poden repetir a la pàgina. */
+  function petOf(s, id) {
+    const pet = (s && s.inventory && s.inventory.pet) || { color: 'color-green' };
+    const n = 'kp-' + String(id).replace(/[^\w-]/g, '') + '-';
+    const stage = s ? OM.rewards.stageOf(OM.rewards.levelOf(s.wallet.xp)) : 1;
+    return OM.mascot.svg({ mood: 'happy', pet, stage }).replace(/ id="/g, ' id="' + n).replace(/url\(#/g, 'url(#' + n);
+  }
+
+  /** v2.26: consell per instal·lar l'app a la tauleta o al mòbil. L'omple i l'actualitza; retorna com deixar d'escoltar. */
+  OM.installTip = (box) => {
+    const draw = () => {
+      const ios = OM.platform() === 'ios', and = OM.platform() === 'android';
+      if (OM.installed() || !(ios || and)) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div class="inst-tip"><b>📲 Millor amb la icona a la pantalla d\'inici</b><p>' +
+        (ios ? 'Toqueu <b>Compartir</b> i després <b>«Afegeix a la pantalla d\'inici»</b>. Obriu l\'app des de la icona i entreu-hi. Si només s\'obre des del navegador, l\'iPad o l\'iPhone poden tancar la sessió quan passen uns quants dies sense jugar.'
+          : OM.installPrompt ? 'Es veu més gran i s\'obre amb un sol toc.' : 'Al menú <b>⋮</b> del navegador, trieu <b>«Afegeix a la pantalla d\'inici»</b> o <b>«Instal·la l\'aplicació»</b>. Es veu més gran i s\'obre amb un sol toc.') + '</p>' +
+        (and && OM.installPrompt ? '<button type="button" class="btn" data-inst>Instal·lar l\'app</button>' : '') + '</div>';
+      const b = U.$('[data-inst]', box);
+      if (b) b.onclick = () => { const ev = OM.installPrompt; OM.installPrompt = null; ev.prompt(); draw(); };
+    };
+    draw();
+    const off = OM.bus.on('install', () => { if (box.isConnected) draw(); else off(); });
+    return off;
+  };
+
   /* ---------- Pantalla d'inici (desbloqueja l'àudio amb el primer gest) ---------- */
   OM.screens.start = {
     noMascot: true,
-    render(root) {
+    /** p.login: tornar a entrar quan la sessió ha caducat (es pot deixar per a més tard). */
+    render(root, p) {
       const st = OM.store.state;
       const CL = OM.cloud;
       const cloudOn = CL.configured;
@@ -26,13 +52,13 @@
       let mode;
       if (!cloudOn) mode = st.profile.nameSet ? 'play' : 'name';
       else if (!CL.ready) mode = 'wait';
-      else if (!CL.signedIn) mode = 'login';
+      else if (!CL.signedIn || (CL.expired && ((p && p.login) || (!linked && !kids.length)))) mode = 'login';
       else if (kids.length > 1) mode = 'pick';
-      else if (!kids.length && !linked) mode = 'name';
+      else if (!kids.length && !linked) mode = CL.childrenKnown ? 'name' : 'wait';   // sense la llista no es demana el nom: es crearia un infant repetit
       else mode = 'play';
 
       let busy = false;
-      const sig = () => [OM.cloud.ready, OM.cloud.checking, OM.cloud.signedIn, OM.cloud.children.map((c) => c.id + c.name + c.gender).join('|'), OM.cloud.linkedChildId()].join('#');
+      const sig = () => [OM.cloud.ready, OM.cloud.checking, OM.cloud.signedIn, OM.cloud.expired, OM.cloud.childrenKnown, OM.cloud.children.map((c) => c.id + c.name + c.gender).join('|'), OM.cloud.linkedChildId()].join('#');
       const sig0 = sig();
       const offs = [
         OM.bus.on('cloud', () => { if (!busy && sig() !== sig0) OM.ui.go('start'); }),
@@ -43,14 +69,21 @@
       const shownName = mode === 'play' ? (linked || !kids.length ? st.profile.name : kids[0].name) : '';
       let gender = st.profile.gender || 'f';
       const body = {
-        wait: '<p class="start-hint">Un moment…</p>',
+        wait: '<p class="start-hint" id="st-wait">Un moment…</p>',
         login: '<form class="namebox loginbox" id="loginform" autocomplete="on">' +
-          '<p class="nb-q">👋 Hola!</p><p class="lb-adult">Aquesta part la fa un adult: entreu el correu i la contrasenya de la família.<br>Només cal fer-ho la primera vegada en aquest ordinador.</p>' +
-          '<input id="lg-email" class="nb-input" type="email" autocomplete="username" placeholder="Correu electrònic" required>' +
-          '<input id="lg-pass" class="nb-input" type="password" autocomplete="current-password" placeholder="Contrasenya" required>' +
-          '<button class="btn primary huge" id="lg-go" type="submit">Entrar</button><p class="lb-err" aria-live="polite"></p></form>',
+          '<p class="nb-q">' + (CL.expired ? '🔑 Cal tornar a entrar' : '👋 Hola!') + '</p><p class="lb-adult">' +
+          (CL.blocked ? '<b>Aquest compte està deshabilitat.</b> Parleu amb la persona que us l\'ha creat. El progrés no s\'ha esborrat.'
+            : CL.expired ? 'Aquesta part la fa un adult. La sessió d\'aquest dispositiu s\'ha tancat; el que s\'hi ha jugat està guardat aquí.'
+              : 'Aquesta part la fa un adult: entreu el correu i la contrasenya de la família.<br>Normalment només cal fer-ho una vegada en cada dispositiu.') + '</p>' +
+          '<input id="lg-email" class="nb-input" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" aria-label="Correu electrònic" placeholder="Correu electrònic" value="' + U.esc(CL.expired ? CL.user.email || '' : '') + '" required>' +
+          '<span class="lb-pass"><input id="lg-pass" class="nb-input" type="password" autocomplete="current-password" aria-label="Contrasenya" placeholder="Contrasenya" required>' +
+          '<button type="button" class="lb-eye" id="lg-eye" aria-pressed="false" aria-label="Mostrar la contrasenya" title="Mostrar la contrasenya">👁️</button></span>' +
+          '<p class="lb-err" aria-live="polite"></p>' +
+          '<div class="lb-btns">' + (CL.expired && (linked || kids.length) ? '<button class="btn" id="lg-later" type="button">Ara no</button>' : '') + '<button class="btn primary huge" id="lg-go" type="submit">Entrar</button></div>' +
+          '<details class="lb-help"><summary>No recordo la contrasenya</summary><p>Demaneu-ne una de nova a la persona que us ha creat el compte. El progrés no es perd.</p></details>' +
+          '<div id="lg-inst"></div></form>',
         pick: '<div class="kidpick"><p class="nb-q">Qui juga avui?</p><div class="kp-list">' +
-          kids.map((c) => '<button class="btn huge kp-kid nav-item' + (c.id === linked ? ' on' : '') + '" data-kid="' + c.id + '">' + (c.gender === 'm' ? '👦 ' : '👧 ') + U.esc(c.name) + '</button>').join('') +
+          kids.map((c) => '<button class="kp-kid nav-item' + (c.id === linked ? ' on' : '') + '" data-kid="' + c.id + '"><span class="kp-pet"></span><b>' + U.esc(c.name) + '</b></button>').join('') +
           '</div></div><p class="start-hint">Tria el teu nom</p>',
         name: '<form class="namebox" id="nameform" autocomplete="off">' +
           '<label for="kid-name" class="nb-q">Com et dius?</label>' +
@@ -66,11 +99,13 @@
       root.innerHTML = '<div class="start">' +
         '<div class="start-sky"><span class="cloud c1">☁️</span><span class="cloud c2">☁️</span><span class="cloud c3">☁️</span></div>' +
         '<h1 class="logo">El món<br><span id="logo-name"></span></h1>' +
-        (mode === 'login' ? '' : '<div class="start-mascot">' + OM.mascot.svg({ mood: 'happy' }) + '</div>') + body + '</div>';
+        (mode === 'login' || mode === 'pick' ? '' : '<div class="start-mascot">' + OM.mascot.svg({ mood: 'happy' }) + '</div>') + body +
+        (CL.expired && mode !== 'login' ? '<button class="voice-warn nav-item" id="relogin">🔑 Per als pares: cal tornar a entrar al compte. Toqueu aquí.</button>' : '') + '</div>';
+      if (U.$('#relogin', root)) U.$('#relogin', root).onclick = () => { if (!busy) OM.ui.go('start', { login: true }); };
       const logo = U.$('#logo-name', root);
       // A la pantalla del nom, el gènere triat encara no és al perfil (amb núvol no es desa fins a crear l'infant): el passem explícit.
-      const boy = () => (mode === 'name' ? gender === 'm' : undefined);
-      const drawLogo = (nm) => { logo.textContent = (nm || '').trim() ? OM.deName(nm.trim(), boy()) : (mode === 'name' ? OM.deName('…', boy()) : (mode === 'play' ? OM.deName(shownName) : (mode === 'login' ? '' : 'de…'))); };
+      const boy = () => (mode === 'name' ? gender === 'm' : mode === 'play' && !linked && kids.length ? kids[0].gender === 'm' : undefined);
+      const drawLogo = (nm) => { logo.textContent = (nm || '').trim() ? OM.deName(nm.trim(), boy()) : (mode === 'name' ? OM.deName('…', boy()) : (mode === 'play' ? OM.deName(shownName, boy()) : (mode === 'login' ? '' : 'de…'))); };
       drawLogo(mode === 'play' ? shownName : '');
 
       const start = () => {
@@ -79,35 +114,70 @@
         OM.ui._greet = true;
         OM.ui.go('home');
       };
-      const fail = (ex) => { OM.ui.toast(ex.message, 4500); busy = false; };
+      /** Error en triar infant. Si mentrestant la sessió ha canviat (caducada, compte deshabilitat), cal tornar a pintar la pantalla. */
+      const fail = (ex) => { OM.ui.toast(ex.message, 4500); busy = false; if (sig() !== sig0) OM.ui.go('start'); };
 
-      if (mode === 'wait') return { destroy };
+      if (mode === 'wait') {
+        const w = U.$('#st-wait', root);
+        const load = async () => {   // si va bé, l'avís «cloud» torna a pintar la pantalla
+          const ok = await Promise.race([CL.refreshChildren().then(() => true, () => false), U.sleep(8000)]);
+          if (ok || !w.isConnected) return;
+          w.innerHTML = 'No s\'han pogut carregar els infants del compte. Comproveu la connexió a Internet.<br>' +
+            '<button class="btn big nav-item" id="st-retry">🔄 Torna-ho a provar</button> <button class="btn big nav-item" id="st-out">Entrar amb un altre compte</button>';
+          U.$('#st-retry', w).onclick = () => { w.textContent = 'Un moment…'; load(); };
+          U.$('#st-out', w).onclick = async () => { w.textContent = 'Un moment…'; await CL.signOut(); if (w.isConnected) OM.ui.go('start'); };
+        };
+        if (CL.signedIn) load();
+        return { destroy };
+      }
 
       if (mode === 'login') {
         const err = U.$('.lb-err', root), btn = U.$('#lg-go', root);
+        const email = U.$('#lg-email', root), pass = U.$('#lg-pass', root), eye = U.$('#lg-eye', root);
+        eye.onclick = () => {
+          const show = pass.type === 'password';
+          pass.type = show ? 'text' : 'password';
+          eye.setAttribute('aria-pressed', show);
+          eye.title = show ? 'Amagar la contrasenya' : 'Mostrar la contrasenya';
+          eye.setAttribute('aria-label', eye.title);
+        };
+        if (U.$('#lg-later', root)) U.$('#lg-later', root).onclick = () => { if (!busy) OM.ui.go('start'); };
+        // Amb la sessió caducada, no: a l'iPad la icona té les dades a part i el que s'ha jugat aquí encara no s'ha pujat.
+        if (!CL.expired) offs.push(OM.installTip(U.$('#lg-inst', root)));
         U.$('#loginform', root).onsubmit = async (e) => {
           e.preventDefault();
           if (busy) return;
           busy = true; btn.disabled = true; btn.textContent = 'Entrant…'; err.textContent = '';
           try {
-            await CL.signIn(U.$('#lg-email', root).value, U.$('#lg-pass', root).value);
+            await CL.signIn(email.value, pass.value);
             await OM.parents.afterLogin();
             busy = false; OM.ui.go('start');
-          } catch (ex) { busy = false; btn.disabled = false; btn.textContent = 'Entrar'; err.textContent = ex.message; }
+          } catch (ex) {
+            busy = false;
+            if (CL.blocked && sig() !== sig0) { OM.ui.go('start'); return; }   // el compte que jugava aquí està deshabilitat
+            btn.disabled = false; btn.textContent = 'Entrar'; err.textContent = ex.message;
+          }
         };
-        setTimeout(() => { const f = U.$('#lg-email', root); if (f && f.isConnected) f.focus(); }, 80);
+        // Amb el dit no s'enfoca res: s'obriria el teclat i taparia la pantalla abans de llegir-la.
+        if (!OM.touch()) setTimeout(() => { const f = email.value ? pass : email; if (f.isConnected) f.focus(); }, 80);
         return { destroy };
       }
 
       if (mode === 'pick') {
         const btns = U.$$('.kp-kid', root);
+        // Cada infant amb el seu drac, si ha jugat en aquest dispositiu; si no, amb el drac de sempre.
+        btns.forEach(async (x) => {
+          const id = x.dataset.kid;
+          const s = id === linked ? st : await OM.store.storage.getChildCache(id).catch(() => null);
+          U.$('.kp-pet', x).innerHTML = petOf(s, id);
+        });
         btns.forEach((x) => {
           x.onclick = async () => {
             if (busy) return;
             busy = true; OM.speech.unlock(); OM.sound.unlock(); OM.sound.play('click');
-            btns.forEach((y) => { y.disabled = true; }); x.classList.add('on'); x.textContent += ' …';
+            btns.forEach((y) => { y.disabled = true; }); x.classList.add('on', 'wait');
             try { await CL.useChild(x.dataset.kid); OM.setDocTitle(); }
-            catch (ex) { fail(ex); btns.forEach((y) => { y.disabled = false; }); return; }
+            catch (ex) { fail(ex); x.classList.remove('wait'); btns.forEach((y) => { y.disabled = false; y.classList.toggle('on', y.dataset.kid === linked); }); return; }
             start();
           };
         });
@@ -249,7 +319,7 @@
       root.innerHTML = '<div class="home">' +
         '<div id="vslot">' + voiceWarn() + '</div>' +
         (s.meta.recovered ? '<button class="voice-warn nav-item" id="rwarn">ℹ️ Per als pares: s\'han recuperat dades després d\'un problema. Toqueu aquí.</button>' : '') +
-        '<h1 class="hello">Hola, <span>' + U.esc(n) + '</span>! On anem avui?</h1>' +
+        '<h1 class="hello">Hola, <span>' + U.esc(n) + '</span>! On anem avui?' + (OM.cloud.signedIn && OM.cloud.children.length > 1 ? ' <button class="kid-switch nav-item" id="kswitch">👥 Canviar</button>' : '') + '</h1>' +
         (areas.length ? '<div class="worlds n' + areas.length + '">' + worlds + '</div>' : '<p class="start-hint">Encara estem preparant els mons d\'aquest curs. Mentrestant, els pares poden triar un altre curs a Pares → Configuració.</p>') +
         OM.bonus.homePills() +
         (rec ? '<button class="rec nav-item" id="rec"><span class="rec-ic">' + rec.unit.icon + '</span><span class="rec-tx">' + U.esc(OM.PetArt()) + ' et proposa: <b>' + U.esc(rec.unit.title) + '</b> <small>' + U.esc(C().worlds[rec.area].title) + '</small></span><span class="rec-go">▶</span></button>' : '') +
@@ -280,6 +350,7 @@
         };
       });
       if (rec) U.$('#rec', root).onclick = () => OM.ui.startUnit(rec.unit);
+      if (U.$('#kswitch', root)) U.$('#kswitch', root).onclick = () => { OM.sound.play('click'); OM.ui.go('start'); };
       OM.chestUI.bind(root, 'home');
       OM.bonus.bindHome(root);
       const slot = U.$('#vslot', root);

@@ -94,7 +94,7 @@ Els mateixos passos són dins de l'aplicació, amb botons per provar cada veu: *
 ## Panell per als pares
 
 Botó **Pares** a dalt a la dreta. PIN inicial: **1234** (canvieu-lo a Configuració). És una barrera infantil, no una mesura de seguretat;
-si l'oblideu, el diàleg també accepta el resultat d'una multiplicació.
+si l'oblideu, premeu «No recordo el PIN» i poseu-ne un de nou amb la contrasenya del compte (sense Supabase, el diàleg accepta el resultat d'una multiplicació).
 
 Recomanació important: **exporteu una còpia de seguretat (JSON) un cop al mes** i guardeu-la fora de l'ordinador.
 Esborrar les dades del navegador esborra el progrés (si teniu Supabase activat, es pot recuperar iniciant sessió de nou).

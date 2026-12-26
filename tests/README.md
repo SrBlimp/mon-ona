@@ -30,6 +30,8 @@ python3 name_test.py      # nom i nen/nena al primer accés, persistència i can
 python3 sw_update.py      # en publicar una versió nova, el service worker agafa els fitxers nous (imita la memòria cau de GitHub Pages)
 python3 css_audit.py      # classes que el codi fa servir però que no tenen estil (sense navegador)
 python3 cloud_test.py     # sincronització amb Supabase (client simulat a supabase_mock.js): famílies, infants, administrador, mode consulta
+python3 praise_test.py    # (v2.26) elogis d'en Marrac: femení/masculí, ca/en, propis de cada món, sense repetir-se de seguida
+python3 login_test.py     # (v2.26) inici de sessió amb la llibreria real de Supabase i un servidor simulat: sessió caducada, compte deshabilitat, sense connexió, PIN oblidat, triar infant; SHOTS=dir
 python3 sync_merge.py     # (v2.10.1) dos dispositius amb el mateix infant (dos perfils de navegador): res es perd, es fusiona; OM.merge
 python3 admin_accounts.py  # comptes de família (v2.4): crear, canviar correu/contrasenya, esborrar (Edge Function simulada a supabase_mock.js)
 python3 practice_test.py  # (v2.22) prova de nivell, pràctica i informe per parades a tots els mons

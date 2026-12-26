@@ -50,6 +50,8 @@
     async replace(newState, reason) {
       if (this.readOnly) this.endView();   // mai substituir l'estat mentre es consulta un altre infant
       await this.storage.snapshot(this.state, 'abans de ' + (reason || 'substituir'));
+      // Una còpia restaurada o importada mana sobre el núvol: no es fusiona com si fos d'un altre dispositiu.
+      if (newState.cloud && /^(importació|restauració)$/.test(reason || '')) { delete newState.cloud.baseAt; delete newState.cloud.sentAt; }
       this.state = newState;
       await this.storage.saveNow(this.state, reason || 'substitució');
       OM.bus.emit('state', this.state);

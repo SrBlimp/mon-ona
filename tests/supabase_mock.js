@@ -90,7 +90,9 @@
   }
 
   window.supabase = {
-    createClient() {
+    createClient(url, key, opts) {
+      // v2.26: client d'un sol ús per comprovar la contrasenya (cloud.checkPassword): no toca la sessió desada.
+      const once = !!(opts && opts.auth && opts.auth.persistSession === false);
       const listeners = [];
       const me = () => { const s = sess(); return s ? s.user.id : null; };
       return {
@@ -111,6 +113,7 @@
             const u = users(load()).find((x) => x.email === email && x.pw === password);
             if (!u) return { data: {}, error: { message: 'Invalid login credentials' } };
             if (u.disabled) return { data: {}, error: { message: 'User is banned' } };
+            if (once) return { data: { user: { id: u.id, email: u.email } }, error: null };
             // v2.17: cada entrada crea una sessió (com auth.sessions), amb el navegador que l'ha oberta.
             const db = load(); db.sessions = db.sessions || [];
             const now = new Date().toISOString();
@@ -122,6 +125,7 @@
             return { data: { user: s.user, session: s }, error: null };
           },
           async signOut(opts) {
+            if (once) return { error: null };
             const cur = sess(), db = load(), scope = (opts && opts.scope) || 'global';
             if (cur && db.sessions) {
               db.sessions = db.sessions.filter((x) => x.user_id !== cur.user.id || (scope === 'others' && x.id === cur.sid) || (scope === 'local' && x.id !== cur.sid));

@@ -97,12 +97,13 @@ async def main():
         check('only current device left', len(r) == 1 and 'aquest dispositiu' in r[0], str(r))
         check('still signed in here', await pg.evaluate('!!OM.cloud.user') and await pg.locator('#ac-others').count() == 1)
 
-        # 4) Aquest dispositiu tancat des d'un altre: en tornar a obrir, cal entrar; les dades locals es mantenen
+        # 4) Aquest dispositiu tancat des d'un altre: en tornar a obrir es pot jugar i un avís demana entrar (v2.26); les dades locals es mantenen
         await pg.evaluate("""(() => { const d = JSON.parse(localStorage.getItem('MOCKDB')); const me = JSON.parse(localStorage.getItem('MOCKSESSION')).sid;
             d.sessions = d.sessions.filter(s => s.id !== me); localStorage.setItem('MOCKDB', JSON.stringify(d)); })()""")
-        await pg.goto(URL); await pg.wait_for_selector('#loginform')
-        check('revoked device asks to sign in', await pg.locator('#loginform').count() == 1)
+        await pg.goto(URL); await pg.wait_for_selector('#relogin')
+        check('revoked device asks to sign in', await pg.evaluate('OM.cloud.signedIn && OM.cloud.expired'))
         check('local progress kept after remote close', await pg.evaluate('OM.store.state.wallet.stars') == 9)
+        await pg.click('#relogin'); await pg.wait_for_selector('#loginform')
 
         # 5) Sense les funcions SQL: avís i el botó de tancar els altres funciona igualment
         await pg.fill('#lg-email', 'pares1@exemple.cat'); await pg.fill('#lg-pass', 'clau1'); await pg.click('#lg-go')

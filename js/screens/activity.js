@@ -40,7 +40,7 @@
             const errors = st.errors + (info.extraErrors || 0);
             if (!ex.noScore) sess.record(ex, { errors, hints: st.hints });
             const english = ex.area === 'en' && OM.enLang.english(ex.level);
-            const praise = [OM.mascot.praise(english)].concat(ex.praise || []);
+            const praise = [OM.mascot.praise(english, ex.area, !!(ex.praise || []).length)].concat(ex.praise || []);
             const t0 = Date.now();
             Promise.race([OM.speech.say(praise), U.sleep(3200)]).then(() => {
               const wait = Math.max(0, 700 - (Date.now() - t0));

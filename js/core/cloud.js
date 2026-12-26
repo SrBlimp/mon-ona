@@ -23,15 +23,23 @@
   const LS_MANAGER = 'om:cloud:manager';  // v2.21: administrador dels comptes que ha creat
   const LS_USER = 'om:cloud:user';        // últim usuari que ha iniciat sessió (per jugar sense connexió)
 
+  const LS_OUT = 'om:cloud:out';          // v2.26: la sessió s'ha tancat expressament (Pares → Tancar sessió), no ha caducat
+  const LS_AUTH = 'om-supabase-auth';     // on la llibreria desa la sessió
+
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* res */ } };
+
+  const EXPIRED = 'La sessió s\'ha tancat: un adult ha de tornar a entrar. Mentrestant, el progrés es guarda en aquest dispositiu.';
+  /** El servidor diu que el compte està deshabilitat? Mai per una paraula solta: un filtre de xarxa o un proxy també pot dir «banned». */
+  const isBanned = (e) => !!e && (e.error_code === 'user_banned' || e.code === 'user_banned' || /^(invalid refresh token: )?user (is )?banned$/i.test(String(e.msg || e.message || e.error_description || '').trim()));
+  const isNetError = (e) => /failed to fetch|network|load failed|fetch/i.test(String((e && e.message) || e || ''));
 
   function friendlyError(e) {
     const m = String((e && (e.message || e.error_description || e.msg)) || e || '');
     if (/invalid login credentials/i.test(m)) return 'Correu o contrasenya incorrectes.';
-    if (/banned/i.test(m)) return 'Aquest compte està deshabilitat. Parleu amb l\'administrador.';
+    if (isBanned(e)) return 'Aquest compte està deshabilitat. Parleu amb l\'administrador.';
     if (/email not confirmed/i.test(m)) return 'Aquest usuari no està confirmat. A Supabase, en crear-lo, marqueu «Auto Confirm User».';
-    if (/failed to fetch|network|load failed|fetch/i.test(m)) return 'No hi ha connexió amb el servidor. Es continua jugant amb les dades locals.';
+    if (isNetError(m)) return 'No hi ha connexió amb el servidor. Es continua jugant amb les dades locals.';
     if (/jwt|token/i.test(m)) return 'La sessió ha caducat. Torneu a iniciar sessió.';
     if (/row-level security|permission/i.test(m)) return 'No hi ha permís per fer aquesta acció.';
     return m || 'Error desconegut.';
@@ -80,12 +88,20 @@
     isAdmin: false,           // superadministrador
     isManager: false,         // administrador: només els comptes que ha creat ell (v2.21)
     children: [],
+    childrenKnown: false,     // v2.26: la llista d'infants d'aquest compte s'ha pogut carregar alguna vegada (buida no vol dir que no en tingui cap)
     status: { state: 'off', at: 0, msg: '' },
     _pendingEnv: null,
     _timer: null,
     _skipPush: false,
     _chain: Promise.resolve(),
     _deferred: false,
+    offline: false,           // l'usuari és l'últim conegut: es juga amb les dades del dispositiu i no se sincronitza
+    expired: false,           // v2.26: `offline` perquè la sessió ha caducat o s'ha tancat des d'un altre dispositiu (no per falta de connexió)
+    blocked: false,           // v2.26: el servidor ha dit que el compte està deshabilitat: no es pot jugar
+    _abort: new AbortController(),   // v2.26: per aturar una renovació o un tancament de sessió que s'allarga (_dropAuth)
+    _deadToken: '',
+    _closing: false,
+    _bases: {},               // v2.26: base que fa servir aquesta pestanya per a cada infant (_ancestor)
     checking: false,          // v2.10.1: comprovant el núvol en obrir l'app (la pantalla d'inici espera)
 
     get signedIn() { return !!this.user; },
@@ -111,15 +127,23 @@
       this.configured = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
       if (!this.configured) { this.ready = true; this.setStatus('off'); return; }
       try {
+        if (lsGet(LS_OUT)) lsSet(LS_AUTH, null);   // es va tancar a posta i no es va poder acabar (sense connexió): que no torni a sortir oberta
         if (!window.supabase) await loadScript('js/vendor/supabase.js');
         this.client = window.supabase.createClient(cfg.supabaseUrl.trim(), cfg.supabaseAnonKey.trim(), {
-          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'om-supabase-auth' },
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: LS_AUTH },
           // En amagar o tancar la pàgina, la pujada es fa amb `keepalive` perquè el navegador l'acabi encara que la pàgina es congeli.
           // El límit de `keepalive` és de 64 KB: si el cos és més gran, es fa una petició normal.
           global: { fetch: (url, opts) => {
             const body = opts && opts.body;
             const small = typeof body === 'string' && body.length < 60000;
-            return fetch(url, cloud._leaving && small ? Object.assign({}, opts, { keepalive: true }) : opts);
+            const refresh = /grant_type=refresh_token/.test(url);
+            if (refresh && cloud._deadToken && String(body).includes(cloud._deadToken)) return Promise.reject(new TypeError('Failed to fetch'));
+            if (/\/logout\?scope=global/.test(url) && !cloud._closing) return Promise.reject(new TypeError('Failed to fetch'));   // un tancament vell que ha trobat la sessió nova
+            const extra = {};
+            if (cloud._leaving && small) extra.keepalive = true;
+            if (refresh || /\/logout/.test(url)) extra.signal = cloud._abort.signal;
+            const req = fetch(url, Object.assign({}, opts, extra));
+            return refresh ? req.then(cloud._checkBanned) : req;
           } },
         });
       } catch (e) { this.configured = false; this.ready = true; this.setStatus('error', 'No s\'ha pogut carregar la llibreria de Supabase.'); return; }
@@ -133,28 +157,36 @@
       this.user = session ? session.user : null;
       if (session) lsSet(LS_USER, { id: session.user.id, email: session.user.email });
       const err = res && res.error;
-      const netProblem = failed || !res || res.timeout || !navigator.onLine || (err && (err.name === 'AuthRetryableFetchError' || !err.status || err.status >= 500));
-      if (!this.user && netProblem) {
-        const last = lsGet(LS_USER);
-        if (last && last.id) { this.user = last; this.offline = true; }
+      // Sense sessió desada ni error, no n'hi ha cap per renovar: s'ha tancat, encara que ara no hi hagi connexió.
+      const netProblem = failed || !res || res.timeout || (err && (!navigator.onLine || err.name === 'AuthRetryableFetchError' || !err.status || err.status >= 500));
+      const last = lsGet(LS_USER);
+      if (!this.user && last && last.id) {
+        if (netProblem) { this.user = last; this.offline = true; } else this._sessionLost();
       }
       this.client.auth.onAuthStateChange((ev, sess) => {
+        if (sess && lsGet(LS_OUT)) return;   // una renovació mentre es tanca la sessió no la torna a obrir
         if (sess && sess.user) {
           const wasOffline = this.offline;
-          this.offline = false;
+          this.offline = false; this.blocked = false;
+          const changed = sess.user.id !== (this.user && this.user.id);
+          this.user = sess.user;   // sempre: l'administrador en pot haver canviat el correu
+          if (changed) this._loadAccount();   // abans de refrescar: és un altre compte
+          if (this.expired) { this.expired = false; this.setStatus('idle'); }   // p. ex. s'ha tornat a entrar en una altra pestanya
           if (wasOffline && this.ready) { this.refreshChildren().catch(() => {}); this.flush(); }
           lsSet(LS_USER, { id: sess.user.id, email: sess.user.email });
-          if (sess.user.id !== (this.user && this.user.id)) { this.user = sess.user; OM.bus.emit('cloud', this.status); }
+          if (changed) OM.bus.emit('cloud', this.status);
         } else if (ev === 'SIGNED_OUT' && this.user) {
-          // Sessió invalidada (p. ex. contrasenya canviada a Supabase): cal tornar a entrar.
-          this.user = null; this.offline = false; lsSet(LS_USER, null);
-          this.setStatus('signedout');
+          this._sessionLost();
+          this.setStatus(this.user ? 'pending' : 'signedout', this.offlineMsg());
         }
       });
-      const cached = lsGet(LS_CHILDREN);
-      if (this.user && cached && cached.owner === this.user.id) this.children = cached.list || [];
-      this.isAdmin = !!(this.user && lsGet(LS_ADMIN) === this.user.id);
-      this.isManager = !this.isAdmin && !!(this.user && lsGet(LS_MANAGER) === this.user.id);
+      // Una altra pestanya ha tancat la sessió a posta o ha sabut que el compte està deshabilitat: aquí tampoc es pot jugar.
+      window.addEventListener('storage', (e) => {
+        if (e.key !== LS_USER || e.newValue || !this.user) return;
+        this.user = null; this.offline = this.expired = false;
+        this.setStatus('signedout');
+      });
+      this._loadAccount();
       OM.store.storage.setRemote(this.adapter);
       window.addEventListener('online', () => this.flush());
       setInterval(() => this.flush(), 30000);
@@ -172,7 +204,7 @@
       // La pantalla d'inici no deixa jugar fins que s'ha comprovat el núvol (startupSync, des d'app.js).
       if (this.user && !this.offline && this.linkedChildId() && navigator.onLine) this.checking = true;
       this.ready = true;
-      this.setStatus(this.user ? (this.offline ? 'pending' : 'idle') : 'signedout', this.offline ? 'Sense connexió: es juga amb les dades del dispositiu.' : '');
+      this.setStatus(this.user ? (this.offline ? 'pending' : 'idle') : 'signedout', this.offlineMsg());
       if (this.user && !this.offline) { this.refreshChildren().catch(() => {}); this.checkAdmin().catch(() => {}); }
     },
 
@@ -180,10 +212,49 @@
     gate() { return this.configured && (!this.ready || !this.user || !this.linkedChildId()); },
 
     /* ---------------- Sessió ---------------- */
+    offlineMsg() { return this.expired ? EXPIRED : this.offline ? 'Sense connexió: es juga amb les dades del dispositiu.' : ''; },
+    /** v2.26: la sessió ja no val i no la pot renovar ningú sense la contrasenya.
+     *  - Compte deshabilitat, o sessió tancada des de Pares (`signOut` ho apunta a LS_OUT): no es pot jugar.
+     *  - Qualsevol altre cas (caducada, tancada des d'un altre dispositiu, contrasenya canviada): l'infant continua amb les dades
+     *    del dispositiu, sense sincronitzar, fins que un adult torna a entrar. Supabase no diferencia aquests casos. */
+    _sessionLost() {
+      const last = lsGet(LS_OUT) ? null : lsGet(LS_USER);
+      const keep = !this.blocked && !!(last && last.id);
+      this.user = keep ? last : null;
+      this.offline = this.expired = keep;
+      if (!keep) lsSet(LS_USER, null);
+    },
+    /** Infants i rol que es recorden del compte que hi ha ara: mai els d'un altre, encara que després falli la connexió. */
+    _loadAccount() {
+      const id = this.user && this.user.id, cached = lsGet(LS_CHILDREN);
+      this.childrenKnown = !!(id && cached && cached.owner === id);
+      this.children = (this.childrenKnown && cached.list) || [];
+      this.isAdmin = !!id && lsGet(LS_ADMIN) === id;
+      this.isManager = !this.isAdmin && !!id && lsGet(LS_MANAGER) === id;
+    },
+    /** La llibreria no diu per què falla una renovació: el motiu només és a la resposta del servidor. */
+    async _checkBanned(res) {
+      if (!res.ok) { try { if (isBanned(await res.clone().json())) cloud.blocked = true; } catch (e) { /* cos no JSON */ } }
+      return res;
+    },
+    /** En entrar o en comprovar la contrasenya, el servidor diu que el compte que juga aquí està deshabilitat: des d'ara no es pot jugar. */
+    _checkBannedHere(error, email) {
+      if (!isBanned(error) || !this.user || String(email).trim().toLowerCase() !== String(this.user.email || '').toLowerCase()) return;
+      this.blocked = true;
+      this._sessionLost();
+      lsSet(LS_AUTH, null);
+      this.setStatus('signedout');
+    },
     async signIn(email, password) {
+      const out = lsGet(LS_OUT);
+      lsSet(LS_OUT, null);
       const { data, error } = await this.client.auth.signInWithPassword({ email: String(email).trim(), password });
-      if (error) throw new Error(friendlyError(error));
-      this.user = data.user; this.offline = false;
+      if (error) {
+        lsSet(LS_OUT, out);
+        this._checkBannedHere(error, email);
+        throw new Error(isNetError(error) ? 'Per entrar cal connexió a Internet. Comproveu-la i torneu-ho a provar.' : friendlyError(error));
+      }
+      this.user = data.user; this.offline = this.expired = this.blocked = false;
       lsSet(LS_USER, { id: data.user.id, email: data.user.email });
       await this.refreshChildren().catch(() => {});
       await this.checkAdmin().catch(() => {});
@@ -192,16 +263,42 @@
     },
     async signOut() {
       await this.flush();
-      try { await this.client.auth.signOut(); } catch (e) { /* res */ }
-      this.user = null; this.children = []; this.isAdmin = false; this.isManager = false;
+      lsSet(LS_OUT, 1); lsSet(LS_USER, null);   // abans de tancar-la: així aquesta pestanya i les altres saben que s'ha tancat expressament
+      // Sense connexió la llibreria ho prova gairebé mig minut i no la tanca: no s'espera més de 5 s i, en aquest dispositiu, queda tancada igualment.
+      this._closing = true;
+      const done = await Promise.race([this.client.auth.signOut().then(() => true, () => true), U.sleep(5000)]);
+      this._closing = false;
+      if (!done) this._dropAuth();
+      lsSet(LS_AUTH, null);
+      this.user = null; this.offline = this.expired = false; this.children = []; this.isAdmin = false; this.isManager = false;
       lsSet(LS_CHILDREN, null); lsSet(LS_ADMIN, null); lsSet(LS_MANAGER, null); lsSet(LS_USER, null);
       this.setStatus('signedout');
+    },
+    /** Atura el tancament de sessió que ha quedat a mitges: si acabés més tard, la llibreria esborraria la sessió de qui hagi entrat després. */
+    _dropAuth() {
+      this._deadToken = (lsGet(LS_AUTH) || {}).refresh_token || '';   // la llibreria reintenta la renovació durant mig minut
+      this._abort.abort();
+      this._abort = new AbortController();
+    },
+    /** v2.26: comprova la contrasenya del compte sense tocar la sessió oberta (per recuperar el PIN). */
+    async checkPassword(email, password) {
+      const cfg = window.OM_CONFIG;
+      const c = window.supabase.createClient(cfg.supabaseUrl.trim(), cfg.supabaseAnonKey.trim(), {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'om-supabase-check' },
+      });
+      const { error } = await c.auth.signInWithPassword({ email, password });
+      if (error) {
+        this._checkBannedHere(error, email);
+        if (isNetError(error)) throw new Error('Per recuperar el PIN cal connexió a Internet.');
+        throw new Error(/invalid login/i.test(error.message) ? 'Contrasenya incorrecta.' : friendlyError(error));
+      }
+      c.auth.signOut({ scope: 'local' }).catch(() => {});   // que no quedi com un dispositiu més a la llista
     },
     /* v2.17: sessions obertes del compte en altres dispositius.
      * Tancar-les totes alhora ho fa Supabase Auth directament (`scope: 'others'`).
      * Veure-les i tancar-ne una de concreta necessita les funcions `my_sessions` i `revoke_my_session`
      * (supabase/v2.17-sessions.sql): si encara no s'han creat, `listSessions` llança un error amb `missing = true`.
-     * Un dispositiu tancat deixa de sincronitzar quan ha de renovar la sessió (com a molt 1 h): llavors demana tornar a entrar. */
+     * Un dispositiu tancat deixa de sincronitzar quan ha de renovar la sessió (com a molt 1 h): llavors avisa que un adult ha de tornar a entrar. */
     async signOutOthers() {
       const { error } = await this.client.auth.signOut({ scope: 'others' });
       if (error) throw new Error(friendlyError(error));
@@ -222,22 +319,28 @@
       if (!data) throw new Error('Aquesta sessió ja estava tancada.');
       return true;
     },
+    /** Encara és el mateix compte? Cal mirar-ho després de cada espera: mentrestant hi pot haver entrat una altra família. */
+    _sameUser(uid) { return !!this.user && this.user.id === uid; },
     async checkAdmin() {
-      const { data, error } = await this.client.from('admins').select('user_id').eq('user_id', this.user.id).maybeSingle();
+      const uid = this.user.id;
+      const { data, error } = await this.client.from('admins').select('user_id').eq('user_id', uid).maybeSingle();
       if (error) throw error;
+      if (!this._sameUser(uid)) return this.isAdmin;
       this.isAdmin = !!data;
-      lsSet(LS_ADMIN, this.isAdmin ? this.user.id : null);
+      lsSet(LS_ADMIN, this.isAdmin ? uid : null);
       // v2.21: administrador? Si encara no s'ha executat supabase/v2.21-administradors.sql, la taula no hi és: no n'hi ha cap.
-      const r = this.isAdmin ? { data: null } : await this.client.from('account_admins').select('user_id').eq('user_id', this.user.id).maybeSingle();
+      const r = this.isAdmin ? { data: null } : await this.client.from('account_admins').select('user_id').eq('user_id', uid).maybeSingle();
+      if (!this._sameUser(uid)) return this.isAdmin;
       this.isManager = !r.error && !!r.data;
-      lsSet(LS_MANAGER, this.isManager ? this.user.id : null);
+      lsSet(LS_MANAGER, this.isManager ? uid : null);
       return this.isAdmin;
     },
 
     /* ---------------- Infants del compte ---------------- */
     async refreshChildren() {
       if (!this.user) return [];
-      const { data, error } = await this.client.from('children').select('*').eq('parent_id', this.user.id).order('created_at');
+      const uid = this.user.id;
+      const { data, error } = await this.client.from('children').select('*').eq('parent_id', uid).order('created_at');
       if (error) throw new Error(friendlyError(error));
       const ids = data.map((c) => c.id);
       let saved = {};
@@ -245,8 +348,10 @@
         const r = await this.client.from('progress').select('child_id,saved_at').in('child_id', ids);
         if (!r.error) r.data.forEach((p) => { saved[p.child_id] = p.saved_at; });
       }
+      if (!this._sameUser(uid)) return this.children;
       this.children = data.map((c) => Object.assign({}, c, { saved_at: saved[c.id] || null }));
-      lsSet(LS_CHILDREN, { owner: this.user.id, list: this.children });
+      this.childrenKnown = true;
+      lsSet(LS_CHILDREN, { owner: uid, list: this.children });
       OM.bus.emit('cloud', this.status);
       return this.children;
     },
@@ -316,7 +421,30 @@
     forCloud(state) {
       const s = U.clone(state);
       delete s.settings.pin; delete s.settings.pinChanged;
+      if (s.cloud) { delete s.cloud.baseAt; delete s.cloud.sentAt; }
       return s;
+    },
+
+    /* v2.26: cada estat porta apuntat a `cloud.baseAt` quina versió del núvol (saved_at) ja té a dins. La base desada és una de sola per a
+     * tot el dispositiu i pot ser més nova que l'estat (una altra pestanya, una còpia desada en canviar d'infant) o més vella (l'app es
+     * tanca just després de fusionar): fer-la servir igualment restaria progrés o el sumaria dues vegades.
+     * `cloud.sentAt` és la data de l'última pujada començada: si el núvol la té, va arribar encara que se'n perdés la resposta. */
+    /** Avantpassat comú de l'estat `st` i el núvol: { at, state }. Sense `state`, la fusió es queda el màxim de cada comptador. */
+    _ancestor(childId, st, stored, remoteAt) {
+      const c = st.cloud || {};
+      if (c.sentAt && Math.abs(c.sentAt - remoteAt) <= 1) c.baseAt = c.sentAt;
+      if (!c.baseAt && stored) c.baseAt = stored.at;   // estat d'abans de la v2.26: es fixa ara, abans que una altra pestanya canviï la base
+      const at = c.baseAt || 0;
+      const b = [stored, this._bases[childId]].find((x) => x && Math.abs(x.at - at) <= 1);
+      if (b) this._bases[childId] = b;
+      return { at, state: b ? b.state : null };
+    },
+    /** L'estat actual ja té a dins la versió `at` del núvol. */
+    async _setBase(childId, state, at) {
+      const st = realState();
+      if (st.cloud && st.cloud.childId === childId) { st.cloud.baseAt = at; OM.store.storage.saveSync(st); }   // sense passar per `push`: no torna a pujar
+      this._bases[childId] = { at, state };
+      await OM.store.storage.putBase(childId, state, at);
     },
 
     /** Adaptador que el StorageManager crida després de cada desament local. */
@@ -409,18 +537,23 @@
       if (!childId) return 'skip';
       const pending = !!this._pendingEnv || lsGet(LS_PENDING) === childId;
       if (!force && !pending) return 'same';
-      if (!navigator.onLine || this.offline) { if (pending) this.setStatus('pending', 'Sense connexió: es pujarà quan torni Internet.'); return 'offline'; }
+      if (!navigator.onLine || this.offline) { if (pending) this.setStatus('pending', this.expired ? EXPIRED : 'Sense connexió: es pujarà quan torni Internet.'); return 'offline'; }
       this._pendingEnv = null;
-      const S = OM.store.storage;
+      const S = OM.store.storage, uid = this.user.id;
+      const moved = () => !this._sameUser(uid) || this.linkedChildId() !== childId;   // mentrestant ha entrat un altre compte o juga un altre infant
       let result = 'same';
       try {
         let state = realState();
         if (!state.cloud || state.cloud.childId !== childId) return 'skip';
-        const base = await S.getBase(childId);
         const head = await this.client.from('progress').select('saved_at').eq('child_id', childId).maybeSingle();
+        if (moved()) return 'skip';
         if (head.error) throw head.error;
         const remoteAt = head.data ? Date.parse(head.data.saved_at) : 0;
-        if (head.data && (!base || Math.abs(remoteAt - base.at) > 1)) {
+        const stored = await S.getBase(childId);
+        if (moved()) return 'skip';
+        state = realState();
+        const base = this._ancestor(childId, state, stored, remoteAt);
+        if (head.data && (!base.at || Math.abs(remoteAt - base.at) > 1)) {
           // Un altre dispositiu ha desat des de l'última sincronització d'aquest: cal fusionar.
           if (!['start', 'home', 'world', 'parents'].includes(OM.ui && OM.ui.currentName)) {
             // A mig joc no es toca l'estat: es farà en tornar al mapa.
@@ -428,37 +561,43 @@
             return 'deferred';
           }
           const remote = await this.pull(childId);
+          if (moved()) return 'skip';
           const row = this.children.find((c) => c.id === childId);
           const rs = this.prepare(remote.state, childId, row);
-          const merged = OM.merge(base && this.prepare(base.state, childId, null), state, rs);
+          const merged = OM.merge(base.state && this.prepare(base.state, childId, null), Object.assign({}, state, { cloud: rs.cloud }), rs);
           DEVICE_KEYS.forEach((k) => { if (k in state.settings) merged.settings[k] = state.settings[k]; });
           if (row) { merged.profile.name = row.name; merged.profile.gender = row.gender; }
-          merged.cloud = { childId, parentId: this.user.id };
+          merged.cloud = { childId, parentId: uid, baseAt: remote.savedAt };
           if (!OM.merge.equal(this._core(merged), this._core(state))) { await this._applyLocal(merged, 'fusió amb el núvol'); result = 'pulled'; }
+          // La còpia del núvol ja és dins de la local: passa a ser la base. Si no, si la pujada falla, el proper cop se sumaria dues vegades.
+          await this._setBase(childId, this.forCloud(remote.state), remote.savedAt);
+          if (moved()) return 'skip';
           state = realState();
           if (OM.merge.equal(this._core(state), this._core(rs))) {
             // El núvol ja ho té tot: res a pujar.
-            await S.putBase(childId, this.forCloud(remote.state), remote.savedAt);
             lsSet(LS_PENDING, null);
             this.setStatus('idle');
             return result;
           }
-        } else if (head.data && base && !pending && OM.merge.equal(this._core(state), this._core(base.state))) {
+        } else if (head.data && base.state && !pending && OM.merge.equal(this._core(state), this._core(base.state))) {
           this.setStatus('idle');
           return 'same';
         }
-        const savedAt = Math.max(Date.now(), remoteAt + 1);
+        const savedAt = Math.max(Date.now(), remoteAt + 5 + Math.floor(Math.random() * 1000));   // amb un rellotge avançat, la data ha de ser nova i diferent de la que triaria un altre dispositiu
         const json = JSON.stringify(this.forCloud(state));
+        state.cloud.sentAt = savedAt; S.saveSync(state);
         const { error } = await this.client.from('progress').upsert({
           child_id: childId, saved_at: new Date(savedAt).toISOString(),
           schema_version: state.schemaVersion, checksum: U.hash(json), state: JSON.parse(json), updated_at: new Date().toISOString(),
         });
         if (error) throw error;
-        await S.putBase(childId, JSON.parse(json), savedAt);
+        await this._setBase(childId, JSON.parse(json), savedAt);
+        if (moved()) return 'skip';
         if (!this._pendingEnv) lsSet(LS_PENDING, null);
         this.setStatus('idle');
         return result === 'pulled' ? 'pulled' : 'pushed';
       } catch (e) {
+        if (moved()) return 'skip';
         lsSet(LS_PENDING, childId);
         this.setStatus('error', friendlyError(e));
         return 'error';
@@ -472,34 +611,45 @@
     /** `hint`: fila de l'infant si encara no és a `children` (p. ex. acabat de crear i sense poder refrescar la llista). */
     async useChild(id, hint) {
       if (id === this.linkedChildId()) return;
-      const cur = realState();
-      const curId = this.linkedChildId();
-      if (curId) { await OM.store.storage.putChildCache(curId, cur); await this.flush(); }
+      const uid = this.user.id;
+      if (this.linkedChildId()) await this.flush();   // abans de desar-ne la còpia: pot baixar i fusionar progrés d'un altre dispositiu
       const row = this.children.find((c) => c.id === id) || hint || null;
-      let cached = await OM.store.storage.getChildCache(id);
+      const cached = await OM.store.storage.getChildCache(id), stored = await OM.store.storage.getBase(id);
       let remote = null;
       try { remote = await this.pull(id); } catch (e) { /* sense connexió: fem servir la còpia local */ }
+      if (!this.user) throw new Error(this.blocked ? 'Aquest compte està deshabilitat.' : 'Un adult ha de tornar a entrar al compte.');   // s'ha tancat mentrestant
+      if (!this._sameUser(uid)) throw new Error('Ha entrat un altre compte. Torneu a triar qui juga.');
+      const base = cached && this._ancestor(id, cached, stored, remote ? remote.savedAt : 0);
       let st, fromRemote = false;
       if (remote && cached) {
         // v2.10.1: la còpia d'aquest dispositiu i la del núvol es fusionen (abans guanyava la més recent).
-        const base = await OM.store.storage.getBase(id);
         const rs = this.prepare(remote.state, id, row);
-        st = this.prepare(OM.merge(base && this.prepare(base.state, id, null), this.prepare(cached, id, row), rs), id, row);
+        const mine = this.prepare(cached, id, row), upToDate = base.at && Math.abs(remote.savedAt - base.at) <= 1;
+        st = upToDate ? mine : this.prepare(OM.merge(base.state && this.prepare(base.state, id, null), mine, rs), id, row);
         fromRemote = OM.merge.equal(this._core(st), this._core(rs));
       } else if (remote) { st = this.prepare(remote.state, id, row); fromRemote = true; }
       else if (cached) st = this.prepare(cached, id, row);
+      else if (this.expired) throw new Error('Per jugar amb aquest infant, un adult ha de tornar a entrar al compte.');
       else {
         st = OM.schema.defaultState();
-        DEVICE_KEYS.forEach((k) => { if (k in cur.settings) st.settings[k] = cur.settings[k]; });
+        const now = realState().settings;
+        DEVICE_KEYS.forEach((k) => { if (k in now) st.settings[k] = now[k]; });
         st.profile.name = row ? row.name : 'Ona'; st.profile.gender = row ? row.gender : 'f'; st.profile.nameSet = true;
         if (row) applyRowGrade(st, row);
         st.cloud = { childId: id, parentId: this.user.id };
       }
-      if (fromRemote) await OM.store.storage.putBase(id, this.forCloud(remote.state), remote.savedAt);
+      const at = remote ? remote.savedAt : base ? base.at : 0;
+      if (at) st.cloud.baseAt = at;
+      if (!remote && cached && cached.cloud && cached.cloud.sentAt) st.cloud.sentAt = cached.cloud.sentAt;   // sense connexió encara no se sap si va arribar
+      // La còpia de qui jugava es desa ara (mentre es baixava l'altre infant s'hi pot haver fusionat progrés) i sempre amb l'infant de qui és,
+      // encara que ara hagi entrat un altre compte: si la sessió havia caducat, té coses per pujar.
+      const cur = realState(), own = cur.cloud && cur.cloud.childId;
+      if (own) await OM.store.storage.putChildCache(own, cur);
       this._skipPush = fromRemote;
       await OM.store.replace(st, 'canvi d\'infant');
       this._skipPush = false;
-      if (!fromRemote) this.flush();
+      if (remote) await this._setBase(id, this.forCloud(remote.state), remote.savedAt);   // ja és dins de `st`
+      if (fromRemote) this.setStatus('idle'); else this.flush();
     },
 
     /** Puja el progrés local actual com un infant nou del compte. */

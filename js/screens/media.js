@@ -78,7 +78,7 @@
             OM.sound.play('correct'); OM.mascot.mood('cheer', 1000);
             if (!err) first++;
             OM.adaptive.record(concept, { errors: err });
-            OM.speech.say([OM.mascot.praise(area === 'en' && OM.enLang.mode() !== 'ca')]).then(() => { i++; ask(); });
+            OM.speech.say([OM.mascot.praise(area === 'en' && OM.enLang.mode() !== 'ca', area)]).then(() => { i++; ask(); });
           } else {
             err++; errors++; OM.sound.play('oops');
             if (err >= 2 && q.hint) OM.speech.say(q.hint); else OM.speech.say([OM.mascot.encourage()]);

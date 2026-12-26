@@ -99,9 +99,9 @@
       const b = U.$('#btn-cloud'), C = OM.cloud;
       if (!b) return;
       b.dataset.state = view;
-      const msg = C.status.msg;
+      const msg = C.offlineMsg() || C.status.msg;
       const t = view === 'ok' ? 'Tot desat al núvol' : view === 'pending' ? 'Pujant al núvol…' : (msg || 'No s\'ha pogut desar al núvol');
-      b.title = t + ' · Toca per sincronitzar';
+      b.title = t + (C.expired ? '' : ' · Toca per sincronitzar');
       b.setAttribute('aria-label', t);
     },
     /** Botó del núvol: sincronitza ara. A les pantalles de joc només puja (mai substitueix l'estat a mig exercici). */
@@ -109,6 +109,10 @@
       const b = U.$('#btn-cloud'), C = OM.cloud;
       if (!b || b.classList.contains('busy') || !C || !C.linkedChildId()) return;
       OM.sound.play('click');
+      if (C.expired) {   // sense sessió no hi ha res a sincronitzar: cal que un adult torni a entrar
+        if (['start', 'home', 'world'].includes(this.currentName)) this.go('start', { login: true }); else this.toast(C.offlineMsg(), 5000);
+        return;
+      }
       b.classList.add('busy');
       const t0 = Date.now();
       let r;

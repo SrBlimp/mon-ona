@@ -227,11 +227,11 @@ async def main():
         check('admin did not modify others', [x for x in d['progress'] if x['child_id'] == 'k-seed'][0]['state']['wallet']['stars'] == 42)
         await ctx.close()
 
-        # 6) Sessió invalidada (contrasenya canviada a Supabase): torna a demanar el login
+        # 6) Sessió invalidada (contrasenya canviada a Supabase): es continua jugant i un avís demana tornar a entrar (v2.26)
         ctx, pg, errs2 = await open_ctx(p); errs += errs2
         await pg.add_init_script("if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('MOCK_AUTH', 'invalid'); }")
-        await pg.goto(URL); await pg.wait_for_selector('#loginform')
-        check('invalid session -> login again', not await pg.evaluate('OM.cloud.signedIn'))
+        await pg.goto(URL); await pg.wait_for_selector('#relogin')
+        check('invalid session -> keeps playing, asks to sign in', await pg.evaluate('OM.cloud.signedIn && OM.cloud.expired'))
         check('no page errors', not errs, str(errs))
         await ctx.close()
     print('FAILS', len(fails), fails)
