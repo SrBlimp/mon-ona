@@ -128,6 +128,7 @@ OM_URL=http://localhost:8001/index.html python3 variety_test.py  # varietat de l
 OM_URL=http://localhost:8001/index.html python3 plus_sweep.py   # (v2.11) parades noves de banc (385): exercicis vàlids a tots els nivells → 0 errors
 OM_URL=http://localhost:8001/index.html python3 rewards_test.py  # (v2.12) drac que creix, cofres, àlbum per pàgines, botiga per nivell i temporada, fusió; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 rewards2_test.py # (v2.13) cel d'estrelles, ous, calendari del repte del dia, premis pactats, reptes de la setmana i cartes, fusió
+OM_URL=http://localhost:8001/index.html python3 economy_test.py  # (v2.27) monedes, cofres i preus: simula sis mesos de joc; cal passar-la en canviar `ECO` (js/core/rewards.js) o els preus; SHOW=1 escriu la taula
 OM_URL=http://localhost:8001/index.html python3 responsive_audit.py  # (v2.10) totes les parades a 6 mides (14 de disponibles amb VIEWS: ordinador, iPad, Android, iPhone; vertical/horitzontal) → 0 problemes; VIEWS=... GRADES=...
 OM_URL=http://localhost:8001/index.html python3 tablet_test.py   # (v2.25) iPad i Android: veus, ajuda, teclat propi, tocs i pantalles que hi caben senceres
 OM_URL=http://localhost:8001/index.html python3 drag_stuck.py    # (v2.13.2) arrossegar: cap peça flotant enganxada (DOM mogut, multitoc, blur, canvi de pantalla, fora de la finestra)

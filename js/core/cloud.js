@@ -24,6 +24,7 @@
   const LS_USER = 'om:cloud:user';        // últim usuari que ha iniciat sessió (per jugar sense connexió)
 
   const LS_OUT = 'om:cloud:out';          // v2.26: la sessió s'ha tancat expressament (Pares → Tancar sessió), no ha caducat
+  const LS_DEVICE = 'om:cloud:device';    // v2.27
   const LS_AUTH = 'om-supabase-auth';     // on la llibreria desa la sessió
 
   const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -439,6 +440,22 @@
       if (b) this._bases[childId] = b;
       return { at, state: b ? b.state : null };
     },
+    /** v2.27: identificador d'aquest dispositiu (a l'atzar; només serveix per reconèixer les seves pujades a `meta.up`). */
+    _device() {
+      let d = lsGet(LS_DEVICE);
+      if (!d) { d = 'd' + Math.random().toString(36).slice(2, 10); lsSet(LS_DEVICE, d); }
+      return d;
+    },
+    /** v2.27: la nostra última pujada va arribar sense que en rebéssim la resposta i després un altre dispositiu n'ha fet una altra a sobre?
+     *  Llavors `meta.up` del núvol la té, i l'avantpassat comú és el que vam enviar. Si no, es comptaria dues vegades. */
+    async _arrived(childId, st, remote) {
+      const c = st.cloud || {};
+      if (!c.sentAt || c.sentAt <= (c.baseAt || 0)) return null;
+      const up = ((remote.state || {}).meta || {}).up || {};
+      if (up[this._device()] !== c.sentAt) return null;
+      const sent = await OM.store.storage.getBase('sent~' + childId);
+      return sent && sent.at === c.sentAt ? sent : null;
+    },
     /** L'estat actual ja té a dins la versió `at` del núvol. */
     async _setBase(childId, state, at) {
       const st = realState();
@@ -527,7 +544,7 @@
     _core(st) {
       const s = this.forCloud(st);
       delete s.updatedAt; delete s.appVersion; delete s.cloud;
-      if (s.meta) { delete s.meta.sessions; delete s.meta.lastSession; delete s.meta.lastSnapshot; }
+      if (s.meta) { delete s.meta.sessions; delete s.meta.lastSession; delete s.meta.lastSnapshot; delete s.meta.up; }
       DEVICE_KEYS.forEach((k) => { delete s.settings[k]; });
       return s;
     },
@@ -549,10 +566,14 @@
         if (moved()) return 'skip';
         if (head.error) throw head.error;
         const remoteAt = head.data ? Date.parse(head.data.saved_at) : 0;
-        const stored = await S.getBase(childId);
+        let stored = await S.getBase(childId);
+        const sent = remoteAt && state.cloud.sentAt === remoteAt && (!stored || stored.at !== remoteAt) ? await S.getBase('sent~' + childId) : null;
+        if (moved()) return 'skip';
+        // La nostra última pujada va arribar sense resposta: el que vam enviar passa a ser la base abans de tornar a pujar.
+        if (sent && sent.at === remoteAt) { await this._setBase(childId, sent.state, sent.at); stored = sent; }
         if (moved()) return 'skip';
         state = realState();
-        const base = this._ancestor(childId, state, stored, remoteAt);
+        let base = this._ancestor(childId, state, stored, remoteAt);
         if (head.data && (!base.at || Math.abs(remoteAt - base.at) > 1)) {
           // Un altre dispositiu ha desat des de l'última sincronització d'aquest: cal fusionar.
           if (!['start', 'home', 'world', 'parents'].includes(OM.ui && OM.ui.currentName)) {
@@ -561,6 +582,7 @@
             return 'deferred';
           }
           const remote = await this.pull(childId);
+          base = await this._arrived(childId, state, remote) || base;
           if (moved()) return 'skip';
           const row = this.children.find((c) => c.id === childId);
           const rs = this.prepare(remote.state, childId, row);
@@ -584,8 +606,12 @@
           return 'same';
         }
         const savedAt = Math.max(Date.now(), remoteAt + 5 + Math.floor(Math.random() * 1000));   // amb un rellotge avançat, la data ha de ser nova i diferent de la que triaria un altre dispositiu
+        // Cada pujada hi deixa apuntada la data de l'última de cada dispositiu (les 12 més recents).
+        const up = Object.assign({}, state.meta.up, { [this._device()]: savedAt });
+        state.meta.up = Object.fromEntries(Object.entries(up).sort((x, y) => y[1] - x[1]).slice(0, 12));
         const json = JSON.stringify(this.forCloud(state));
         state.cloud.sentAt = savedAt; S.saveSync(state);
+        await S.putBase('sent~' + childId, JSON.parse(json), savedAt);
         const { error } = await this.client.from('progress').upsert({
           child_id: childId, saved_at: new Date(savedAt).toISOString(),
           schema_version: state.schemaVersion, checksum: U.hash(json), state: JSON.parse(json), updated_at: new Date().toISOString(),
@@ -619,7 +645,7 @@
       try { remote = await this.pull(id); } catch (e) { /* sense connexió: fem servir la còpia local */ }
       if (!this.user) throw new Error(this.blocked ? 'Aquest compte està deshabilitat.' : 'Un adult ha de tornar a entrar al compte.');   // s'ha tancat mentrestant
       if (!this._sameUser(uid)) throw new Error('Ha entrat un altre compte. Torneu a triar qui juga.');
-      const base = cached && this._ancestor(id, cached, stored, remote ? remote.savedAt : 0);
+      const base = cached && ((remote && await this._arrived(id, cached, remote)) || this._ancestor(id, cached, stored, remote ? remote.savedAt : 0));
       let st, fromRemote = false;
       if (remote && cached) {
         // v2.10.1: la còpia d'aquest dispositiu i la del núvol es fusionen (abans guanyava la més recent).

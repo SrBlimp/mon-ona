@@ -29,6 +29,11 @@
     return JSON.parse(env.json);
   }
 
+  /** v2.27: de quin infant és una instantània. */
+  function whoIs(env) {
+    try { const st = JSON.parse(env.json); return { name: (st.profile && st.profile.name) || '', childId: (st.cloud && st.cloud.childId) || '' }; } catch (e) { return { name: '', childId: '' }; }
+  }
+
   /* ---------- Adaptador IndexedDB ---------- */
   class IndexedDBAdapter {
     constructor() { this.name = 'IndexedDB'; this.db = null; }
@@ -178,6 +183,7 @@
       this.ls.del('om:child:' + id);
       if (this.idb) { try { await this.idb.del('base:' + id); } catch (e) { /* res */ } }
       this.ls.del('om:base:' + id);
+      if (!/^sent~/.test(id)) await this.delChildCache('sent~' + id);   // v2.27: l'última pujada (js/core/cloud.js)
     }
 
     /* v2.10.1: base de la sincronització = l'estat del núvol tal com era l'última vegada que aquest dispositiu
@@ -245,7 +251,7 @@
     async listSnapshots() {
       let list = this.memSnapshots.slice();
       if (this.idb) { try { list = await this.idb.listSnapshots(); } catch (e) { /* res */ } }
-      return list.sort((a, b) => b.t - a.t).map((s) => ({ id: s.id, t: s.t, reason: s.reason, schemaVersion: s.schemaVersion, size: s.env && s.env.json ? s.env.json.length : 0 }));
+      return list.sort((a, b) => b.t - a.t).map((s) => Object.assign({ id: s.id, t: s.t, reason: s.reason, schemaVersion: s.schemaVersion, size: s.env && s.env.json ? s.env.json.length : 0 }, whoIs(s.env)));
     }
     async restoreSnapshot(id) {
       let snap = this.memSnapshots.find((s) => s.id === id);

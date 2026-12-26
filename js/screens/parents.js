@@ -612,6 +612,16 @@
         const s = OM.store.state, sm = OM.store.storage;
         const snaps = await sm.listSnapshots();
         const est = await sm.estimate();
+        // v2.27: una còpia d'un altre infant del compte no pot substituir el progrés de qui juga ara (ni el seu al núvol).
+        const link = s.cloud || {}, ofOther = (id) => !!link.childId && id !== link.childId && !!OM.cloud && (!OM.cloud.childrenKnown || OM.cloud.children.some((c) => c.id === id));
+        // Una còpia que no és seva (un fitxer d'un altre infant, feta abans de tenir compte o d'un infant que ja no hi és) passa a ser de qui juga: continua vinculat i amb el seu nom.
+        const strange = (st) => !!link.childId && (st.cloud || {}).childId !== link.childId;
+        const adopt = (st) => {
+          if (!link.childId) st.cloud = { childId: '', parentId: '' };   // encara no s'ha triat qui juga: no ha de tocar el núvol de ningú
+          if (strange(st)) { st.cloud = { childId: link.childId, parentId: link.parentId }; st.profile = U.clone(s.profile); }
+          return st;
+        };
+        const strangeNote = (name) => '<p class="warnbox">Aquesta còpia no és d\'aquest infant. El progrés de <b>' + U.esc(name) + '</b> passarà a ser el de <b>' + U.esc(s.profile.name) + '</b>, i el que té ara ' + U.esc(s.profile.name) + ' se substituirà.</p>';
         b.innerHTML = '<h2>Còpies de seguretat</h2>' +
           '<div class="kpis">' + kpi('Magatzem principal', sm.primary + (sm.ls.ok ? ' + mirall localStorage' : '')) + kpi('Emmagatzematge persistent', sm.persisted ? 'Sí' : 'No garantit') +
           kpi('Últim desament', U.fmtDate(sm.lastSaved)) + kpi('Última còpia exportada', s.meta.lastExport ? U.fmtDate(s.meta.lastExport) : '⚠️ Mai') + kpi('Versió de dades', 'v' + s.schemaVersion + ' (app ' + OM.VERSION + ')') + (est ? kpi('Espai utilitzat', (est.usage / 1024).toFixed(0) + ' KB') : '') + '</div>' +
@@ -619,9 +629,9 @@
           '<div class="bkbtns"><button class="btn primary big" id="b-exp">⬇️ Exportar progrés (JSON)</button><button class="btn big" id="b-imp">⬆️ Importar còpia</button><input type="file" id="b-file" accept=".json,application/json" hidden>' +
           '<button class="btn big" id="b-csv">📈 Exportar estadístiques (CSV)</button><button class="btn big" id="b-snap">📸 Crear instantània ara</button></div>' +
           '<h3>Instantànies locals automàtiques</h3><p class="muted small">Es creen en obrir l\'app, després d\'activitats (com a màxim cada 30 min), abans d\'importar, de restablir i de migrar dades. Es conserven les 15 últimes.</p>' +
-          '<div class="scroll"><table class="tbl"><thead><tr><th>Data</th><th>Motiu</th><th class="r">Mida</th><th></th></tr></thead><tbody>' +
-          (snaps.length ? snaps.map((x) => '<tr><td>' + U.fmtDate(x.t) + '</td><td>' + U.esc(x.reason) + '</td><td class="r">' + (x.size / 1024).toFixed(1) + ' KB</td><td><button class="btn sm" data-snap="' + x.id + '">Restaurar</button></td></tr>').join('') : '<tr><td colspan="4" class="muted">Encara no n\'hi ha.</td></tr>') + '</tbody></table></div>' +
-          '<h3>Sincronització al núvol</h3><p class="muted">Aquesta versió funciona només amb dades locals. L\'arquitectura està preparada per afegir una sincronització privada (Supabase o Firebase) amb accés dels pares; vegeu <code>docs/NUVOL.md</code>.</p>' +
+          '<div class="scroll"><table class="tbl"><thead><tr><th>Data</th><th>Infant</th><th>Motiu</th><th class="r">Mida</th><th></th></tr></thead><tbody>' +
+          (snaps.length ? snaps.map((x) => '<tr><td>' + U.fmtDate(x.t) + '</td><td>' + U.esc(x.name || '—') + '</td><td>' + U.esc(x.reason) + '</td><td class="r">' + (x.size / 1024).toFixed(1) + ' KB</td><td>' + (ofOther(x.childId) ? '<small class="muted">Trieu primer: ' + U.esc(x.name) + '</small>' : '<button class="btn sm" data-snap="' + x.id + '">Restaurar</button>') + '</td></tr>').join('') : '<tr><td colspan="5" class="muted">Encara no n\'hi ha.</td></tr>') + '</tbody></table></div>' +
+          '<h3>Sincronització al núvol</h3><p class="muted">' + (link.childId ? 'El progrés de ' + U.esc(s.profile.name) + ' també es guarda al núvol.' : 'Ara mateix el progrés només es guarda en aquest dispositiu.') + ' Es gestiona a «☁️ Compte i infants».</p>' +
           '<h3>Zona perillosa</h3><button class="btn danger" id="b-reset">🗑️ Restablir tot el progrés</button>';
         U.$('#b-exp', b).onclick = async () => {
           const txt = sm.exportBackup(s);
@@ -646,26 +656,29 @@
           let parsed;
           try { parsed = sm.parseBackup(text); } catch (err) { await OM.ui.modal({ title: '❌ No s\'ha pogut importar', html: '<p>' + U.esc(err.message) + '</p>' }); return; }
           const ps = parsed.state;
-          const ok = await OM.ui.modal({ title: 'Importar còpia?', html: '<p>Nom: <b>' + U.esc(ps.profile.name) + '</b><br>Activitats: <b>' + ps.history.length + '</b> · Estrelles: <b>' + ps.wallet.stars + '</b><br>Creada: ' + U.fmtDate(ps.createdAt) + ' · Desada: ' + U.fmtDate(ps.updatedAt) + '</p>' + (parsed.warnings.length ? '<p class="warnbox">' + parsed.warnings.map(U.esc).join('<br>') + '</p>' : '') + '<p>El progrés actual es substituirà. Abans es desarà una instantània per poder tornar enrere.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Importar', value: true, cls: 'primary' }], cancelValue: false });
+          const cloudNote = link.childId ? '<p>També se substituirà al núvol i als altres dispositius.</p>' : '';
+          const ok = await OM.ui.modal({ title: 'Importar còpia?', html: '<p>Nom: <b>' + U.esc(ps.profile.name) + '</b><br>Activitats: <b>' + ps.history.length + '</b> · Estrelles: <b>' + ps.wallet.stars + '</b><br>Creada: ' + U.fmtDate(ps.createdAt) + ' · Desada: ' + U.fmtDate(ps.updatedAt) + '</p>' + (!link.childId && OM.cloud && OM.cloud.user ? '<p class="warnbox">Encara no heu triat qui juga. Si la còpia és per a un infant del compte, trieu-lo primer.</p>' : '') + (strange(ps) ? strangeNote(ps.profile.name) : '') + (parsed.warnings.length ? '<p class="warnbox">' + parsed.warnings.map(U.esc).join('<br>') + '</p>' : '') + '<p>El progrés actual es substituirà. Abans es desarà una instantània per poder tornar enrere.</p>' + cloudNote, buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Importar', value: true, cls: 'primary' }], cancelValue: false });
           if (!ok) return;
-          await OM.store.replace(ps, 'importació');
+          await OM.store.replace(adopt(ps), 'importació');
           OM.ui.toast('Còpia importada ✔');
           draw();
         };
         U.$('#b-snap', b).onclick = async () => { await OM.store.snapshot('manual'); OM.ui.toast('Instantània creada ✔'); draw(); };
         U.$$('[data-snap]', b).forEach((x) => {
           x.onclick = async () => {
-            const ok = await OM.ui.modal({ title: 'Restaurar instantània?', html: '<p>El progrés actual es substituirà per aquesta instantània (abans se\'n desarà una del moment actual).</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Restaurar', value: true, cls: 'primary' }], cancelValue: false });
+            const sn = snaps.find((y) => y.id === +x.dataset.snap) || {};
+            const ok = await OM.ui.modal({ title: 'Restaurar instantània?', html: (link.childId && sn.childId !== link.childId ? strangeNote(sn.name || '—') : '') + '<p>El progrés actual es substituirà per aquesta instantània (abans se\'n desarà una del moment actual).' + (link.childId ? ' També se substituirà el progrés de ' + U.esc(s.profile.name) + ' al núvol i als altres dispositius.' : '') + '</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Restaurar', value: true, cls: 'primary' }], cancelValue: false });
             if (!ok) return;
-            try { const st = await sm.restoreSnapshot(+x.dataset.snap); await OM.store.replace(st, 'restauració'); OM.ui.toast('Restaurat ✔'); draw(); }
+            try { const st = await sm.restoreSnapshot(+x.dataset.snap); await OM.store.replace(adopt(st), 'restauració'); OM.ui.toast('Restaurat ✔'); draw(); }
             catch (err) { OM.ui.modal({ title: 'Error', html: '<p>' + U.esc(err.message) + '</p>' }); }
           };
         });
         U.$('#b-reset', b).onclick = async () => {
-          const ok = await OM.ui.modal({ title: '⚠️ Restablir el progrés', html: '<p>S\'esborraran estrelles, monedes, nivells, historial i compres. La configuració i el nom es mantindran. Abans es desarà una instantània.</p><p>Escriviu <b>ESBORRAR</b> per confirmar:</p><input id="reset-in" autocomplete="off">', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Restablir', value: true, cls: 'danger' }], cancelValue: false });
+          const ok = await OM.ui.modal({ title: '⚠️ Restablir el progrés', html: '<p>S\'esborraran estrelles, monedes, nivells, historial i compres. La configuració i el nom es mantindran. Abans es desarà una instantània.' + (link.childId ? ' També s\'esborrarà al núvol i als altres dispositius.' : '') + '</p><p>Escriviu <b>ESBORRAR</b> per confirmar:</p><input id="reset-in" autocomplete="off">', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Restablir', value: true, cls: 'danger' }], cancelValue: false });
           if (!ok || String((OM.ui.modalValues || {})['reset-in'] || '').trim().toUpperCase() !== 'ESBORRAR') { if (ok) OM.ui.toast('No s\'ha restablert: cal escriure ESBORRAR'); return; }
           const fresh = OM.schema.defaultState();
           fresh.settings = U.clone(s.settings); fresh.profile = U.clone(s.profile); fresh.meta.lastExport = s.meta.lastExport;
+          fresh.cloud = { childId: link.childId || '', parentId: link.parentId || '' };   // v2.27: continua sent el mateix infant del compte
           await OM.store.replace(fresh, 'restabliment');
           OM.ui.toast('Progrés restablert');
           draw();

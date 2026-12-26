@@ -292,6 +292,59 @@ async def t_base(b):
     check('acabada d\'actualitzar, la pestanya vella no trepitja el núvol', cloud(srv) == [12, 12], str(cloud(srv)))
     check('sense errors (base)', not pg.errs, str(pg.errs)); await ctx.close()
 
+async def t_copies(b):
+    # v2.27: restablir, restaurar i importar amb més d'un infant i més d'un dispositiu
+    srv = Server(); ctx, pg = await ctx_of(b, srv); await enter(pg); ctx2, p2 = await ctx_of(b, srv); await enter(p2)
+    cloud = lambda k='k1': srv.progress[k]['state']; sync = lambda p: p.evaluate('OM.cloud.syncActive().then(() => OM.cloud.flush())')
+    play = lambda p, n: p.evaluate("(n) => OM.store.change((s) => { s.wallet.stars += n; s.stickers['x' + n] = 1; s.history.push({ t: Date.now(), unit: 'x' + n, kind: 'k', n, first: 1 }); }, { now: true, reason: 'activitat' })", n)
+    await pg.evaluate("OM.ui.go('start')"); await p2.evaluate("OM.ui.go('start')"); await play(pg, 3); await sync(pg); await sync(p2)
+    snaps = lambda p: p.evaluate("(async () => { OM.ui.go('parents', { ok: true, tab: 'backup' }); })()")
+    await pg.evaluate("OM.store.snapshot('meva')")
+    # Una instantània d'un altre infant no es pot restaurar a sobre de qui juga
+    await pg.evaluate("OM.cloud.useChild('k2').then(() => OM.cloud.flush())"); await snaps(pg); row = pg.locator('tr:has-text("meva")'); await row.wait_for()
+    check('instantània d\'un altre infant: es veu de qui és i no es pot restaurar', 'Ona' in await row.inner_text() and 'Trieu primer: Ona' in await row.inner_text() and await row.locator('[data-snap]').count() == 0, await row.inner_text())
+    await shot(pg, 'copies')
+    # Importar un fitxer d'un altre infant: ho avisa i no toca l'altre
+    before = json.dumps(cloud('k1'), sort_keys=True); txt = await pg.evaluate("OM.store.storage.getChildCache('k1').then((s) => OM.store.storage.exportBackup(s))")
+    await pg.set_input_files('#b-file', {'name': 'ona.json', 'mimeType': 'application/json', 'buffer': txt.encode()}); await pg.wait_for_selector('.modal .btn.primary')
+    check('importar la còpia d\'un altre: ho avisa', 'no és d\'aquest infant' in await pg.inner_text('.modal')); await pg.click('.modal .btn.primary'); await pg.wait_for_function("OM.store.state.wallet.stars === 8"); await pg.evaluate('OM.cloud.flush()')
+    check('importar: va a qui juga i l\'altre queda igual', cloud('k2')['wallet']['stars'] == 8 and cloud('k2')['profile']['name'] == 'Pau' and json.dumps(cloud('k1'), sort_keys=True) == before)
+    # Restablir: també el núvol i l'altre dispositiu, encara que aquest tingués coses per pujar
+    await pg.evaluate("OM.cloud.useChild('k1').then(() => OM.cloud.flush())"); await play(p2, 2); await sync(p2); await play(pg, 1); await snaps(pg); await pg.wait_for_selector('#b-reset'); await pg.click('#b-reset'); await pg.fill('#reset-in', 'ESBORRAR')
+    check('restablir: diu que també és al núvol', 'núvol' in await pg.inner_text('.modal')); await pg.click('.modal .btn.danger'); await pg.wait_for_function('OM.store.state.wallet.stars === 0'); await pg.evaluate('OM.cloud.flush()')
+    check('restablir arriba al núvol', cloud()['wallet']['stars'] == 0 and not cloud()['stickers'] and not cloud()['history'], str(cloud()['wallet'])); check('i continua sent la mateixa', await pg.evaluate('OM.cloud.linkedChildId()') == 'k1' and cloud()['profile']['name'] == 'Ona')
+    await sync(p2); check('l\'altre dispositiu també es restableix i no ho torna a pujar', await p2.evaluate('[OM.store.state.wallet.stars, OM.store.state.history.length]') == [0, 0] and cloud()['wallet']['stars'] == 0 and not cloud()['stickers'])
+    await play(p2, 4); await sync(p2); await play(pg, 2); await sync(pg); check('després es torna a sumar com sempre', cloud()['wallet']['stars'] == 6 == await pg.evaluate('OM.store.state.wallet.stars'), str(cloud()['wallet'])); await sync(p2)
+    # Restaurar una còpia antiga de la mateixa: mana a tot arreu
+    await snaps(pg); await pg.locator('tr:has-text("meva") [data-snap]').click(); await pg.click('.modal .btn.primary'); await pg.wait_for_function('OM.store.state.wallet.stars === 8'); await pg.evaluate('OM.cloud.flush()'); await sync(p2)
+    check('restaurar la pròpia còpia arriba a tot arreu', cloud()['wallet']['stars'] == 8 == await p2.evaluate('OM.store.state.wallet.stars'), str(cloud()['wallet']))
+    # Una instantània de quan encara no hi havia compte: no desvincula l'infant
+    await pg.evaluate("(async () => { const c = OM.util.clone(OM.store.state); c.cloud = { childId: '', parentId: '' }; c.wallet.stars = 7; c.profile.name = 'Local'; await OM.store.storage.snapshot(c, 'sense compte'); })()"); await snaps(pg)
+    await pg.locator('tr:has-text("sense compte") [data-snap]').click(); await pg.click('.modal .btn.primary'); await pg.wait_for_function('OM.store.state.wallet.stars === 7'); await pg.evaluate('OM.cloud.flush()'); await sync(p2)
+    check('restaurar una còpia sense compte: continua vinculat i arriba al núvol', await pg.evaluate('OM.cloud.linkedChildId()') == 'k1' and cloud()['wallet']['stars'] == 7 and cloud()['profile']['name'] == 'Ona', str(cloud()['wallet']))
+    # Es perd la resposta d'una pujada i un altre dispositiu en fa una altra a sobre
+    def lost(r):
+        if r.method != 'POST' or '/progress' not in r.url: return False
+        d = json.loads(r.post_data); srv.progress[d['child_id']] = d; return True
+    await pg.evaluate("OM.ui.go('start')"); await sync(pg); await play(pg, 2); srv.fail = lost; await pg.evaluate('OM.cloud.flush()'); srv.fail = lambda r: 0; check('la pujada havia arribat', cloud()['wallet']['stars'] == 9)
+    await play(p2, 3); await sync(p2); await play(pg, 1); await sync(pg); check('resposta perduda i un altre dispositiu a sobre: suma exacta', cloud()['wallet']['stars'] == 13 == await pg.evaluate('OM.store.state.wallet.stars'), str(cloud()['wallet']))
+    # Es perd la resposta d'una pujada, la següent falla i un altre dispositiu puja: suma exacta
+    await sync(p2); n = cloud()['wallet']['stars']; await play(pg, 2); srv.fail = lost; await pg.evaluate('OM.cloud.flush()'); srv.fail = lambda r: r.method == 'POST' and '/progress' in r.url; await play(pg, 4); await pg.evaluate('OM.cloud.flush()'); srv.fail = lambda r: 0
+    await play(p2, 3); await sync(p2); await sync(pg); check('resposta perduda i la següent falla: suma exacta', cloud()['wallet']['stars'] == n + 9, f"{n} -> {cloud()['wallet']['stars']}")
+    # Dues pestanyes: la pujada d'una falla de debò i l'altra puja després. No es pot perdre res.
+    t2 = await ctx.new_page(); await t2.goto(URL); await t2.wait_for_selector('.kp-kid'); await t2.wait_for_function('!OM.cloud.checking'); await pg.evaluate("OM.ui.go('start')"); await sync(t2); await sync(pg); n = cloud()['wallet']['stars']
+    srv.fail = lambda r: r.method == 'POST' and '/progress' in r.url; await play(pg, 2); await pg.evaluate('OM.cloud.flush()'); srv.fail = lambda r: 0; await play(t2, 3); await sync(t2); await sync(pg)
+    check('dues pestanyes i una pujada que falla: no es perd res', cloud()['wallet']['stars'] == n + 5, f"{n} -> {cloud()['wallet']['stars']}"); await t2.close()
+    # Un infant esborrat i tornat a crear: la seva instantània es pot restaurar a sobre del nou
+    await pg.evaluate("(async () => { const c = OM.util.clone(OM.store.state); c.cloud.childId = 'k-esborrat'; c.wallet.stars = 21; await OM.store.storage.snapshot(c, 'antiga'); })()"); await snaps(pg)
+    await pg.locator('tr:has-text("antiga") [data-snap]').click(); await pg.wait_for_selector('.modal .btn.primary'); check('i ho avisa', 'no és d\'aquest infant' in await pg.inner_text('.modal')); await pg.click('.modal .btn.primary'); await pg.wait_for_function('OM.store.state.wallet.stars === 21'); await pg.evaluate('OM.cloud.flush()')
+    check('instantània d\'un infant que ja no hi és: es pot restaurar', cloud()['wallet']['stars'] == 21 and await pg.evaluate('OM.cloud.linkedChildId()') == 'k1', str(cloud()['wallet']))
+    # Dispositiu nou, sense haver triat qui juga: importar no toca el núvol
+    ctx3, p3 = await ctx_of(b, srv); await p3.goto(URL); await p3.wait_for_selector('#loginform'); await login(p3); await p3.wait_for_selector('.kp-kid'); await snaps(p3)
+    await p3.set_input_files('#b-file', {'name': 'ona.json', 'mimeType': 'application/json', 'buffer': txt.encode()}); await p3.wait_for_selector('.modal .btn.primary'); check('importar sense haver triat infant: ho avisa', 'trieu-lo primer' in await p3.inner_text('.modal')); await p3.click('.modal .btn.primary'); await p3.wait_for_function('OM.store.state.wallet.stars === 8'); await p3.evaluate('OM.cloud.flush()')
+    check('importar sense haver triat infant: el núvol queda igual', cloud()['wallet']['stars'] == 21 and await p3.evaluate('OM.cloud.linkedChildId()') == '', str(cloud()['wallet'])); await ctx3.close()
+    check('sense errors (còpies)', not pg.errs and not p2.errs, str(pg.errs + p2.errs)); await ctx.close(); await ctx2.close()
+
 async def t_late(b):
     # La llibreria reintenta renovar la sessió vella mig minut: no pot acabar tancant la de qui ha entrat després (ni la dels altres dispositius)
     srv = Server(1); ctx, pg = await ctx_of(b, srv); await enter(pg); await expire(pg); srv.delay = lambda r: 8 if 'refresh_token' in r.url else 0
@@ -374,7 +427,7 @@ async def t_touch(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**BROWSER)
-        rs = await asyncio.gather(*(f(b) for f in (t_expired, t_banned, t_offline_tabs, t_accounts, t_edges, t_sync, t_base, t_slow, t_late, t_form, t_kids, t_touch)), return_exceptions=True)
+        rs = await asyncio.gather(*(f(b) for f in (t_expired, t_banned, t_offline_tabs, t_accounts, t_edges, t_sync, t_base, t_copies, t_slow, t_late, t_form, t_kids, t_touch)), return_exceptions=True)
         for r in rs:
             if isinstance(r, Exception): fails.append('excepció'); print('FAIL', repr(r)[:700])
         await b.close()

@@ -72,7 +72,9 @@
       stats: { daily: {} },   // 'AAAA-MM-DD' -> {ms:{en,math,read,play}, acts, ex, first, hints, errors}
       daily: { date: '', done: false },
       cloud: { childId: '', parentId: '' },   // vinculació amb un infant del núvol (Supabase)
-      meta: { sessions: 0, lastSession: 0, lastExport: 0, lastSnapshot: 0, days: [], recovered: '' },
+      meta: { sessions: 0, lastSession: 0, lastExport: 0, lastSnapshot: 0, days: [], recovered: '',
+        // v2.27: `epoch`, últim cop que s'ha restablert, restaurat o importat el progrés (js/core/merge.js). No es posa aquí perquè una versió antiga no trepitgi la del núvol.
+        up: {} },             // v2.27: última pujada de cada dispositiu que ja és dins d'aquest estat (dispositiu -> saved_at)
     };
   }
 

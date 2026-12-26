@@ -49,4 +49,5 @@ Variables: `OM_URL` (per defecte `http://localhost:8000/index.html`) i `CHROME` 
 L'aplicació exposa `OM._dbg` amb l'exercici actual perquè les proves sàpiguen quina és la resposta correcta.
 - `rewards_test.py` (v2.12): el drac creix, cofres sorpresa, àlbum per pàgines i adhesius màgics, botiga per nivell i temporada, dades antigues i fusió. Captures a `SHOTS`.
 - `rewards2_test.py` (v2.13): cel d'estrelles, ous i criatures, calendari del repte del dia, premis pactats amb els pares, reptes de la setmana i cartes (3r–6è), celebració, dades antigues i fusió.
+- `economy_test.py` (v2.27): simula sis mesos de joc (poc, habitual, molt i sempre la mateixa parada) i comprova quant dura la botiga, què regalen els cofres i que repetir no surt a compte. Amb `SHOW=1` escriu la taula.
 - `abac_test.py` (v2.18): món de l'àbac: a quins cursos surt, exercicis vàlids a tots els nivells (ca/en), jugar les 37 parades (v2.19, v2.20), àbac lliure, pistes i solució, pares i 4 mides. Captures a `SHOTS`.

@@ -7,6 +7,19 @@
   const OM = window.OM;
   const U = OM.util;
 
+  /* ---------- v2.27: economia ----------
+   * Tots els números de les monedes són aquí; els preus, a CATALOG i FURN (js/screens/rewards.js). La prova tests/economy_test.py simula
+   * mesos de joc i avisa si la botiga es buida massa de pressa. Mai no es treuen monedes: repetir en dona menys, però sempre en dona. */
+  const ECO = {
+    base: 5, star: 3,         // monedes d'una activitat: base + star × estrelles (+ el `bonus` de contes, cançons, jocs i repte del dia)
+    full: 2,                  // cops al dia que una mateixa parada les dona totes; després només si millora les estrelles
+    again: 3,                 // monedes a partir d'aleshores (i no compta per al cofre)
+    page: 20, week: 30,       // pàgina de l'àlbum plena; 5 reptes del dia en una setmana
+    chest: [5, 10, 15],       // monedes que poden sortir d'un cofre
+    collect: 0.45, item: 0.2, // probabilitat que hi surti un adhesiu màgic o una carta, o un objecte de la botiga (la resta, monedes)
+    giftMax: 40,              // preu màxim d'un objecte regalat
+  };
+
   const MEDALS = [
     { id: 'first', icon: '🌟', name: 'Primera aventura', desc: 'Has acabat la primera activitat.', en: 'First adventure', enDesc: 'You finished your first activity.', test: (s) => s.history.length >= 1 },
     { id: 'ten', icon: '🏅', name: 'Exploradora', nameM: 'Explorador', desc: '10 activitats acabades.', en: 'Explorer', enDesc: '10 activities finished.', test: (s) => s.history.length >= 10 },
@@ -138,7 +151,7 @@
   function xpForLevel(l) { return (l - 1) * (l - 1) * 60; }
 
   const R = {
-    MEDALS, STAGES, MAGIC, PAGE, stageOf, pages, pageOf,
+    ECO, MEDALS, STAGES, MAGIC, PAGE, stageOf, pages, pageOf,
     stage: () => stageOf(levelOf(OM.store.state.wallet.xp)),
     HATCH, WEEK_GOAL, WEEKLY, weekKey, weekDays, weeklyOf, weeklyStatus, isBig, creature, goalHave,
     stageName: (i) => OM.Lt(OM.PG(STAGES[i].ca[0], STAGES[i].ca[1]), STAGES[i].en),
@@ -157,20 +170,20 @@
       const s = OM.store.state;
       if (!(s.chest.pending > 0)) return null;
       const lvl = levelOf(s.wallet.xp);
-      // Objectes que encara no té (de la mascota, parets i terres), o mobles (es poden repetir), barats i a l'abast del nivell.
-      const items = OM.shop ? OM.shop.CATALOG.filter((it) => it.price > 0 && it.price <= 60 && OM.shop.available(it, lvl) && (it.type === 'furn' || !s.inventory.owned.includes(it.id))) : [];
+      // Objectes que encara no té, barats i a l'abast del nivell. (v2.27: tampoc es repeteixen els mobles.)
+      const items = OM.shop ? OM.shop.CATALOG.filter((it) => it.price > 0 && it.price <= ECO.giftMax && OM.shop.available(it, lvl) && !s.inventory.owned.includes(it.id)) : [];
       const magic = MAGIC.filter((m) => !s.magic[m.id]);
       // v2.13: de 3r a 6è, en lloc d'adhesius màgics hi surten cartes de curiositats (mentre en quedin).
       const cards = isBig() ? RD().CARDS.filter((c) => !s.cards[c.id]) : [];
       const roll = Math.random();
       let prize;
-      if (roll < 0.4 && cards.length) prize = { type: 'card', card: U.pick(cards) };
-      else if (roll < 0.4 && magic.length) prize = { type: 'magic', magic: U.pick(magic) };
-      else if (roll < 0.75 && items.length) {
+      if (roll < ECO.collect && cards.length) prize = { type: 'card', card: U.pick(cards) };
+      else if (roll < ECO.collect && magic.length) prize = { type: 'magic', magic: U.pick(magic) };
+      else if (roll >= ECO.collect && roll < ECO.collect + ECO.item && items.length) {
         // Millor una cosa nova per al drac (si n'hi ha) que un moble.
         const pet = items.filter((it) => it.type !== 'furn');
         prize = { type: 'item', item: U.pick(pet.length && Math.random() < 0.6 ? pet : items) };
-      } else prize = { type: 'coins', coins: 15 + Math.floor(Math.random() * 4) * 5 };
+      } else prize = { type: 'coins', coins: U.pick(ECO.chest) };
       prize.medals = [];
       OM.store.change((st) => {
         st.chest.pending--; st.chest.opened++;
@@ -187,14 +200,29 @@
       return prize;
     },
 
+    /** v2.27: aquesta activitat dona totes les monedes? Sí els primers cops del dia i sempre que es millorin les estrelles. */
+    paysFull(res, stars) {
+      const s = OM.store.state, key = res.unit ? res.unit.id : res.kind, today = U.dayKey();
+      let n = 0;
+      for (let i = s.history.length - 1; i >= 0; i--) {
+        const h = s.history[i], day = U.dayKey(h.t);
+        if (day < today) break;   // les de després d'avui (un dispositiu amb el rellotge avançat) se salten
+        if (day === today && h.unit === key && h.area === res.area) n++;   // `area`: practicar i les proves de nivell tenen la mateixa clau a tots els mons
+      }
+      if (res.kind === 'daily') return n < 1;
+      const p = res.unit && (s.progress[res.unit.area] || {})[res.unit.id];
+      return n < ECO.full || !!(p && stars > p.stars);
+    },
+
     /** Registra el final d'una activitat i atorga les recompenses. */
     finish(res) {
       const s = OM.store.state;
       const stars = res.stars != null ? res.stars : R.stars(res.n, res.first);
-      const coins = 5 + stars * 3 + (res.bonus || 0);
+      const full = R.paysFull(res, stars);
+      const coins = full ? ECO.base + stars * ECO.star + (res.bonus || 0) : ECO.again;
       const xp = 10 + stars * 5 + (res.first || 0) * 2;
       const before = levelOf(s.wallet.xp);
-      const out = { stars, coins, xp, medals: [], sticker: null, stickerUnit: null, levelUp: 0, chest: 0, page: null, sky: [], hatched: null, egg: null, week: false, dailyWeek: 0, goals: [], weekly: [] };
+      const out = { stars, coins, xp, full, medals: [], sticker: null, stickerUnit: null, levelUp: 0, chest: 0, page: null, sky: [], hatched: null, egg: null, week: false, dailyWeek: 0, goals: [], weekly: [] };
       OM.store.change((st) => {
         st.wallet.stars += stars;
         st.wallet.coins += coins;
@@ -209,17 +237,19 @@
           st.progress[res.unit.area][res.unit.id] = p;
           if (firstTime && !st.stickers[res.unit.id]) {
             st.stickers[res.unit.id] = Date.now(); out.sticker = res.unit.icon; out.stickerUnit = res.unit.id;   // v2.14: per dibuixar l'heroi o el cromo
-            // v2.12: pàgina de l'àlbum completa → 20 monedes i un cofre (un sol cop per pàgina).
+            // v2.12: pàgina de l'àlbum completa → monedes (`ECO.page`) i un cofre (un sol cop per pàgina).
             const pg = res.unit.g ? pageOf(res.unit) : null;
             if (pg && !st.album[pg.key] && pageFull(pg, st)) {
-              st.album[pg.key] = Date.now(); st.wallet.coins += 20; st.chest.pending++; out.chest++;
+              st.album[pg.key] = Date.now(); st.wallet.coins += ECO.page; st.chest.pending++; out.chest++;
               out.page = pg;
             }
           }
         }
         // v2.12: cofre sorpresa cada 3 activitats i amb el primer repte del dia.
-        st.chest.n++;
-        if (st.chest.n % 3 === 0) { st.chest.pending++; out.chest++; }
+        if (full) {
+          st.chest.n++;
+          if (st.chest.n % 3 === 0) { st.chest.pending++; out.chest++; }
+        }
         if (res.kind === 'daily' && !(st.daily.date === U.dayKey() && st.daily.done)) { st.chest.pending++; out.chest++; }
         st.history.push({
           t: Date.now(), area: res.area, unit: res.unit ? res.unit.id : res.kind, kind: res.kind, concept: res.concept || '',
@@ -247,12 +277,12 @@
           st.egg.cur = nextCreature(st); st.egg.n = 0;
         }
         out.egg = { cur: st.egg.cur, n: st.egg.n };
-        // v2.13 G: calendari del repte del dia; 5 dies d'una setmana → 30 monedes i un cofre.
+        // v2.13 G: calendari del repte del dia; 5 dies d'una setmana → monedes (`ECO.week`) i un cofre.
         if (res.kind === 'daily') {
           const today = U.dayKey(), wk = weekKey();
           if (!st.dailyLog[today]) st.dailyLog[today] = now;
           out.dailyWeek = weekDays(wk).filter((d) => st.dailyLog[d]).length;
-          if (out.dailyWeek >= WEEK_GOAL && !st.weeks[wk]) { st.weeks[wk] = now; st.wallet.coins += 30; st.chest.pending++; out.chest++; out.week = true; }
+          if (out.dailyWeek >= WEEK_GOAL && !st.weeks[wk]) { st.weeks[wk] = now; st.wallet.coins += ECO.week; st.chest.pending++; out.chest++; out.week = true; }
         }
         // v2.13 I: premis pactats amb els pares.
         (st.goals || []).forEach((g) => { if (!g.reached && !g.given && goalHave(g, st) >= g.stars) { g.reached = now; out.goals.push(g); } });
