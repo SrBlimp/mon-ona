@@ -124,13 +124,18 @@
       const nextU = unit.area && unit.area !== 'play' ? OM.curriculum.nextUnit(unit.area) : null;
       const isGate = unit.kind === 'gate';
       const grewTo = OM.chestUI.grew();   // v2.12: el drac ha crescut amb aquesta activitat?
+      let lessCoins = null;   // v2.27: es mostra i es diu
+      if (res.full === false) lessCoins = unit.id === 'daily'
+        ? OM.L('Avui ja tens el premi del repte del dia. En una altra activitat guanyaràs més monedes!', 'You already got today\'s daily challenge prize. Try another activity to win more coins!')
+        : OM.L('Avui ja has jugat molt a aquesta activitat. En una altra guanyaràs més monedes!', 'You already played this one a lot today. Try another one to win more coins!');
       root.innerHTML = '<div class="result">' +
         (isGate ? '<div class="gate-open">🚪✨</div>' : '') +
         '<h1>' + (res.stars === 3 ? 'Fantàstic, ' : res.stars === 2 ? 'Molt bé, ' : 'Ho has aconseguit, ') + U.esc(n) + '!</h1>' +
         '<div class="rstars">' + [1, 2, 3].map((i) => '<span class="rstar ' + (i <= res.stars ? 'on' : '') + '" style="--d:' + i + '">★</span>').join('') + '</div>' +
         '<div class="rgains"><span class="gain">🪙 +' + res.coins + '</span><span class="gain">✨ +' + res.xp + ' XP</span>' + OM.albumArt.gainHtml(res) + OM.bonus.eggGain(res) + '</div>' +
         '<div class="xpbar" title="Experiència"><span style="width:' + pct + '%"></span><b>Nivell ' + lvl + '</b></div>' +
-        (res.page ? '<div class="rpage">📒 ' + U.esc(OM.Lt('Pàgina de l\'àlbum completa!', 'Album page complete!')) + ' <b>🪙 +20</b></div>' : '') +
+        (lessCoins ? '<p class="alb-help">' + U.esc(lessCoins.text) + '</p>' : '') +
+        (res.page ? '<div class="rpage">📒 ' + U.esc(OM.Lt('Pàgina de l\'àlbum completa!', 'Album page complete!')) + ' <b>🪙 +' + OM.rewards.ECO.page + '</b></div>' : '') +
         (grewTo > 0 ? '<div class="rgrow">' + OM.chestUI.grewHtml(grewTo) + '<b>' + U.esc(OM.Lt('Ha crescut! Ara és ' + OM.PG('una ', 'un ') + OM.rewards.stageName(grewTo), 'Growing up! Now a ' + OM.rewards.stageName(grewTo))) + '</b></div>' : '') +
         OM.bonus.resultHtml(res) +
         OM.chestUI.button() +
@@ -143,6 +148,7 @@
       setTimeout(() => { OM.sound.play('fanfare'); OM.fx.confetti(res.stars * 50 + 40, { emoji: '⭐' }); }, 150);
       [1, 2, 3].forEach((i) => { if (i <= res.stars) setTimeout(() => OM.sound.play('star'), 300 + i * 350); });
       const lines = [OM.L((res.stars === 3 ? 'Fantàstic, ' : 'Molt bé, ') + n + '! Has guanyat ' + res.stars + (res.stars === 1 ? ' estrella' : ' estrelles') + ' i ' + res.coins + ' monedes.', (res.stars === 3 ? 'Fantastic, ' : 'Great job, ') + n + '! You won ' + res.stars + (res.stars === 1 ? ' star' : ' stars') + ' and ' + res.coins + ' coins.')];
+      if (lessCoins) lines.push(lessCoins);
       if (isGate) lines.unshift(OM.L('Has obert la porta!', 'You opened the door!'));
       if (res.levelUp) lines.push(OM.L('Has pujat al nivell ' + res.levelUp + '! ' + OM.G('Ets una gran exploradora!', 'Ets un gran explorador!'), 'You reached level ' + res.levelUp + '! You are a great explorer!'));
       res.medals.forEach((m) => lines.push(OM.L('Medalla nova: ' + OM.rewards.medalName(m) + '!', 'New medal: ' + OM.rewards.medalNameEn(m) + '!')));

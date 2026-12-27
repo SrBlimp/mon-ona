@@ -7,18 +7,18 @@
   const I = (id, type, name, price, icon) => ({ id, type, name, price, icon });
   const CATALOG = [
     I('color-green', 'color', 'Verd', 0), I('color-blue', 'color', 'Blau', 15), I('color-purple', 'color', 'Lila', 15), I('color-pink', 'color', 'Rosa', 15),
-    I('color-orange', 'color', 'Taronja', 20), I('color-yellow', 'color', 'Groc', 20), I('color-red', 'color', 'Vermell', 20), I('color-teal', 'color', 'Turquesa', 25), I('color-rainbow', 'color', 'Arc de Sant Martí', 80),
-    I('hat-party', 'hat', 'Barret de festa', 20), I('hat-cap', 'hat', 'Gorra', 25), I('hat-bow', 'hat', 'Llaç', 20), I('hat-flower', 'hat', 'Corona de flors', 35),
-    I('hat-crown', 'hat', 'Corona', 50), I('hat-wizard', 'hat', 'Barret de mag', 45), I('hat-top', 'hat', 'Barret de copa', 40), I('hat-headphones', 'hat', 'Auriculars', 40), I('hat-astro', 'hat', 'Casc d\'astronauta', 70),
-    I('acc-scarf', 'acc', 'Bufanda', 20), I('acc-glasses', 'acc', 'Ulleres', 25), I('acc-bowtie', 'acc', 'Corbatí', 20), I('acc-necklace', 'acc', 'Collaret', 30),
-    I('acc-wand', 'acc', 'Vareta màgica', 40), I('acc-cape', 'acc', 'Capa de superheroïna', 50), I('acc-medal', 'acc', 'Medalla d\'or', 60),
-    I('wall-sky', 'wall', 'Cel blau', 0), I('wall-pink', 'wall', 'Rosa', 15), I('wall-mint', 'wall', 'Menta', 15), I('wall-lemon', 'wall', 'Llimona', 15), I('wall-stars', 'wall', 'Estrelles', 40), I('wall-stripes', 'wall', 'Ratlles', 30), I('wall-night', 'wall', 'Nit', 35),
-    I('floor-wood', 'floor', 'Fusta', 0), I('floor-grass', 'floor', 'Gespa', 20), I('floor-tiles', 'floor', 'Rajoles', 20), I('floor-carpet', 'floor', 'Catifa', 25),
+    I('color-orange', 'color', 'Taronja', 20), I('color-yellow', 'color', 'Groc', 20), I('color-red', 'color', 'Vermell', 20), I('color-teal', 'color', 'Turquesa', 40), I('color-rainbow', 'color', 'Arc de Sant Martí', 200),
+    I('hat-party', 'hat', 'Barret de festa', 20), I('hat-cap', 'hat', 'Gorra', 40), I('hat-bow', 'hat', 'Llaç', 20), I('hat-flower', 'hat', 'Corona de flors', 55),
+    I('hat-crown', 'hat', 'Corona', 100), I('hat-wizard', 'hat', 'Barret de mag', 90), I('hat-top', 'hat', 'Barret de copa', 80), I('hat-headphones', 'hat', 'Auriculars', 80), I('hat-astro', 'hat', 'Casc d\'astronauta', 175),
+    I('acc-scarf', 'acc', 'Bufanda', 20), I('acc-glasses', 'acc', 'Ulleres', 40), I('acc-bowtie', 'acc', 'Corbatí', 20), I('acc-necklace', 'acc', 'Collaret', 45),
+    I('acc-wand', 'acc', 'Vareta màgica', 80), I('acc-cape', 'acc', 'Capa de superheroïna', 100), I('acc-medal', 'acc', 'Medalla d\'or', 120),
+    I('wall-sky', 'wall', 'Cel blau', 0), I('wall-pink', 'wall', 'Rosa', 15), I('wall-mint', 'wall', 'Menta', 15), I('wall-lemon', 'wall', 'Llimona', 15), I('wall-stars', 'wall', 'Estrelles', 80), I('wall-stripes', 'wall', 'Ratlles', 45), I('wall-night', 'wall', 'Nit', 55),
+    I('floor-wood', 'floor', 'Fusta', 0), I('floor-grass', 'floor', 'Gespa', 20), I('floor-tiles', 'floor', 'Rajoles', 20), I('floor-carpet', 'floor', 'Catifa', 40),
   ];
-  const FURN = [['🛋️', 'Sofà', 30], ['🛏️', 'Llit', 30], ['🪑', 'Cadira', 15], ['🪴', 'Planta', 15], ['🧸', 'Ós de peluix', 20], ['🖼️', 'Quadre', 20], ['📚', 'Llibres', 15],
-    ['💡', 'Làmpada', 15], ['🎹', 'Piano', 45], ['🐠', 'Peixet', 30], ['🌈', 'Arc de Sant Martí', 35], ['⏰', 'Rellotge', 15], ['🚀', 'Coet de joguina', 40], ['🦄', 'Unicorn', 50],
-    ['🎈', 'Globus', 10], ['🪁', 'Estel', 20], ['🎨', 'Cavallet de pintar', 25], ['⚽', 'Pilota', 10], ['🧁', 'Pastisset', 10], ['🌻', 'Gira-sol', 15], ['🐱', 'Gatet', 60], ['🐶', 'Gosset', 60],
-    ['⛺', 'Tenda', 40], ['🪀', 'Io-io', 10], ['🏰', 'Castell de joguina', 55], ['🎄', 'Arbre de Nadal', 30], ['🛝', 'Tobogan', 60], ['🧩', 'Trencaclosques', 15], ['🎁', 'Regal', 20], ['🌙', 'Llum de lluna', 25]];
+  const FURN = [['🛋️', 'Sofà', 45], ['🛏️', 'Llit', 45], ['🪑', 'Cadira', 15], ['🪴', 'Planta', 15], ['🧸', 'Ós de peluix', 20], ['🖼️', 'Quadre', 20], ['📚', 'Llibres', 15],
+    ['💡', 'Làmpada', 15], ['🎹', 'Piano', 90], ['🐠', 'Peixet', 45], ['🌈', 'Arc de Sant Martí', 55], ['⏰', 'Rellotge', 15], ['🚀', 'Coet de joguina', 80], ['🦄', 'Unicorn', 100],
+    ['🎈', 'Globus', 10], ['🪁', 'Estel', 20], ['🎨', 'Cavallet de pintar', 40], ['⚽', 'Pilota', 10], ['🧁', 'Pastisset', 10], ['🌻', 'Gira-sol', 15], ['🐱', 'Gatet', 120], ['🐶', 'Gosset', 120],
+    ['⛺', 'Tenda', 80], ['🪀', 'Io-io', 10], ['🏰', 'Castell de joguina', 110], ['🎄', 'Arbre de Nadal', 45], ['🛝', 'Tobogan', 120], ['🧩', 'Trencaclosques', 15], ['🎁', 'Regal', 20], ['🌙', 'Llum de lluna', 40]];
   FURN.forEach(([e, n, p], i) => CATALOG.push({ id: 'furn-' + i, type: 'furn', name: n, price: p, icon: e }));
   // Noms en anglès (quan en Marrac parla en anglès).
   const EN_NAMES = { 'color-green': 'Green', 'color-blue': 'Blue', 'color-purple': 'Purple', 'color-pink': 'Pink', 'color-orange': 'Orange', 'color-yellow': 'Yellow', 'color-red': 'Red', 'color-teal': 'Teal', 'color-rainbow': 'Rainbow',
@@ -60,20 +60,20 @@
     '<path d="M12,38 Q14,26 28,24 Q42,23 48,14 Q50,24 44,30 Q40,34 40,38 Q26,33 12,38 Z" fill="#e53935" stroke="#a51c1c" stroke-width="2.5" stroke-linejoin="round"/>' +
     '<path d="M12,38 Q26,33 40,38" stroke="#a51c1c" stroke-width="3" fill="none"/></svg>';
   const X = (id, type, name, en, price, lvl, season, icon) => CATALOG.push({ id, type, name, en, price, lvl: lvl || 1, season: season || '', icon });
-  X('color-gold', 'color', 'Or', 'Gold', 120, 10); X('color-galaxy', 'color', 'Galàxia', 'Galaxy', 150, 14); X('color-snow', 'color', 'Neu', 'Snow', 60, 1, 'nadal');
-  X('hat-chef', 'hat', 'Barret de cuiner', 'Chef hat', 40, 3); X('hat-pirate', 'hat', 'Barret de pirata', 'Pirate hat', 60, 6); X('hat-grad', 'hat', 'Birret', 'Graduation cap', 90, 12);
+  X('color-gold', 'color', 'Or', 'Gold', 360, 10); X('color-galaxy', 'color', 'Galàxia', 'Galaxy', 450, 14); X('color-snow', 'color', 'Neu', 'Snow', 60, 1, 'nadal');
+  X('hat-chef', 'hat', 'Barret de cuiner', 'Chef hat', 80, 3); X('hat-pirate', 'hat', 'Barret de pirata', 'Pirate hat', 120, 6); X('hat-grad', 'hat', 'Birret', 'Graduation cap', 225, 12);
   X('hat-santa', 'hat', 'Barret de Nadal', 'Santa hat', 40, 1, 'nadal'); X('hat-sun', 'hat', 'Barret de palla', 'Straw hat', 35, 1, 'estiu');
-  X('acc-balloon', 'acc', 'Globus', 'Balloon', 35, 4); X('acc-guitar', 'acc', 'Guitarra', 'Guitar', 70, 8);
+  X('acc-balloon', 'acc', 'Globus', 'Balloon', 55, 4); X('acc-guitar', 'acc', 'Guitarra', 'Guitar', 175, 8);
   X('acc-rose', 'acc', 'Rosa', 'Rose', 30, 1, 'santjordi'); X('acc-mask', 'acc', 'Antifaç', 'Mask', 30, 1, 'carnaval'); X('acc-paperina', 'acc', 'Paperina de castanyes', 'Bag of chestnuts', 30, 1, 'castanyada');
-  X('wall-forest', 'wall', 'Bosc', 'Forest', 40, 3); X('wall-sea', 'wall', 'Mar', 'Sea', 50, 5); X('wall-space', 'wall', 'Espai', 'Space', 80, 9); X('wall-castle', 'wall', 'Castell', 'Castle', 100, 12); X('wall-snow', 'wall', 'Nevada', 'Snowfall', 40, 1, 'nadal');
-  X('floor-sand', 'floor', 'Sorra', 'Sand', 35, 4); X('floor-cloud', 'floor', 'Núvols', 'Clouds', 70, 8); X('floor-stone', 'floor', 'Pedra', 'Stone', 90, 12); X('floor-snow', 'floor', 'Neu', 'Snow', 35, 1, 'nadal');
-  [['🦆', 'Ànec de goma', 'Rubber duck', 15, 2], ['🥁', 'Tambor', 'Drum', 20, 2], ['🎸', 'Guitarra', 'Guitar', 35, 3], ['🪐', 'Planeta', 'Planet', 40, 3],
-    ['🐢', 'Tortuga', 'Turtle', 45, 4], ['🛹', 'Monopatí', 'Skateboard', 30, 4], ['🦖', 'Dinosaure', 'Dinosaur', 60, 5], ['🎠', 'Cavallet', 'Carousel', 70, 5],
-    ['🐙', 'Pop', 'Octopus', 50, 6], ['🛶', 'Canoa', 'Canoe', 55, 6], ['🚂', 'Tren', 'Train', 65, 7], ['🌋', 'Volcà', 'Volcano', 70, 7],
-    ['🛸', 'Plat volador', 'Flying saucer', 80, 8], ['🐬', 'Dofí', 'Dolphin', 75, 8], ['🎡', 'Sínia', 'Ferris wheel', 90, 9], ['🐉', 'Drac de peluix', 'Toy dragon', 80, 9],
-    ['🏆', 'Copa', 'Trophy', 100, 10], ['🦚', 'Paó', 'Peacock', 90, 10], ['🏯', 'Palau', 'Palace', 120, 12], ['🦩', 'Flamenc', 'Flamingo', 90, 12],
-    ['🚁', 'Helicòpter', 'Helicopter', 110, 14], ['🦁', 'Lleó', 'Lion', 120, 14], ['💎', 'Diamant', 'Diamond', 150, 16], ['👑', 'Corona d\'or', 'Golden crown', 150, 16],
-    ['🌠', 'Estel fugaç', 'Shooting star', 200, 18], ['🐲', 'Drac llegendari', 'Legendary dragon', 200, 20],
+  X('wall-forest', 'wall', 'Bosc', 'Forest', 80, 3); X('wall-sea', 'wall', 'Mar', 'Sea', 100, 5); X('wall-space', 'wall', 'Espai', 'Space', 200, 9); X('wall-castle', 'wall', 'Castell', 'Castle', 250, 12); X('wall-snow', 'wall', 'Nevada', 'Snowfall', 40, 1, 'nadal');
+  X('floor-sand', 'floor', 'Sorra', 'Sand', 55, 4); X('floor-cloud', 'floor', 'Núvols', 'Clouds', 175, 8); X('floor-stone', 'floor', 'Pedra', 'Stone', 225, 12); X('floor-snow', 'floor', 'Neu', 'Snow', 35, 1, 'nadal');
+  [['🦆', 'Ànec de goma', 'Rubber duck', 15, 2], ['🥁', 'Tambor', 'Drum', 20, 2], ['🎸', 'Guitarra', 'Guitar', 55, 3], ['🪐', 'Planeta', 'Planet', 80, 3],
+    ['🐢', 'Tortuga', 'Turtle', 90, 4], ['🛹', 'Monopatí', 'Skateboard', 45, 4], ['🦖', 'Dinosaure', 'Dinosaur', 120, 5], ['🎠', 'Cavallet', 'Carousel', 175, 5],
+    ['🐙', 'Pop', 'Octopus', 100, 6], ['🛶', 'Canoa', 'Canoe', 110, 6], ['🚂', 'Tren', 'Train', 165, 7], ['🌋', 'Volcà', 'Volcano', 175, 7],
+    ['🛸', 'Plat volador', 'Flying saucer', 200, 8], ['🐬', 'Dofí', 'Dolphin', 190, 8], ['🎡', 'Sínia', 'Ferris wheel', 225, 9], ['🐉', 'Drac de peluix', 'Toy dragon', 200, 9],
+    ['🏆', 'Copa', 'Trophy', 250, 10], ['🦚', 'Paó', 'Peacock', 225, 10], ['🏯', 'Palau', 'Palace', 360, 12], ['🦩', 'Flamenc', 'Flamingo', 225, 12],
+    ['🚁', 'Helicòpter', 'Helicopter', 330, 14], ['🦁', 'Lleó', 'Lion', 360, 14], ['💎', 'Diamant', 'Diamond', 450, 16], ['👑', 'Corona d\'or', 'Golden crown', 450, 16],
+    ['🌠', 'Estel fugaç', 'Shooting star', 600, 18], ['🐲', 'Drac llegendari', 'Legendary dragon', 600, 20],
   ].forEach(([e, n, en, p, l], i) => X('furn-l' + i, 'furn', n, en, p, l, '', e));
   [['🪵', 'Tió', 'Christmas log', 30, 'nadal'], ['⛄', 'Ninot de neu', 'Snowman', 30, 'nadal'], ['🕯️', 'Espelma', 'Candle', 15, 'nadal'], ['🌟', 'Estrella de Nadal', 'Christmas star', 25, 'nadal'],
     ['🎭', 'Màscares', 'Masks', 25, 'carnaval'], ['🪇', 'Maraques', 'Maracas', 20, 'carnaval'], ['🌹', 'Rosa', 'Rose', 20, 'santjordi'], ['📖', 'Llibre de contes', 'Storybook', 15, 'santjordi'],

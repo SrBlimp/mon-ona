@@ -75,7 +75,7 @@
   function weekPanel() {
     const big = R().isBig(), goals = OM.store.state.goals || [];
     let h = '<div class="week-panel"><h3>🎁 ' + U.esc(OM.Lt('El repte del dia aquesta setmana', 'The daily challenge this week')) + '</h3>' + weekStrip() +
-      '<p class="alb-help">' + U.esc(OM.Lt('Si fas el repte del dia 5 dies de la setmana, guanyes 30 monedes i un cofre.', 'Do the daily challenge on 5 days of the week to win 30 coins and a chest.')) + '</p>';
+      '<p class="alb-help">' + U.esc(OM.Lt('Si fas el repte del dia 5 dies de la setmana, guanyes ' + R().ECO.week + ' monedes i un cofre.', 'Do the daily challenge on 5 days of the week to win ' + R().ECO.week + ' coins and a chest.')) + '</p>';
     if (big) {
       h += '<h3>🗓️ ' + U.esc(OM.Lt('Reptes de la setmana', 'Weekly challenges')) + '</h3><div class="weekly">' + R().weeklyStatus().map((w) =>
         '<div class="wk-ch ' + (w.done ? 'done' : '') + '"><span class="wc-ic">' + (w.done ? '✅' : w.ch.icon) + '</span><span class="wc-tx"><b>' + U.esc(OM.Lt(w.ch.ca, w.ch.en)) + '</b><span class="gc-bar"><i style="width:' + Math.round((w.have / w.ch.n) * 100) + '%"></i></span></span><span class="wc-n">' + w.have + '/' + w.ch.n + '</span></div>').join('') +
@@ -168,7 +168,7 @@
     if (res.levelUp) h += '<div class="rlevel">🎉 ' + U.esc(OM.Lt('Nivell ', 'Level ') + res.levelUp) + '!</div>';
     if (res.hatched) h += '<div class="rhatch"><span class="rh-ic">' + res.hatched.icon + '</span><b>' + U.esc(OM.Lt('Ha nascut ' + res.hatched.ca + '!', 'Out came ' + res.hatched.en + '!')) + '</b><small>' + U.esc(OM.Lt('Viurà a la teva casa.', 'It will live in your house.')) + '</small></div>';
     res.sky.forEach((c) => { h += '<button class="rsky nav-item" data-sky="' + c.id + '">' + cstSvg(c, 'lit') + '<span><small>🌌 ' + U.esc(OM.Lt('Constel·lació nova', 'New constellation')) + '</small><b>' + c.icon + ' ' + U.esc(OM.Lt(c.ca, c.en)) + '</b><small>🔊 ' + U.esc(OM.Lt('Toca per escoltar la història', 'Tap to hear the story')) + '</small></span></button>'; });
-    if (res.dailyWeek) h += '<div class="rweek">' + weekStrip() + '</div>';
+    if (res.dailyWeek) h += '<div class="rweek">' + weekStrip() + (res.week ? '<b>🪙 +' + R().ECO.week + '</b>' : '') + '</div>';
     res.goals.forEach((g) => { h += '<div class="rgoal">🎯 ' + goalCard(g) + '</div>'; });
     res.weekly.forEach((ch) => { h += '<div class="rweekly">✅ ' + U.esc(OM.Lt('Repte de la setmana: ', 'Weekly challenge: ') + OM.Lt(ch.ca, ch.en)) + '</div>'; });
     return h;
@@ -183,7 +183,7 @@
     const L = [];
     if (res.hatched) L.push(OM.L('Mira! Ha nascut ' + res.hatched.ca + ' de l\'ou. Viurà a la teva casa.', 'Look! ' + res.hatched.en.charAt(0).toUpperCase() + res.hatched.en.slice(1) + ' came out of the egg. It will live in your house.'));
     res.sky.forEach((c) => { L.push(OM.L('S\'ha encès una constel·lació al cel: ' + c.ca + '!', 'A constellation lit up in the sky: ' + c.en + '!')); storyLines(c).forEach((x) => L.push(x)); });
-    if (res.week) L.push(OM.L('Has fet el repte del dia cinc dies aquesta setmana! Tens 30 monedes més i un cofre.', 'You did the daily challenge five days this week! You get 30 more coins and a chest.'));
+    if (res.week) L.push(OM.L('Has fet el repte del dia cinc dies aquesta setmana! Tens ' + R().ECO.week + ' monedes més i un cofre.', 'You did the daily challenge five days this week! You get ' + R().ECO.week + ' more coins and a chest.'));
     res.goals.forEach((g) => goalSay(g).forEach((x) => L.push(x)));
     res.weekly.forEach((ch) => L.push(OM.L('Has superat un repte de la setmana: ' + ch.ca.toLowerCase() + '.', 'You completed a weekly challenge: ' + ch.en.toLowerCase() + '.')));
     return L;

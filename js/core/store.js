@@ -43,19 +43,26 @@
 
     async snapshot(reason) {
       this.state.meta.lastSnapshot = Date.now();
-      await this.storage.snapshot(this.state, reason);
+      const saved = await this.storage.snapshot(this.state, reason);
       this.storage.save(this.state);
+      return saved;
     },
 
-    async replace(newState, reason) {
+    /** `unsaved()`: es pregunta si es continua quan la instantània d'abans no s'ha pogut desar. Retorna false si no s'ha substituït res. */
+    async replace(newState, reason, unsaved) {
       if (this.readOnly) this.endView();   // mai substituir l'estat mentre es consulta un altre infant
-      await this.storage.snapshot(this.state, 'abans de ' + (reason || 'substituir'));
-      // Una còpia restaurada o importada mana sobre el núvol: no es fusiona com si fos d'un altre dispositiu.
-      if (newState.cloud && /^(importació|restauració)$/.test(reason || '')) { delete newState.cloud.baseAt; delete newState.cloud.sentAt; }
+      const saved = await this.storage.snapshot(this.state, 'abans de ' + (reason || 'substituir'));
+      if (!saved && unsaved && !await unsaved()) return false;
+      // Restablir, restaurar o importar mana sobre el núvol i els altres dispositius: no es fusiona com si fos una partida més (`epoch`, js/core/merge.js).
+      if (/^(importació|restauració|restabliment)$/.test(reason || '')) {
+        if (newState.cloud) { delete newState.cloud.baseAt; delete newState.cloud.sentAt; }
+        newState.epoch = Math.max(Date.now(), (this.state.epoch || 0) + 1);
+      }
       this.state = newState;
       await this.storage.saveNow(this.state, reason || 'substitució');
       OM.bus.emit('state', this.state);
       OM.bus.emit('replaced', this.state);
+      return true;
     },
 
     /** Mode consulta: mostra el progrés d'un altre infant sense desar res (panell de pares). */

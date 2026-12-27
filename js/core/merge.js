@@ -40,6 +40,9 @@
     // Les dues còpies ja són iguals (p. ex. una pujada que va arribar però de la qual no es va rebre la resposta):
     // no s'ha de sumar res dues vegades.
     if (eq(a, b)) return U.clone(a);
+    // v2.27: si en una banda s'ha restablert, restaurat o importat el progrés, aquella còpia mana. Fusionar-les tornaria el que s'havia esborrat.
+    const ea = num(a.epoch), eb = num(b.epoch);
+    if (ea !== eb) return Object.assign(U.clone(ea > eb ? a : b), { cloud: U.clone(a.cloud) });
     const o = base || null;
     const newer = lastT(b) > lastT(a) ? b : a;
 
@@ -165,6 +168,7 @@
     out.meta.lastSession = Math.max(num(ma.lastSession), num(mb.lastSession));
     out.meta.lastExport = Math.max(num(ma.lastExport), num(mb.lastExport));
     out.meta.days = [...new Set([...(ma.days || []), ...(mb.days || [])])].sort();
+    out.meta.up = map(ma.up, mb.up, null, (x, y) => Math.max(num(x), num(y)));
     if (out.meta.days.length > 800) out.meta.days = out.meta.days.slice(-800);
     return out;
   }
