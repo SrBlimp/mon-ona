@@ -124,7 +124,10 @@
       const nextU = unit.area && unit.area !== 'play' ? OM.curriculum.nextUnit(unit.area) : null;
       const isGate = unit.kind === 'gate';
       const grewTo = OM.chestUI.grew();   // v2.12: el drac ha crescut amb aquesta activitat?
-      const lessCoins = res.full !== false ? null : unit.id === 'daily' ? OM.L('Avui ja tens el premi del repte del dia. En una altra activitat guanyaràs més monedes!', 'You already got today\'s daily challenge prize. Try another activity to win more coins!') : OM.L('Avui ja has jugat molt a aquesta activitat. En una altra guanyaràs més monedes!', 'You already played this one a lot today. Try another one to win more coins!');   // v2.27: es mostra i es diu
+      let lessCoins = null;   // v2.27: es mostra i es diu
+      if (res.full === false) lessCoins = unit.id === 'daily'
+        ? OM.L('Avui ja tens el premi del repte del dia. En una altra activitat guanyaràs més monedes!', 'You already got today\'s daily challenge prize. Try another activity to win more coins!')
+        : OM.L('Avui ja has jugat molt a aquesta activitat. En una altra guanyaràs més monedes!', 'You already played this one a lot today. Try another one to win more coins!');
       root.innerHTML = '<div class="result">' +
         (isGate ? '<div class="gate-open">🚪✨</div>' : '') +
         '<h1>' + (res.stars === 3 ? 'Fantàstic, ' : res.stars === 2 ? 'Molt bé, ' : 'Ho has aconseguit, ') + U.esc(n) + '!</h1>' +

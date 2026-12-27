@@ -339,11 +339,36 @@ async def t_copies(b):
     await pg.evaluate("(async () => { const c = OM.util.clone(OM.store.state); c.cloud.childId = 'k-esborrat'; c.wallet.stars = 21; await OM.store.storage.snapshot(c, 'antiga'); })()"); await snaps(pg)
     await pg.locator('tr:has-text("antiga") [data-snap]').click(); await pg.wait_for_selector('.modal .btn.primary'); check('i ho avisa', 'no és d\'aquest infant' in await pg.inner_text('.modal')); await pg.click('.modal .btn.primary'); await pg.wait_for_function('OM.store.state.wallet.stars === 21'); await pg.evaluate('OM.cloud.flush()')
     check('instantània d\'un infant que ja no hi és: es pot restaurar', cloud()['wallet']['stars'] == 21 and await pg.evaluate('OM.cloud.linkedChildId()') == 'k1', str(cloud()['wallet']))
+    # La instantània d'abans no es pot desar (sense espai): ho pregunta i, si es cancel·la, no s'esborra res enlloc
+    await pg.evaluate("OM.store.storage.idb.addSnapshot = () => Promise.reject(new DOMException('ple', 'QuotaExceededError')); 0")
+    async def reset():
+        await snaps(pg); await pg.wait_for_selector('#b-reset'); await pg.click('#b-reset'); await pg.fill('#reset-in', 'ESBORRAR'); await pg.click('.modal .btn.danger'); await pg.wait_for_selector('.modal:has-text("No s\'ha pogut desar")')
+    await reset(); await shot(pg, 'sense_copia'); await pg.click('.modal .btn:not(.danger)'); await pg.wait_for_timeout(500); await pg.evaluate('OM.cloud.flush()')
+    check('sense instantània i es cancel·la: no s\'esborra res', await pg.evaluate('OM.store.state.wallet.stars') == 21 == cloud()['wallet']['stars'], str(cloud()['wallet']))
+    await snaps(pg); await pg.click('#b-snap'); await pg.wait_for_function("/instantània/i.test(document.querySelector('#toast.on')?.textContent || '')"); check('la instantània manual també ho diu', 'No s\'ha pogut desar' in await pg.inner_text('#toast'))
     # Dispositiu nou, sense haver triat qui juga: importar no toca el núvol
     ctx3, p3 = await ctx_of(b, srv); await p3.goto(URL); await p3.wait_for_selector('#loginform'); await login(p3); await p3.wait_for_selector('.kp-kid'); await snaps(p3)
     await p3.set_input_files('#b-file', {'name': 'ona.json', 'mimeType': 'application/json', 'buffer': txt.encode()}); await p3.wait_for_selector('.modal .btn.primary'); check('importar sense haver triat infant: ho avisa', 'trieu-lo primer' in await p3.inner_text('.modal')); await p3.click('.modal .btn.primary'); await p3.wait_for_function('OM.store.state.wallet.stars === 8'); await p3.evaluate('OM.cloud.flush()')
     check('importar sense haver triat infant: el núvol queda igual', cloud()['wallet']['stars'] == 21 and await p3.evaluate('OM.cloud.linkedChildId()') == '', str(cloud()['wallet'])); await ctx3.close()
     check('sense errors (còpies)', not pg.errs and not p2.errs, str(pg.errs + p2.errs)); await ctx.close(); await ctx2.close()
+
+async def t_old(b):
+    # Una tauleta que encara té la 2.26 (fusiona sense mirar `epoch`): després de restablir i de restaurar, el que s'hi juga no es perd
+    srv = Server(1); ctx, pg = await ctx_of(b, srv); ctx2, p2 = await ctx_of(b, srv)
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', 'core', 'merge.js'), encoding='utf-8').read(); rule = 'if (ea !== eb) return'
+    check('la regla de `epoch` és on toca', src.count(rule) == 1)
+    await ctx2.route('**/js/core/merge.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=src.replace(rule, 'if (false) return')))
+    await enter(pg); await enter(p2)
+    sync = lambda p: p.evaluate("(async () => { OM.ui.go('start'); await OM.cloud.syncActive(); await OM.cloud.flush(); })()")
+    play = lambda p, n: p.evaluate("(n) => OM.store.change((s) => { s.wallet.stars += n; s.history.push({ t: Date.now(), unit: 'x' + n, kind: 'k', n, first: 1 }); }, { now: true, reason: 'activitat' })", n)
+    await play(pg, 12); await sync(pg); await sync(p2); await pg.evaluate("OM.store.snapshot('meva')")
+    await pg.evaluate("(async () => { const f = OM.schema.defaultState(); f.cloud = OM.util.clone(OM.store.state.cloud); f.profile = OM.util.clone(OM.store.state.profile); await OM.store.replace(f, 'restabliment'); await OM.cloud.flush(); })()"); await sync(p2); await sync(pg)
+    await pg.evaluate("(async () => { const S = OM.store.storage, x = (await S.listSnapshots()).find((y) => y.reason === 'meva'); await OM.store.replace(await S.restoreSnapshot(x.id), 'restauració'); await OM.cloud.flush(); })()"); await sync(p2); await sync(pg)
+    n = srv.progress['k1']['state']['wallet']['stars']; check('restaurat', n == 17, str(n))
+    for i in (10, 11): await play(p2, i); await sync(p2); await sync(pg); await sync(p2)
+    got = [srv.progress['k1']['state']['wallet']['stars'], await pg.evaluate('OM.store.state.wallet.stars'), await p2.evaluate('OM.store.state.wallet.stars')]
+    check('un dispositiu amb la 2.26 no perd el que hi juga', got == [n + 21] * 3, f'{n} -> {got}')
+    check('sense errors (2.26)', not pg.errs and not p2.errs, str(pg.errs + p2.errs)); await ctx.close(); await ctx2.close()
 
 async def t_late(b):
     # La llibreria reintenta renovar la sessió vella mig minut: no pot acabar tancant la de qui ha entrat després (ni la dels altres dispositius)
@@ -427,7 +452,7 @@ async def t_touch(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**BROWSER)
-        rs = await asyncio.gather(*(f(b) for f in (t_expired, t_banned, t_offline_tabs, t_accounts, t_edges, t_sync, t_base, t_copies, t_slow, t_late, t_form, t_kids, t_touch)), return_exceptions=True)
+        rs = await asyncio.gather(*(f(b) for f in (t_expired, t_banned, t_offline_tabs, t_accounts, t_edges, t_sync, t_base, t_copies, t_old, t_slow, t_late, t_form, t_kids, t_touch)), return_exceptions=True)
         for r in rs:
             if isinstance(r, Exception): fails.append('excepció'); print('FAIL', repr(r)[:700])
         await b.close()

@@ -233,6 +233,7 @@
     }
     flush() { if (this._pending) this._saveDebounced.flush(); }
 
+    /** Retorna false si només ha quedat a la memòria (es perd en tancar l'app). */
     async snapshot(state, reason) {
       const snap = { t: Date.now(), reason: reason || 'automàtica', schemaVersion: state.schemaVersion, env: envelope(state, reason) };
       if (this.idb) {
@@ -246,11 +247,11 @@
       snap.id = Date.now();
       this.memSnapshots.unshift(snap);
       this.memSnapshots = this.memSnapshots.slice(0, MAX_SNAPSHOTS);
-      return true;
+      return false;
     }
     async listSnapshots() {
       let list = this.memSnapshots.slice();
-      if (this.idb) { try { list = await this.idb.listSnapshots(); } catch (e) { /* res */ } }
+      if (this.idb) { try { list = list.concat(await this.idb.listSnapshots()); } catch (e) { /* res */ } }
       return list.sort((a, b) => b.t - a.t).map((s) => Object.assign({ id: s.id, t: s.t, reason: s.reason, schemaVersion: s.schemaVersion, size: s.env && s.env.json ? s.env.json.length : 0 }, whoIs(s.env)));
     }
     async restoreSnapshot(id) {

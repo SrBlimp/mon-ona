@@ -33,7 +33,7 @@ només amb les dades locals. Per activar-la, seguiu [SUPABASE.md](SUPABASE.md).
    dispositiu hi ha desat: es baixa la seva còpia i es **fusiona** amb la local (`OM.merge(base, local, núvol)`, `js/core/merge.js`): historial unit,
    temps i activitats de cada dia, estrelles, monedes i partides sumant els increments de cada banda, dies/medalles/objectes units, i la resta
    (configuració, mascota...) el valor que ha canviat. Si es juga una activitat en aquell moment, la fusió s'espera a tornar al mapa.
-   (v2.27) Si en una banda s'ha restablert, restaurat o importat el progrés (`meta.epoch` més nou), no es fusiona: aquella còpia mana.
+   (v2.27) Si en una banda s'ha restablert, restaurat o importat el progrés (`epoch` més nou), no es fusiona: aquella còpia mana.
    `meta.up` guarda l'última pujada de cada dispositiu, per saber si una pujada sense resposta va arribar.
    Fins a la 2.10.0 es comparava amb `updatedAt` local, que es posa a «ara» en obrir l'app: el local semblava sempre més nou i un segon dispositiu
    trepitjava el progrés del primer.

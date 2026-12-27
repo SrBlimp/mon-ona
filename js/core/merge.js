@@ -41,7 +41,7 @@
     // no s'ha de sumar res dues vegades.
     if (eq(a, b)) return U.clone(a);
     // v2.27: si en una banda s'ha restablert, restaurat o importat el progrés, aquella còpia mana. Fusionar-les tornaria el que s'havia esborrat.
-    const ea = num((a.meta || {}).epoch), eb = num((b.meta || {}).epoch);
+    const ea = num(a.epoch), eb = num(b.epoch);
     if (ea !== eb) return Object.assign(U.clone(ea > eb ? a : b), { cloud: U.clone(a.cloud) });
     const o = base || null;
     const newer = lastT(b) > lastT(a) ? b : a;

@@ -172,8 +172,8 @@ El món `abac` té `path: true`: un camí propi, igual per a tots els cursos, qu
 A `js/screens/rewards.js`, afegiu entrades a `CATALOG` (o a `FURN` per als mobles). Per a barrets i complements
 nous de la mascota, dibuixeu-los en SVG a `HATS`/`ACCS` de `js/ui/mascot.js`.
 
-**Preus (v2.27).** Una activitat dona entre 8 i 14 monedes (`ECO`, a `js/core/rewards.js`). Orientació: 10–20, un dia de joc; 40–60, dos o tres dies;
-80–120, una setmana; 200 o més, objectes de nivell alt. Els cofres només regalen objectes de fins a `ECO.giftMax` monedes que encara no es tinguin.
+**Preus (v2.27).** Una activitat dona entre 8 i 14 monedes (`ECO`, a `js/core/rewards.js`). Qui en fa cinc al dia en guanya unes 100, amb els cofres i els premis. Orientació: 10–20, una
+o dues activitats; 40–60, mig dia de joc; 80–120, un dia; 200 o més, objectes de nivell alt. Els cofres només regalen objectes de fins a `ECO.giftMax` monedes que encara no es tinguin.
 Els de temporada són més barats perquè només es poden comprar unes setmanes. Després de canviar-ne algun, passeu `tests/economy_test.py`.
 
 ## Afegir medalles
