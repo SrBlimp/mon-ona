@@ -185,7 +185,7 @@
       }
       // Fletxes: mouen el focus entre les opcions de la pantalla.
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-        const items = U.$$('#screen .nav-item:not([disabled]), #screen .opt:not([disabled])').filter((x) => x.offsetParent);
+        const items = U.$$('#screen .nav-item:not([disabled]), #screen .opt:not([disabled])').filter((x) => x.getClientRects().length);   // v2.28: també els botons fixos (no tenen offsetParent)
         if (!items.length) return;
         e.preventDefault();
         let i = items.indexOf(document.activeElement);

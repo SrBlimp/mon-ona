@@ -260,7 +260,7 @@
       });
       const done = () => {
         if (!sel) return;
-        OM.store.change((s) => { s.profile.grade = sel; s.profile.gradeSet = true; }, { now: true, reason: 'curs' });
+        OM.store.change((s) => C2.setGrade(s, sel), { now: true, reason: 'curs' });
         const id = OM.cloud && OM.cloud.linkedChildId && OM.cloud.linkedChildId();
         if (id && OM.cloud.updateChild) OM.cloud.updateChild(id, { grade: sel }).catch(() => {});
         OM.sound.play('unlock');
@@ -402,7 +402,7 @@
         '<span class="map-stats">⭐ ' + st.stars + '/' + st.max + ' · Nivell ' + lv.toFixed(1).replace('.', ',') + '</span>' +
         '<div class="map-tools">' + (area === 'abac' ? '<button class="btn nav-item" id="abfree">🧮 ' + U.esc(OM.Lt('Àbac lliure', 'Free abacus')) + '</button>' : '') +
         '<button class="btn nav-item" id="wprac">🎯 ' + U.esc(OM.Lt('Practiquem', 'Practice')) + '</button>' +   // v2.22
-        (OM.practice.canPlace(area) ? '<button class="btn nav-item" id="wplace">🎓 ' + U.esc(OM.Lt('Prova de nivell', 'Placement test')) + '</button>' : '') + '</div></div>' +
+        '</div></div>' +
         '<svg class="map-path" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path d="' + pathD + '" /></svg>';
       // Decoració
       for (let i = 0; i < units.length; i += 2) {
@@ -429,6 +429,9 @@
         else if (i < units.length - 1 && units[i + 1].gi !== u.gi) html += '<div class="terr' + (units[i + 1].gi === gi ? ' cur' : '') + '" style="top:' + (pos[i].y + 95) + 'px">' + regionTxt(units[i + 1]) + '</div>';
       });
       html += '</div>';
+      // v2.28: la prova de nivell queda sempre a la vista (el mapa baixa sol fins a la parada d'ara). Botó gros quan s'ofereix; si no, només el birret.
+      const can = OM.practice.canPlace(area), offer = can && OM.practice.offerPlace(area), plName = U.esc(OM.Lt('Prova de nivell', 'Placement test'));
+      if (can) html += '<button class="btn nav-item placebtn' + (offer ? ' offer' : '') + '" id="wplace" aria-label="' + plName + '" title="' + plName + '">🎓' + (offer ? ' ' + plName : '') + '</button>';
       root.innerHTML = html;
       if (area === 'abac') U.$('#abfree', root).onclick = () => { OM.sound.play('whoosh'); OM.ui.go('abacus'); };
       U.$('#wprac', root).onclick = () => { OM.sound.play('whoosh'); OM.ui.go('practice', { area }); };   // v2.22
@@ -449,10 +452,12 @@
       const focusId = fu && !(C().unitProgress(fu).plays && next) ? fu.id : next && next.id;
       const fEl = focusId && U.$('.node[data-u="' + focusId + '"]', root);
       setTimeout(() => { if (fEl) { fEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); fEl.focus({ preventScroll: true }); } }, 120);
-      const intro = st.done === 0 ? OM.G('Benvinguda', 'Benvingut') + ' al ' + w.title.replace(/^El /, '') + '! Toca la primera parada per començar.' : (next ? 'Continuem l\'aventura! La parada brillant és la següent.' : 'Has arribat al final del mapa! Pots repetir qualsevol parada.');
+      const intro = st.done === 0 ? OM.G('Benvinguda', 'Benvingut') + ' al ' + w.title.replace(/^El /, '') + '! Toca la parada brillant per començar.' : (next ? 'Continuem l\'aventura! La parada brillant és la següent.' : 'Has arribat al final del mapa! Pots repetir qualsevol parada.');
       const enMode = OM.isEn() || (area === 'en' && OM.enLang.mode() === 'en');
-      const introEn = st.done === 0 ? 'Welcome to ' + w.titleEn.replace(/^The /, 'the ') + '! Click the first stop to start.' : (next ? 'Let\'s keep going! The shiny stop is next.' : 'You reached the end of the map! You can play any stop again.');
-      OM.ui.say([enMode ? { text: introEn, lang: 'en' } : { text: intro, lang: 'ca' }]);
+      const introEn = st.done === 0 ? 'Welcome to ' + w.titleEn.replace(/^The /, 'the ') + '! Click the shiny stop to start.' : (next ? 'Let\'s keep going! The shiny stop is next.' : 'You reached the end of the map! You can play any stop again.');
+      const say = [enMode ? { text: introEn, lang: 'en' } : { text: intro, lang: 'ca' }];
+      if (offer) say.push(enMode ? { text: 'If you already know a lot, click the graduation cap and take a little test!', lang: 'en' } : { text: 'Si ja en saps molt, toca el botó del birret i fem una prova!', lang: 'ca' });
+      OM.ui.say(say);
       return {};
     },
   };

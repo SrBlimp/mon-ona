@@ -1,4 +1,4 @@
-"""Prova de nivell, pràctica i informe per parades (v2.22), a tots els mons: errors trobats en la revisió del PR #4.
+"""Prova de nivell (v2.28: a la vista, es perdona un error per tram i proposta de curs), pràctica i informe per parades (v2.22), a tots els mons: errors trobats en la revisió del PR #4.
 Ús: OM_URL=http://localhost:8001/index.html python3 practice_test.py   (CHROME; captures a SHOTS=...)"""
 import asyncio, os
 from playwright.async_api import async_playwright
@@ -11,7 +11,7 @@ def check(name, ok, extra=''):
     if not ok: fails.append(name)
 
 SETUP = """() => { OM.speech.say = () => Promise.resolve(true);
-  window.T = { reset(g) { OM.store.change((s) => { s.mastery = {}; s.history = []; s.srs = {}; s.settings.startAt = {}; s.settings.disabled = []; s.settings.areaGrade = {};
+  window.T = { reset(g) { OM.store.change((s) => { s.mastery = {}; s.history = []; s.srs = {}; s.settings.startAt = {}; s.settings.placeTop = {}; s.settings.disabled = []; s.settings.areaGrade = {};
       Object.keys(s.progress).forEach((a) => { s.progress[a] = {}; }); s.profile.nameSet = s.profile.gradeSet = true; s.profile.grade = g; }); },
     play(area, us) { OM.store.change((s) => { us.forEach((u) => { (s.progress[area] = s.progress[area] || {})[u.id] = { stars: 3, plays: 1, best: 0 }; }); }); } };
   Object.keys(OM.widgets).forEach((k) => { const f = OM.widgets[k]; if (typeof f === 'function' && k[0] !== '_' && k !== 'dragCancel') OM.widgets[k] = function (e, r, c) { if (c && c.answer) window._ctl = c; return f.apply(this, arguments); }; }); }"""
@@ -31,6 +31,31 @@ LOGIC = r"""() => { const C = OM.curriculum, P = OM.practice, S = () => OM.store
   T.reset('p1'); S().settings.disabled = P.groups('abac')[1].units.map((u) => u.id); out.stage = P.groups('abac').map((g) => [g.i, g.no]).slice(0, 3).join('|');
   // Un cop al dia
   T.reset('p1'); const c0 = P.canPlace('math'); S().history.push({ t: Date.now(), area: 'math', unit: 'place' }); const c1 = P.canPlace('math'), c2 = P.canPlace('sci'); S().history[0].t -= 864e5; out.day = [c0, c1, c2, P.canPlace('math')];
+  // v2.28: jugar la prova amb els resultats donats (1 = bé, 0 = amb error)
+  const run = (a, res) => { const sc = P.placeScript(a), s = new P._test.Placement({ id: 'placement', area: a, kind: 'placement', icon: '', concept: '', title: '' }, sc); let k = 0, bad = 0;
+    while (!s.done) { const e = s.next(); if (!e || !OM.widgets[e.kind]) bad++; s.record(e, { errors: (typeof res === 'function' ? res(k, s) : res[k]) ? 0 : 1, hints: 0 }); k++; } s.finish(); return { k, bad, passed: s.passed, top: !!s.top }; };
+  T.reset('p1'); let g = P.groups('math'); const m = (id) => (S().settings.startAt.math || '') === id;
+  const r1 = run('math', [0, 1, 1, 0, 0]); out.miss = [r1.k, r1.passed, m(g[1].lessons[0].id)];           // un error al tram 1 (perdonat) i dos al tram 2
+  T.reset('p1'); const r2 = run('math', [1, 0, 0]); out.miss2 = [r2.k, r2.passed, m('')];
+  // Amb parades jugades: comença al primer tram no acabat i no torna enrere
+  T.reset('p1'); T.play('math', g[0].lessons); out.mid = [P.canPlace('math'), P.offerPlace('math'), P.placeScript('math')[0].group]; const r3 = run('math', [0, 0]); out.mid.push(r3.k, m('')); S().history = []; run('math', [1, 1, 0, 0]); out.mid.push(m(g[2].lessons[0].id), C.nextUnit('math').id === g[2].lessons[0].id);
+  T.reset('p1'); g.forEach((x) => T.play('math', x.lessons)); out.full = P.canPlace('math');
+  // Tot superat, a tots els cursos i mons: es proposa el curs següent (si n'hi ha) i els pares decideixen
+  out.top = {}; out.tops = 0;
+  for (const gr of C.GRADES) for (const a of (T.reset(gr), C.areas())) { T.reset(gr); if (!P.canPlace(a)) continue; const ng = P.nextGrade(a), r = run(a, () => 1), n = P.groups(a).length; out.tops++;
+    const bad = []; if (r.bad) bad.push('ex'); if (r.top !== !!ng || P.promo(a) !== ng) bad.push('promo ' + r.top + ng); if (S().settings.startAt[a] !== P.groups(a)[n - 1].lessons[0].id) bad.push('start'); if (Object.keys(S().progress[a] || {}).length) bad.push('jugat');
+    if (ng) { if (P.canPlace(a)) bad.push('repetir'); P.promote(a, true); if (C.gradeOf(a) !== ng || C.nextUnit(a).g !== ng || P.promo(a) || S().profile.grade !== gr) bad.push('passar'); }
+    if (bad.length) out.top[gr + ':' + a] = bad.join(); }
+  T.reset('p1'); run('math', () => 1); P.promote('math', false); out.no = [P.promo('math'), C.gradeOf('math')]; run('math', () => 1); S().profile.grade = 'p3'; out.moved = P.promo('math');
+  T.reset('p1'); run('math', () => 1); P.promote('math', true); S().settings.areaGrade.read = 'i5'; S().settings.areaGrade.sci = 'p4'; C.setGrade(S(), 'p1'); const ag0 = JSON.stringify(S().settings.areaGrade); C.setGrade(S(), 'p2'); out.catch = [ag0, JSON.stringify(S().settings.areaGrade), C.gradeOf('math')];
+  // Un món endarrerit que atrapa el curs general el torna a seguir
+  T.reset('p2'); S().settings.areaGrade.math = 'p1'; run('math', () => 1); P.promote('math', true); const cb = C.gradeOf('math'); C.setGrade(S(), 'p3'); out.behind = [cb, C.gradeOf('math')];
+  // Desfer la proposta acceptada no tanca res del que la prova havia obert
+  T.reset('p1'); run('math', () => 1); const op = () => C.available('math').filter((u) => u.g === 'p1').length, o0 = op(); P.promote('math', true); const o1 = op(); delete S().settings.areaGrade.math; out.undo = [o0 > 5, o1 >= o0, op() === o0];
+  // Una pista també compta com a error, i «Escolta i repeteix» (sense puntuació) no surt mai a la prova
+  T.reset('p1'); { const sc = P.placeScript('math'), s = new P._test.Placement({ id: 'placement', area: 'math', kind: 'placement', icon: '', concept: '', title: '' }, sc); let k = 0; while (!s.done) { s.record(s.next(), { errors: 0, hints: 1 }); k++; } out.hint = [k, s.passed]; }
+  out.rep = {}; for (const gr of C.GRADES) for (const a of (T.reset(gr), C.areas())) for (const x of P.placeScript(a)) for (let k = 0; k < 12; k++) { const s = new P._test.Placement({ id: 'placement', area: a, kind: 'placement', icon: '', concept: '', title: '' }, [x]); if (s.next().kind === 'repeat') out.rep[gr + ':' + x.u.id] = 1; }
+  out.offer = ['i5', 'p1', 'p2', 'p6'].map((x) => { T.reset(x); return P.canPlace('abac') + '/' + P.offerPlace('abac'); });
   // Noms i dades manipulades
   out.names = ['place', 'prac-all', 'prac-hard', 'prac-3', 'm-add10'].map(P.extraName);
   const X = '<img src=x onerror="window.__x=1">', h = { area: 'math', unit: 'm-add10', t: X, n: X, first: X, hints: X, errors: X, dur: X };
@@ -50,15 +75,41 @@ async def ui(b, name, vp, grade, area):
     await pg.goto(URL); await pg.wait_for_selector('#go, .world-card'); await pg.evaluate(SETUP); await pg.evaluate("(g) => T.reset(g)", grade)
     async def shot(k):
         if SHOTS: os.makedirs(SHOTS, exist_ok=True); await pg.wait_for_timeout(2500); await pg.screenshot(path=os.path.join(SHOTS, f'{name}-{k}.png'))
-    await pg.evaluate("(a) => OM.ui.go('world', { area: a })", area); await pg.click('#wplace'); await pg.wait_for_timeout(300)
+    await pg.evaluate("(a) => OM.ui.go('world', { area: a })", area); await pg.wait_for_timeout(1500)
+    vis = "(() => { const e = document.querySelector('#wplace'), r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && e.contains(h) && r.height >= 44; })()"
+    check(f'{name}: la prova de nivell és a la vista en entrar al món', await pg.evaluate(vis) and await pg.locator('#wplace.offer').count() == 1); await shot('mapa')
+    said = await pg.evaluate("(a) => { const say = OM.ui.say; let t = ''; OM.ui.say = (x) => { t = JSON.stringify(x); }; OM.ui.go('world', { area: a }); OM.ui.say = say; return t; }", area); check(f'{name}: en Marrac l\'ofereix', 'birret' in said, said)
+    await pg.wait_for_timeout(900); await pg.keyboard.press('ArrowDown'); check(f'{name}: la fletxa avall va a la parada següent, no al botó', await pg.evaluate("document.activeElement.classList.contains('node')"))
+    got = False   # amb el teclat: des d'alguna de les primeres parades del curs, una fletxa hi arriba
+    for d in ('ArrowRight', 'ArrowLeft'):
+        for _ in range(6):
+            if got: break
+            await pg.keyboard.press(d); got = await pg.evaluate("document.activeElement.id === 'wplace'")
+    check(f'{name}: s\'hi arriba amb les fletxes', got); await pg.click('#wplace'); await pg.wait_for_timeout(300)
     n = await solve(pg); check(f'{name}: prova de nivell jugada sencera', n >= 2 and await pg.locator('.placed').count() == 1, str(n))
     await pg.click('.placed [data-k="map"]'); await pg.wait_for_timeout(400); check(f'{name}: del resultat al mapa', await pg.evaluate("document.body.dataset.screen") == 'world')
+    # Tot superat: ho proposa als pares i ells decideixen
+    ng = await pg.evaluate("(a) => OM.practice.nextGrade(a)", area); await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'summary' })"); await shot('proposta')
+    await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); check(f'{name}: i a Configuració', await pg.locator(f'[data-promo="{area}"]').count() == 1); await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'summary' })")
+    check(f'{name}: proposta de curs al resum dels pares', await pg.locator(f'[data-promo="{area}"]').count() == 1); await pg.click(f'[data-promo="{area}"]')
+    check(f'{name}: en acceptar, el món passa al curs següent i la proposta marxa', await pg.evaluate("(a) => OM.curriculum.gradeOf(a)", area) == ng and await pg.locator('[data-promo]').count() == 0 and await pg.evaluate("OM.store.state.profile.grade") == grade)
+    await pg.evaluate("(g) => T.reset(g)", grade)
+    # Un error es perdona: hi ha un punt més i la prova continua
+    await pg.evaluate("(a) => OM.practice.placement(a)", area); await pg.wait_for_timeout(300); d0 = await pg.locator('.progress i').count(); await pg.evaluate("_ctl.answer(false, { silent: true })"); await pg.evaluate("_ctl.answer(true, {})"); await pg.wait_for_function("OM._dbg.sess.i === 2", timeout=9000)
+    check(f'{name}: un error afegeix un exercici', await pg.locator('.progress i').count() == d0 + 1, str(d0))
+    await pg.evaluate("(g) => T.reset(g)", grade)
     await pg.evaluate("(a) => { T.play(a, OM.practice.groups(a)[0].lessons.slice(0, 3)); OM.ui.go('practice', { area: a }); }", area); await pg.wait_for_timeout(200)
     check(f'{name}: pantalla de pràctica sense desbordament', await pg.evaluate("document.documentElement.scrollWidth <= innerWidth")); await shot('practica')
     await pg.click('.prac-b[data-k="g1"]'); await pg.wait_for_timeout(300); n = await solve(pg); check(f'{name}: pràctica de 6 exercicis', n == 6, str(n))
     await pg.click('.rbtns [data-a="map"]'); await pg.wait_for_timeout(700)
     check(f'{name}: de la pràctica al mapa, a la parada que toca', await pg.evaluate("(a) => document.body.dataset.screen === 'world' && document.activeElement.dataset.u === OM.curriculum.nextUnit(a).id", area))
     if name == 'ordinador':
+        # Canviar el curs general des de la pantalla: el món avançat que queda atrapat el torna a seguir. Restablir esborra la proposta.
+        await pg.evaluate("OM.store.change((s) => { s.settings.areaGrade = { math: 'p2', read: 'i5' }; s.settings.placeTop = { sci: 'p1' }; }); OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.select_option('#s-grade', 'p2')
+        check('selector del curs: allibera el món atrapat', await pg.evaluate("JSON.stringify(OM.store.state.settings.areaGrade)") == '{"read":"i5"}')
+        hist = await pg.evaluate("JSON.stringify(OM.store.state.history)"); await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'backup' })"); await pg.click('#b-reset'); await pg.fill('#reset-in', 'ESBORRAR'); await pg.click('.modal .btn.danger'); await pg.wait_for_function("OM.store.state.history.length === 0")
+        check('restablir esborra la proposta', await pg.evaluate("JSON.stringify(OM.store.state.settings.placeTop)") == '{}'); await pg.evaluate("(h) => OM.store.change((s) => { s.history = JSON.parse(h); })", hist)
+        await pg.evaluate("OM.store.change((s) => { s.history.unshift(Object.assign({}, s.history[0], { unit: 'place', kind: 'place' })); })")
         await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'history' })"); t = await pg.inner_text('.pbody')
         check('historial: noms llegibles', 'prova de nivell' in t.lower() and 'pràctica: tram 1' in t.lower() and 'prac-' not in t.lower(), t[-300:])
         check('CSV: noms llegibles', await pg.evaluate("(() => { const c = OM.parents.buildCSV(); return c.includes('Pràctica: tram 1') && !c.includes(';prac-1;prac-1;'); })()"))
@@ -72,6 +123,14 @@ async def logic(b):
     check('àbac: començar en una etapa amb la primera parada desactivada', r['dis'] == [True, True], str(r['dis']))
     check('àbac: una etapa desactivada no canvia el número de les altres', r['stage'] == '0,1|1,3|2,4', r['stage'])
     check('prova de nivell: un cop al dia per món', r['day'] == [True, False, True, True], str(r['day']))
+    check('prova: un error per tram es perdona i al segon s\'acaba', r['miss'] == [5, 1, True] and r['miss2'] == [3, 0, True], str((r['miss'], r['miss2'])))
+    check('prova amb parades jugades: comença al tram que toca, sense oferir-la, i només avança', r['mid'] == [True, False, 1, 2, True, True, True], str(r['mid'])); check('amb tot jugat no hi ha prova', not r['full'])
+    check(f'tot superat: proposta del curs següent quan n\'hi ha ({r["tops"]} mons i cursos)', r['tops'] > 40 and not r['top'], str(r['top']))
+    check('proposta: es pot dir que no, i caduca en canviar de curs', r['no'] == ['', 'p1'] and r['moved'] == '', str((r['no'], r['moved'])))
+    check('en pujar de curs, el món avançat torna a seguir el general (i els altres no canvien)', r['catch'] == ['{"math":"p2","read":"i5","sci":"p4"}', '{"read":"i5","sci":"p4"}', 'p2'], str(r['catch']))
+    check('un món endarrerit que atrapa el general el torna a seguir', r['behind'] == ['p2', 'p3'], str(r['behind']))
+    check('desfer la proposta acceptada no tanca parades', r['undo'] == [True, True, True], str(r['undo'])); check('una pista compta com un error', r['hint'] == [2, 0], str(r['hint'])); check('cap exercici sense puntuació a la prova', not r['rep'], str(r['rep']))
+    check('àbac: s\'ofereix a partir de 2n', r['offer'] == ['true/false', 'true/false', 'true/true', 'true/true'], str(r['offer']))
     check('noms de les sessions fora del camí', r['names'] == ['Prova de nivell', 'Pràctica: tot barrejat', 'Pràctica: el que més costa', 'Pràctica: tram 3', ''], str(r['names']))
     await pg.wait_for_timeout(400); check('informe: dades manipulades del núvol no creen cap element', r['evil'] == [0, True] and not await pg.evaluate("window.__x"), str(r['evil']))
 

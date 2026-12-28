@@ -120,10 +120,10 @@ async def main():
         check('prova de nivell: res marcat com a jugat i queda a l\'historial', r['played'] == [] and r['hist'] == ['place'], str(r))
         check('prova de nivell: pantalla final', 'etapa 7' in (await pg.inner_text('.placed')).lower() and 'multipliquem a trossos' in (await pg.inner_text('.placed .rbtns')).lower()); await shot(pg, 'prova-nivell-final')
         await pg.evaluate("OM.practice.setFrom('abac', 0); OM.store.change(s => { s.mastery = {}; }, { now: true }); OM.practice.placement('abac')")
-        await solve_one(pg); await solve_one(pg); await shot(pg, 'prova-nivell'); await solve_one(pg, True); await solve_one(pg)
+        await solve_one(pg); await solve_one(pg); await shot(pg, 'prova-nivell'); await solve_one(pg, True); await solve_one(pg); await solve_one(pg, True); await solve_one(pg)
         await pg.wait_for_selector('.placed'); r = await pg.evaluate(state)
-        check('prova de nivell amb un error a l\'etapa 2: s\'acaba i comença a l\'etapa 2', r['from'] == 'ab-add' and r['next'] == 'ab-add' and r['open'][-1] == 'ab-add' and len(r['open']) == 8, str(r))
-        await pg.evaluate("OM.practice.setFrom('abac', 0); OM.practice.placement('abac')"); await solve_one(pg, True); await solve_one(pg)
+        check('prova de nivell amb dos errors a l\'etapa 2: s\'acaba i comença a l\'etapa 2', r['from'] == 'ab-add' and r['next'] == 'ab-add' and r['open'][-1] == 'ab-add' and len(r['open']) == 8, str(r))
+        await pg.evaluate("OM.practice.setFrom('abac', 0); OM.practice.placement('abac')"); await solve_one(pg, True); await solve_one(pg); await solve_one(pg, True); await solve_one(pg)
         await pg.wait_for_selector('.placed'); r = await pg.evaluate(state)
         check('prova de nivell fallada al principi: res canvia', r['from'] == '' and r['open'] == ['ab-zero'] and 'principi' in (await pg.inner_text('.placed')).lower(), str(r))
         await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.select_option('#s-abfrom', '3')
@@ -134,11 +134,11 @@ async def main():
           for (const area of C.areas().filter(a => a !== 'abac')) {
             const gs = P.groups(area), reg = C.units(area).filter(u => u.gi === C.gradeIdx(area)), o = { n: gs.length, can: P.canPlace(area), cover: gs.reduce((a, g) => a + g.units.length, 0) === reg.length };
             if (o.can) {
-              const script = []; gs.slice(0, -1).forEach(g => g.lessons.slice(-2).forEach((u, j, a) => script.push({ u, group: g.i, last: j === a.length - 1 })));
+              const script = P.placeScript(area), first = gs[0].lessons.slice(-2).length;
               const s = new P._test.Placement({ id: 'placement', area, kind: 'placement', icon: '', concept: '', title: '' }, script); let k = 0, bad = 0;
-              while (!s.done) { const ex = s.next(); if (!ex || !ex.kind || !OM.widgets[ex.kind]) bad++; s.record(ex, { errors: k === 3 ? 1 : 0, hints: 0 }); k++; }
+              while (!s.done) { const ex = s.next(); if (!ex || !ex.kind || !OM.widgets[ex.kind]) bad++; s.record(ex, { errors: k >= first ? 1 : 0, hints: 0 }); k++; }
               s.finish(); const list = C.units(area), from = C.startIdx(area, list);
-              Object.assign(o, { asked: k, bad, start: OM.store.state.settings.startAt[area] === gs[1].lessons[0].id, open: list.every((u, i) => C.isUnlocked(u) === (u.gi < C.gradeIdx(area) || i <= from)), next: C.nextUnit(area).id === gs[1].lessons[0].id,
+              Object.assign(o, { asked: k === first + 2, bad, start: OM.store.state.settings.startAt[area] === gs[1].lessons[0].id, open: list.every((u, i) => C.isUnlocked(u) === (u.gi < C.gradeIdx(area) || i <= from)), next: C.nextUnit(area).id === gs[1].lessons[0].id,
                 played: reg.some(u => C.unitProgress(u).plays), hist: OM.store.state.history.filter(h => h.area === area).map(h => h.unit).join() });
               P.setFrom(area, 0); o.reset = !(area in OM.store.state.settings.startAt) && C.nextUnit(area).id === reg[0].id;
             }
@@ -147,8 +147,8 @@ async def main():
           OM.store.change(s => { s.mastery = {}; s.history = []; s.srs = {}; }, { now: true }); return out; })()""")
         for a, o in r.items():
             check(f'{a}: trams del curs ({o["n"]}) que cobreixen totes les parades', o['n'] >= 1 and o['cover'], str(o))
-            if o['can']: check(f'{a}: prova de nivell amb un error al segon tram: 4 exercicis vàlids, comença al tram 2, res jugat, i es pot desfer',
-                               o['asked'] == min(4, 2 * (o['n'] - 1)) and not o['bad'] and o['start'] and o['open'] and o['next'] and not o['played'] and o['hist'] == 'place' and o['reset'], str(o))
+            if o['can']: check(f'{a}: prova de nivell amb dos errors al segon tram: s\'acaba, exercicis vàlids, comença al tram 2, res jugat, i es pot desfer',
+                               o['asked'] and not o['bad'] and o['start'] and o['open'] and o['next'] and not o['played'] and o['hist'] == 'place' and o['reset'], str(o))
         check('prova de nivell disponible a la majoria de mons de 1r', sum(1 for o in r.values() if o['can']) >= 5, str({a: o['can'] for a, o in r.items()}))
         # 4. Jugar-ho tot
         shots = set()
@@ -180,7 +180,7 @@ async def main():
         check('medalla de l\'àbac', await pg.evaluate("!!OM.store.state.medals.abac5"))
         # 4b. v2.22: pràctica per etapes i informe
         await pg.evaluate("OM.ui.go('world', { area: 'abac' })"); await pg.wait_for_selector('#wprac')
-        check('amb parades jugades, ja no hi ha prova de nivell', await pg.locator('#wplace').count() == 0)
+        check('amb tot jugat, ja no hi ha prova de nivell', await pg.locator('#wplace').count() == 0)
         await pg.click('#wprac'); await pg.wait_for_selector('.prac-b')
         check('pràctica: 7 etapes i «tot barrejat»', await pg.locator('.prac-b:not([disabled])').count() == 8); await shot(pg, 'practica')
         await pg.click('.prac-b[data-k="g3"]'); n, src, tut = 0, set(), False

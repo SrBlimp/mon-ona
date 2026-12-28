@@ -660,6 +660,12 @@
     GRADES, GRADE_NAME, GRADE_LONG, REGIONS,
     /** Curs de l'infant ('' si encara no l'ha triat). */
     grade() { const g = OM.store.state.profile.grade; return GRADES.includes(g) ? g : ''; },
+    /** v2.28: canvia el curs general. Un món que anava més endavant (per la prova de nivell o els pares) i que el curs nou ja atrapa, el torna a seguir. */
+    setGrade(st, g) {
+      const ix = (x) => GRADES.indexOf(x), old = ix(st.profile.grade), ag = st.settings.areaGrade;
+      if (old >= 0) Object.keys(ag).forEach((a) => { if (ix(ag[a]) > old && ix(ag[a]) <= ix(g)) delete ag[a]; });
+      st.profile.grade = g; st.profile.gradeSet = true;
+    },
     /** Curs que s'aplica a una àrea: el de l'àrea si els pares n'han triat un, si no el general. */
     // Als mons de camí propi (`path`) no hi ha curs: '' (i gradeIdx, -1).
     gradeOf(area) { if (worlds[area] && worlds[area].path) return ''; const g = (OM.store.state.settings.areaGrade || {})[area]; return GRADES.includes(g) ? g : C.grade(); },

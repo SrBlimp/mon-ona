@@ -1889,6 +1889,12 @@ button.stk { cursor: pointer; }
 @media (max-width: 1100px) and (min-height: 501px) {
   .worlds.n9 { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .worlds.n9 > .world-card { width: calc(50% - 6px); }
 }
+/* v2.28: prova de nivell sempre a la vista al mapa (rodó; amb text i més gros quan s'ofereix) */
+.placebtn { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 24; min-width: 60px; min-height: 60px; padding: 8px; border-radius: 99px; font-size: 28px; border: 3px solid var(--violet); }
+.placebtn.offer { padding: 10px 24px; font-size: 22px; color: #fff; background: var(--violet); border-color: #fff; animation: placeHalo 1.8s ease-in-out infinite; }
+@keyframes placeHalo { 0%, 100% { box-shadow: var(--shadow), 0 0 0 0 rgba(124, 108, 255, .5); } 50% { box-shadow: var(--shadow), 0 0 0 14px rgba(124, 108, 255, 0); } }
+.promo { margin-bottom: 14px; } .promo p { margin: 0 0 10px; }
+@media (max-width: 700px) { .placebtn { min-width: 54px; min-height: 54px; } .placebtn.offer { font-size: 17px; padding: 8px 16px; } }
 @media (max-width: 700px) { .prac-list { grid-template-columns: 1fr; } .prac h2 { font-size: 24px; } .prac p { font-size: 17px; } .prac-b b { font-size: 18px; } .placed-i { font-size: 64px; } .map-tools { flex-wrap: nowrap; gap: 4px; margin-top: 6px; } .map-tools .btn { font-size: 11px; padding: 5px 7px; white-space: nowrap; }
   .ab-host.has-meter { gap: 10px; } .ab-meter { width: 132px; min-height: 140px; padding: 8px; gap: 6px; border-radius: 18px; } .abm-one { width: 18px; height: 18px; } .abm-five { padding: 3px 5px; gap: 2px; } .abm-five .abm-one { width: 12px; height: 12px; } .abm-five b { font-size: 16px; margin-left: 2px; } .abm-n { font-size: 42px; } .abm-eq { font-size: 16px; gap: 6px; } .abm-none { font-size: 13px; } .abm-dots { min-height: 54px; gap: 6px; }
   .abfr { grid-template-columns: repeat(5, 32px); gap: 8px; padding: 10px 12px; } .abfr i { width: 32px; height: 32px; } .abrule { font-size: 24px; gap: 4px; padding-top: 28px; } .abrule b { padding: 3px 7px; } .abfriends { font-size: 24px; }

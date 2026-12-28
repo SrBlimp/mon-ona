@@ -74,6 +74,7 @@
         if (OM.widgets.dragCancel) OM.widgets.dragCancel();   // cap peça arrossegada penjada d'un exercici anterior
         body.innerHTML = '';
         body.className = 'act-body kind-' + ex.kind + (ex.mode ? ' mode-' + ex.mode : '');
+        while (dots.length < sess.length) dots.push(U.$('.progress', root).appendChild(document.createElement('i')));   // v2.28: la prova de nivell pot afegir un exercici
         dots.forEach((d, i) => d.classList.toggle('cur', i === sess.i - 1));
         try { w = OM.widgets[ex.kind](ex, body, ctl); }
         catch (e) { console.error(e); return next(); }

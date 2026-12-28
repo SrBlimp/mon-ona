@@ -59,6 +59,9 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
   i no surt a «Curs de cada món». A I3–I4 només surt si els pares l'activen (`settings.showAbac`).
 - **Prova de nivell i pràctica (v2.22):** `js/screens/practice.js` (`OM.practice`), a tots els mons. La prova de nivell només obre parades (`settings.startAt[món]`,
   que `C.isUnlocked`/`C.nextUnit` respecten) i no marca res com a jugat; la pràctica barreja lliçons ja jugades i no toca el progrés del camí.
+  (v2.28) El botó 🎓 és fix al mapa (`#wplace`); es perdona un error per tram, es pot fer amb parades ja jugades i, si se supera tota, `settings.placeTop[món]`
+  fa que Pares proposi el curs següent d'aquell món (`P.promo`/`P.promote` → `settings.areaGrade`). Mai no es canvia de curs sense un adult.
+  El curs general es canvia sempre amb `C.setGrade(st, curs)`: un món avançat que el curs nou atrapa el torna a seguir.
   L'informe per parades (Pares → 🧭 Parades) llegeix `progress`, `history` i `mastery`: no desa res de nou.
 - **Motor adaptatiu** (`js/core/adaptive.js`): model per concepte, nivells 1–5, Leitner (caixes de 0‑1‑2‑4‑7‑14‑30‑60 dies, `LEITNER_DAYS`). Una unitat pot tenir `lvlMin`;
   la sessió fa servir `max(dificultat, lvlMin)`. L'ajust ±2 per àrea (`settings.areaOffset`) es va retirar a la 2.3 (es conserva a l'estat, no s'aplica).

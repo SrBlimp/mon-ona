@@ -41,6 +41,7 @@
         showAbac: false,        // v2.18: mostrar el món de l'àbac també a I3 i I4 (d'I5 a 6è surt sempre)
         abacLook: 'color',      // v2.20: aspecte de l'àbac: 'color' (de colors) o 'wood' (clàssic: marc negre i boles taronja)
         startAt: {},            // v2.22: parada on comença el camí de cada món ({ math: 'm-add20' }), per la prova de nivell o els pares; buit = des del principi
+        placeTop: {},           // v2.28: mons on s'ha superat tota la prova de nivell, i de quin curs ({ math: 'p1' }): es proposa als pares el curs següent
         shareProgress: false,   // v2.22: la família deixa que l'administrador que ha creat el compte vegi l'informe per parades (res més)
         albumTheme: 'classic',  // v2.14: tema de l'àlbum: 'classic' (adhesius) | 'heroes' (superherois inventats) | 'football' (cromos inventats)
         team: 'g-green',        // v2.14: equipació dels cromos (id de TEAMS a js/content/album-themes.js)
@@ -156,6 +157,7 @@
     if (!GR.includes(s.profile.grade)) { s.profile.grade = ''; s.profile.gradeSet = false; }
     if (!s.settings.areaGrade || typeof s.settings.areaGrade !== 'object' || Array.isArray(s.settings.areaGrade)) s.settings.areaGrade = {};
     Object.keys(s.settings.areaGrade).forEach((k) => { if (!GR.includes(s.settings.areaGrade[k])) delete s.settings.areaGrade[k]; });
+    if (!s.settings.placeTop || typeof s.settings.placeTop !== 'object' || Array.isArray(s.settings.placeTop)) s.settings.placeTop = {};
     s.profile.nameSet = !!s.profile.nameSet;
     const pet = s.inventory && s.inventory.pet;
     if (pet) {

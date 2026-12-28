@@ -383,7 +383,7 @@
         p.grade = gradeHints[id];
       }
       if (error) throw new Error(friendlyError(error));
-      if (id === this.linkedChildId()) OM.store.change((s) => { if (p.name) s.profile.name = p.name; if (p.gender) s.profile.gender = p.gender; if (p.grade) { s.profile.grade = p.grade; s.profile.gradeSet = true; } }, { now: true });
+      if (id === this.linkedChildId()) OM.store.change((s) => { if (p.name) s.profile.name = p.name; if (p.gender) s.profile.gender = p.gender; if (p.grade) OM.curriculum.setGrade(s, p.grade); }, { now: true });
       await this.refreshChildren().catch(() => {});
     },
     async deleteChild(id) {

@@ -162,6 +162,8 @@ El món `abac` té `path: true`: un camí propi, igual per a tots els cursos, qu
 - (v2.22) Prova de nivell i pràctica (`js/screens/practice.js`): no cal fer res en afegir parades. Els trams surten sols (`OM.practice.groups(món)`: les etapes fins a cada porta
   als mons de camí propi; les lliçons del curs en trams a la resta) i només hi entren les lliçons amb generador (`kind: 'lesson'`) i no desactivada. Les sessions especials hereten
   d'`OM.Session` i poden tenir `after(res)` (pantalla final pròpia) i `again()` («Una altra vegada»), que `activity.js` crida si hi són.
+- (v2.28) La prova fa les dues últimes lliçons de cada tram, des del primer que no s'ha acabat (`placeScript`). L'últim tram només hi entra si el món té curs següent (`nextGrade`),
+  perquè superar-lo només serveix per proposar-lo als pares. `offerPlace` diu quan s'ofereix de paraula i amb el botó gros. Prova: `tests/practice_test.py`.
 - (v2.20) Decimals: la parada porta `dec: 1` i fa servir els jocs `dec...` (`decread`, `decset`, `decfind`, `decflash`, `decop`, `deccalc`, `decresult`, `decmental`);
   els valors es guarden multiplicats per 10 (35 és el 3,5). A les primeres parades (`EARLY`), cada bola porta escrit el que val (`ex.beadVals`) i, amb una
   columna, hi ha el comptador de rodones (`ex.meter`). L'aspecte clàssic (`settings.abacLook = 'wood'`) només canvia colors, amb CSS (`.abacus.wood`).

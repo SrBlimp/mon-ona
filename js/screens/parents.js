@@ -325,6 +325,17 @@
         if (viewing) body.insertAdjacentHTML('afterbegin', '<p class="viewbanner">👀 Consulta (només lectura): <b>' + U.esc(OM.store.viewLabel) + '</b></p>');
       }
 
+      /* v2.28: propostes de curs dels mons on s'ha superat tota la prova de nivell */
+      const promoBox = () => AREAS.filter((a) => OM.practice.promo(a)).map((a) => {
+        const g = C().GRADE_NAME[OM.practice.promo(a)];
+        return '<div class="warnbox promo"><p>🎓 ' + U.esc(U.cap(OM.artName())) + ' ha superat tota la prova de nivell de <b>' + C().GRADE_NAME[C().gradeOf(a)] + '</b> a ' + C().worlds[a].icon + ' <b>' + NAME[a] + '</b>. Hi pot fer ' + g + ' només en aquest món. El que ja ha jugat no es perd, i es pot tornar a canviar a Configuració.</p>' +
+          (OM.store.readOnly ? '' : '<button class="btn sm primary" data-promo="' + a + '">Passar a ' + g + '</button> <button class="btn sm" data-promono="' + a + '">Ara no</button>') + '</div>';
+      }).join('');
+      const bindPromo = (b) => {
+        U.$$('[data-promo]', b).forEach((x) => { x.onclick = () => { OM.practice.promote(x.dataset.promo, true); OM.ui.toast('✅ Desat'); draw(); }; });
+        U.$$('[data-promono]', b).forEach((x) => { x.onclick = () => { OM.practice.promote(x.dataset.promono, false); draw(); }; });
+      };
+
       function summary(b) {
         const s = OM.store.state;
         const today = sumDays([U.dayKey()]), week = sumDays(lastDays(7)), month = sumDays(lastDays(30));
@@ -339,7 +350,7 @@
         }
         const trend = lastDays(30).map((k) => { const r = s.stats.daily[k]; const d = new Date(k + 'T12:00'); return { label: d.getDate() + '/' + (d.getMonth() + 1), v: r && r.ex ? (r.first / r.ex) * 100 : null }; });
         const recs = OM.adaptive.recommend(6);
-        b.innerHTML = '<h2>Resum de l\'aprenentatge ' + U.esc(OM.deName()) + '</h2>' +
+        b.innerHTML = '<h2>Resum de l\'aprenentatge ' + U.esc(OM.deName()) + '</h2>' + promoBox() +
           '<div class="kpis">' +
           kpi('Avui', U.fmtMin(today.total)) + kpi('Últims 7 dies', U.fmtMin(week.total)) + kpi('Últims 30 dies', U.fmtMin(month.total)) +
           kpi('Curs', s.profile.grade ? C().GRADE_LONG[s.profile.grade] : 'Sense triar') + kpi('Parades fetes (' + AREAS.length + ' mons)', AREAS.reduce((t, a) => t + C().worlds[a].units.filter((u) => C().unitProgress(u).plays).length, 0) + ' / ' + AREAS.reduce((t, a) => t + C().worlds[a].units.length, 0)) +
@@ -361,6 +372,7 @@
           '<div class="cbox"><h3>Calendari d\'activitat (últimes 20 setmanes)</h3>' + heatmap(20) + '<p class="muted small">Més intens = més minuts aquell dia.</p></div>' +
           '<div class="cbox"><h3>Recomanacions automàtiques</h3><ul class="recs">' + recs.map((r) => '<li><span class="dot" style="background:' + COL[r.area] + '"></span><b>' + U.esc(r.unit.title) + '</b> (' + NAME[r.area] + ') — ' + U.esc(r.reason) + '</li>').join('') + '</ul>' +
           weakList() + '</div>';
+        bindPromo(b);
       }
       /* Evolució del raonament lògic: encerts per setmana i resultats per família d'activitats. */
       const LOGIC_GROUPS = [
@@ -467,6 +479,7 @@
       }
 
       function settings(b) {
+        const ahead = AREAS.filter((a) => OM.practice.fromGroup(a) > 0);   // mons que comencen més endavant en el curs que hi fan ara
         const st = OM.store.state.settings;
         b.innerHTML = '<h2>Configuració</h2><form class="pform" onsubmit="return false">' +
           '<fieldset><legend>Perfil</legend><label>Nom <input id="s-name" maxlength="30" value="' + U.esc(OM.store.state.profile.name) + '"></label>' +
@@ -480,9 +493,9 @@
           '<label>El camí de l\'àbac comença a <select id="s-abfrom">' + OM.practice.groups('abac').map((x) => '<option value="' + x.i + '"' + (x.i === OM.practice.fromGroup('abac') ? ' selected' : '') + '>' + (x.i ? 'l\'etapa ' + x.no + ': ' + U.esc(x.name) : 'el principi') + '</option>').join('') + '</select></label>' +
           '<p class="muted small">Qui ja sap fer servir l\'àbac pot començar més endavant. Les parades d\'abans queden obertes; no es marca res com a jugat.</p>' +
           '<p class="muted small">El món de l\'àbac surt sempre d\'I5 a 6è i té un camí propi: tothom comença per la primera etapa, faci el curs que faci.</p></fieldset>' +
-          '<fieldset><legend>Prova de nivell i informe</legend>' +
-          '<p class="muted small">Al mapa de cada món, mentre no s\'hi ha jugat cap parada del curs, hi ha el botó «Prova de nivell» (un cop al dia): si surt bé, el camí comença més endavant. ' +
-          (Object.keys(st.startAt || {}).length ? 'Ara comencen més endavant: <b>' + Object.keys(st.startAt).map((a) => U.esc(NAME[a] || a)).join(', ') + '</b>. <button class="btn sm" id="s-startreset">↺ Tornar tots els mons al principi</button>' : 'Ara tots els mons comencen pel principi.') + '</p>' +
+          '<fieldset><legend>Prova de nivell i informe</legend>' + promoBox() +
+          '<p class="muted small">Al mapa de cada món, el botó 🎓 fa una prova de nivell (un cop al dia, mentre quedin temes del curs per començar): si surt bé, el camí comença més endavant. Es perdona un error a cada tema. Si se supera tota, aquí es proposa passar al curs següent en aquell món. ' +
+          (ahead.length ? 'Ara comencen més endavant: <b>' + ahead.map((a) => NAME[a]).join(', ') + '</b>. <button class="btn sm" id="s-startreset">↺ Tornar tots els mons al principi</button>' : 'Ara tots els mons comencen pel principi.') + '</p>' +
           chk('s-share', 'Compartir l\'informe per parades amb qui ha creat aquest compte', st.shareProgress) +
           '<p class="muted small">Només les dades de joc de cada parada (partides, encerts, pistes, errors i temps), per millorar l\'aplicació. Ni la configuració, ni la casa, ni res més. Es pot desactivar quan es vulgui.</p></fieldset>' +
           '<fieldset><legend>El drac</legend><label>Nom del drac <input id="s-petname" maxlength="20" value="' + U.esc(OM.petName()) + '"></label>' +
@@ -501,7 +514,7 @@
           '<fieldset><legend>Tipus de lletra</legend><label>Lletra <select id="s-case">' +
           [['auto', 'Automàtic: lletra de pal fins a superar la parada «Majúscules i minúscules»'], ['upper', 'Lletra de pal (MAJÚSCULES)'], ['lower', 'Majúscules i minúscules']].map(([v, l]) => '<option value="' + v + '"' + (st.letterCase === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
           '<p class="muted small">S\'aplica a tot el que veu l\'infant: botons, menús, la bombolla ' + U.esc(OM.dePet()) + ', exercicis, contes i paraules en anglès. Aquest panell no canvia. Els exercicis que ensenyen les minúscules les continuen mostrant.</p></fieldset>' +
-          '<fieldset><legend>Curs de cada món</legend><p class="muted small">Cada món segueix el curs general. Si un món li costa o li va massa fàcil, trieu-hi un altre curs. Dins de cada curs, la dificultat dels exercicis s\'adapta sola.</p>' +
+          '<fieldset><legend>Curs de cada món</legend><p class="muted small">Cada món segueix el curs general. Si un món li costa o li va massa fàcil, trieu-hi un altre curs. Si hi va avançat, tornarà a seguir el curs general quan aquest l\'atrapi. Dins de cada curs, la dificultat dels exercicis s\'adapta sola.</p>' +
           AREAS.filter((a) => !C().worlds[a].path).map((a) => '<label>' + C().worlds[a].icon + ' ' + NAME[a] + ' <select data-agrade="' + a + '">' + gradeOptions((st.areaGrade || {})[a] || '', ['', 'Com el curs general' + (OM.store.state.profile.grade ? ' (' + C().GRADE_NAME[OM.store.state.profile.grade] + ')' : '')]) + '</select></label>').join('') + '</fieldset>' +
           '<fieldset><legend>Mapa</legend>' + chk('s-unlock', 'Desbloquejar totes les parades del mapa', st.unlockAll) + '</fieldset>' +
           '<fieldset><legend>Reconeixement de veu (opcional)</legend>' + chk('s-sr', 'Activar el micròfon a «Escolta i repeteix»', st.speechRecognition) +
@@ -538,7 +551,7 @@
         U.$$('[data-agrade]', b).forEach((sel) => { sel.onchange = () => save((s) => { if (sel.value) s.settings.areaGrade[sel.dataset.agrade] = sel.value; else delete s.settings.areaGrade[sel.dataset.agrade]; }); });
         U.$('#s-grade', b).onchange = (e) => {
           if (!e.target.value) return;
-          save((s) => { s.profile.grade = e.target.value; s.profile.gradeSet = true; });
+          save((s) => C().setGrade(s, e.target.value));
           const id = OM.cloud.linkedChildId(); if (id) OM.cloud.updateChild(id, { grade: e.target.value }).catch(() => {});
           draw();
         };
@@ -546,6 +559,7 @@
         U.$('#s-abwood', b).onchange = (e) => save((s) => { s.settings.abacLook = e.target.checked ? 'wood' : 'color'; });
         U.$('#s-abfrom', b).onchange = (e) => { OM.practice.setFrom('abac', Number(e.target.value)); OM.ui.toast('✅ Desat'); };
         U.$('#s-share', b).onchange = (e) => save((s) => { s.settings.shareProgress = e.target.checked; });
+        bindPromo(b);
         const sr = U.$('#s-startreset', b); if (sr) sr.onclick = () => { OM.store.change((s) => { s.settings.startAt = {}; }, { now: true }); OM.ui.toast('✅ Desat'); settings(b); };
         U.$('#s-next', b).onchange = (e) => save((s) => { s.settings.showNext = e.target.checked; });
         U.$$('[data-unit]', b).forEach((c) => { c.onchange = () => save((s) => { const id = c.dataset.unit; s.settings.disabled = s.settings.disabled.filter((x) => x !== id); if (!c.checked) s.settings.disabled.push(id); }); });
@@ -678,7 +692,7 @@
           const ok = await OM.ui.modal({ title: '⚠️ Restablir el progrés', html: '<p>S\'esborraran estrelles, monedes, nivells, historial i compres. La configuració i el nom es mantindran. Abans es desarà una instantània.' + (link.childId ? ' També s\'esborrarà al núvol i als altres dispositius.' : '') + '</p><p>Escriviu <b>ESBORRAR</b> per confirmar:</p><input id="reset-in" autocomplete="off">', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Restablir', value: true, cls: 'danger' }], cancelValue: false });
           if (!ok || String((OM.ui.modalValues || {})['reset-in'] || '').trim().toUpperCase() !== 'ESBORRAR') { if (ok) OM.ui.toast('No s\'ha restablert: cal escriure ESBORRAR'); return; }
           const fresh = OM.schema.defaultState();
-          fresh.settings = U.clone(s.settings); fresh.profile = U.clone(s.profile); fresh.meta.lastExport = s.meta.lastExport;
+          fresh.settings = U.clone(s.settings); fresh.settings.placeTop = {}; fresh.profile = U.clone(s.profile); fresh.meta.lastExport = s.meta.lastExport;
           fresh.cloud = { childId: link.childId || '', parentId: link.parentId || '' };   // v2.27: continua sent el mateix infant del compte
           if (!await OM.store.replace(fresh, 'restabliment', unsaved)) return;
           OM.ui.toast('Progrés restablert');
