@@ -1867,7 +1867,7 @@ button.stk { cursor: pointer; }
 .abm-five { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 99px; background: #ffe6de; border: 3px solid #ff7a59; } .abm-five .abm-one { width: 20px; height: 20px; background: #ff7a59; } .abm-five b { margin-left: 6px; font-size: 24px; color: #c2452a; }
 .abm-none { color: var(--ink2); font-weight: 600; font-size: 16px; text-align: center; }
 .abm-eq { display: flex; align-items: baseline; gap: 10px; font-weight: 700; font-size: 24px; color: var(--ink2); } .abm-n { font-size: 64px; line-height: 1; color: var(--ink); }
-.abm-delta { position: absolute; top: -16px; right: -10px; padding: 3px 13px; border-radius: 99px; color: #fff; font-size: 26px; font-weight: 700; pointer-events: none; animation: abdelta 1.3s ease-out forwards; }
+.abm-delta { position: absolute; top: -16px; right: 0; padding: 3px 13px; border-radius: 99px; color: #fff; font-size: 26px; font-weight: 700; pointer-events: none; animation: abdelta 1.3s ease-out forwards; }
 .abm-delta.up { background: var(--ok); } .abm-delta.dn { background: var(--pink); }
 @keyframes abdelta { 0% { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.15); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
 .abacus.wood .ab-frame { fill: #3a3a42; stroke: #17171c; } .abacus.wood .ab-rod { stroke: #e9c9a0; } .abacus.wood .ab-beam { fill: #eef0f4; } .abacus.wood .ab-point { stroke: #17171c; }
@@ -1937,7 +1937,7 @@ button.stk { cursor: pointer; }
 
 /* Tauleta en horitzontal: amb la barra del navegador queden 530–740 px d'alçada (menys que qualsevol portàtil).
    En Marrac va a una columna a l'esquerra, i a les preguntes l'enunciat queda al costat de les respostes, perquè tot es vegi sense baixar. */
-@media (pointer: coarse) and (orientation: landscape) and (min-height: 501px) and (max-height: 760px) {
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 780px) {
   #topbar { height: 56px; }
   .tb-btn { width: 46px; height: 44px; font-size: 22px; } .tb-btn.parents { width: 64px; }
   #screen { padding-top: 10px; }
@@ -1998,14 +1998,14 @@ button.stk { cursor: pointer; }
   .dscene { grid-template-columns: repeat(var(--c), 84px); gap: 4px; padding: 10px; } .dcell { height: 84px; } .dcell .emo { font-size: 54px; }
 }
 /* Inici: 4 mons per fila (i no 2) a les tauletes petites en horitzontal */
-@media (pointer: coarse) and (orientation: landscape) and (min-height: 501px) and (max-height: 760px) and (max-width: 1100px) {
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 780px) and (max-width: 1100px) {
   .worlds[class*=" n"] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .worlds[class*=" n"] > .world-card { width: auto; padding: 8px 8px 10px; border-radius: 22px; }
   .worlds[class*=" n"] .wc-scene { height: 72px; } .worlds[class*=" n"] .wc-icon { font-size: 54px; } .worlds[class*=" n"] .wd { font-size: 20px; }
   .worlds[class*=" n"] .wc-title { font-size: 17px; line-height: 1.1; } .worlds[class*=" n"] .wc-sub { display: none; }
 }
 /* Tauletes de 7–8 polzades en horitzontal */
-@media (pointer: coarse) and (orientation: landscape) and (min-height: 501px) and (max-height: 600px) {
+@media (orientation: landscape) and (min-height: 501px) and (max-height: 600px) {
   .opt { min-height: 84px; } .lay-words .opt, .lay-list .opt { min-height: 54px; } .options { gap: 8px; }
   .opt-pic .emo, .opt > .emo:only-child, .opt > .emo:first-child:last-child { font-size: 48px; }
   .emo { font-size: 42px; } .emo.xl { font-size: 76px; } .bigsay { width: 76px; height: 76px; font-size: 36px; }
@@ -2016,4 +2016,70 @@ button.stk { cursor: pointer; }
   .prompt .b10-bar i { width: 16px; height: 7px; } .prompt .b10-units { grid-template-columns: repeat(3, 14px); gap: 4px; } .prompt .b10-units i { width: 14px; height: 14px; }
   .dscene { grid-template-columns: repeat(var(--c), 68px); } .dcell { height: 68px; } .dcell .emo { font-size: 44px; } .dcell.small .emo { font-size: 26px; }
   .build.cards .tile { width: 104px; min-height: 92px; } .build.cards .slot { width: 110px; height: 100px; }
+}
+
+/* ---------------- v2.29: tocs per a mans petites, ajuda per llegir i res fora de pantalla ---------------- */
+/* Botó ✔ de les preguntes: sempre al mateix lloc, sense haver de desplaçar-se. */
+.btn.okfix { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 24; width: 104px; height: 104px; min-height: 0; padding: 0; border-radius: 50%; font-size: 52px; box-shadow: 0 7px 0 #17824f, 0 0 0 6px #fff, 0 12px 26px rgba(43, 33, 71, .3); }
+.btn.okfix:disabled { background: #e4e0ef; color: #a9a3bf; box-shadow: 0 0 0 6px #fff; }
+.act-body { animation-name: fadeIn; } @keyframes fadeIn { from { opacity: 0; } }   /* sense `transform`: el ✔ és fix a la pantalla */
+.opt.sel { box-shadow: 0 0 0 7px var(--violet), 0 8px 0 rgba(43, 33, 71, .14); background: #f1eeff; transform: translateY(-3px); }
+.qbub.sel { box-shadow: 0 0 0 7px var(--violet), 0 0 26px rgba(124, 108, 255, .6); animation-play-state: paused; }
+.opt.hear::after { content: '👂'; position: absolute; right: 8px; top: 6px; font: 20px var(--emoji); }
+.kb-key.sel { background: var(--violet); color: #fff; transform: scale(1.35); position: relative; z-index: 2; }
+.sp.sel { box-shadow: 0 0 0 5px var(--violet); z-index: 2; } .sp.sel:not(.hit) { position: relative; }   /* `.hit` ja és absolut dins l'escena */
+.h-c.sel { background: var(--violet); color: #fff; transform: scale(1.4); border-radius: 10px; }
+/* Recta numèrica: es toca a qualsevol lloc i ◀ ▶ corregeixen. */
+.numline { touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.nl-pin { position: absolute; bottom: 26px; transform: translateX(-50%); font: 46px/1 var(--emoji); z-index: 3; pointer-events: none; }
+.nl-tick.sel i { background: var(--violet); width: 10px; } .nl-tick.sel b { color: var(--violet); }
+.nl-step { display: flex; justify-content: center; gap: 28px; margin-top: 74px; } .nl-step .btn { min-width: 110px; }
+/* Ajuda per llegir */
+.readhelp { background: #e6f6ff; color: #14587d; font-size: 20px; }
+.rh-part { display: inline-block; padding: 0 .12em; border-radius: .2em; cursor: pointer; box-shadow: inset 0 -.09em 0 #8fd0f5; }
+.readword .rh-part + .rh-part { margin-left: .12em; }
+.rh-part.on { background: #ffe58a; }
+/* Final d'una activitat: «Següent aventura» sempre a la vista. */
+.rbtns.stick .btn.huge { min-height: 72px; font-size: 26px; padding: 10px 28px; } .rbtns.stick .btn.big { min-height: 58px; font-size: 21px; padding: 8px 20px; }
+.rbtns.stick { position: sticky; bottom: 0; z-index: 20; width: 100%; margin-top: auto; padding: 14px 0 calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(238, 246, 255, 0), rgba(238, 246, 255, .96) 26%); }
+body[data-screen="result"] #screen { padding-bottom: 0; } body[data-screen="result"] #screen .result { min-height: calc(100vh - 110px); min-height: calc(100dvh - 110px); }
+@media (max-width: 1100px) and (orientation: portrait) and (min-width: 701px) {
+  /* Tauleta dreta: tres mons per fila, que hi càpiguen tots. */
+  .worlds.n7, .worlds.n8, .worlds.n9 { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+  .worlds.n7 > .world-card, .worlds.n8 > .world-card, .worlds.n9 > .world-card { width: calc((100% - 2 * 14px) / 3); padding: 12px 10px 14px; }
+  .worlds.n7 .wc-title, .worlds.n8 .wc-title, .worlds.n9 .wc-title { font-size: 22px; line-height: 1.1; }
+}
+@media (max-width: 700px) {
+  .btn.okfix { width: 78px; height: 78px; font-size: 40px; right: max(14px, env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .h-c { font-size: 16px; } .h-c.sel { transform: scale(1.7); }
+  .lay-words .opt { min-height: 74px; } .opt-word.big { font-size: 34px; }
+  .nl-pin { font-size: 36px; } .nl-step { margin-top: 60px; } .readhelp { font-size: 17px; min-height: 46px; padding: 8px 16px; }
+  .rbtns.stick { gap: 8px; padding-left: 74px; } .rbtns.stick .btn.huge { flex: 1 0 100%; min-height: 60px; font-size: 19px; padding: 8px 10px; white-space: nowrap; }
+  .rbtns.stick .btn.big { min-height: 48px; font-size: 14px; padding: 6px 10px; gap: 4px; white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-width: 1100px) and (max-height: 780px) and (min-height: 501px) { .lay-letters, .lay-nums { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); } .lay-letters .opt, .lay-nums .opt { min-height: 104px; } }
+@media (max-width: 700px) and (max-height: 700px) { .result { gap: 10px; } .rstar { font-size: 64px; } .result .gain { padding: 6px 14px; font-size: 20px; } }
+@media (orientation: landscape) and (max-height: 780px) and (min-height: 501px) {
+  /* Portàtils: les respostes en fila tampoc no surten de la pantalla quan van al costat del dibuix (abans només es feia amb pantalla tàctil). */
+  .lay-row { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-columns: auto; }
+  .result { gap: 12px; } .result h1 { font-size: 36px; } .rstar { font-size: 84px; }
+}
+@media (orientation: landscape) and (max-height: 760px) {
+  .btn.okfix { width: 84px; height: 84px; font-size: 42px; bottom: calc(14px + env(safe-area-inset-bottom)); right: max(14px, env(safe-area-inset-right)); }
+  #screen:has(.okfix) { padding-right: calc(112px + env(safe-area-inset-right)); }
+  .rbtns.stick .btn.huge { min-height: 62px; font-size: 24px; padding: 8px 26px; } .rbtns.stick .btn.big { min-height: 52px; font-size: 19px; padding: 6px 18px; }
+}
+/* Taula del 100: hi cap sencera també a les pantalles baixes. */
+@media (orientation: landscape) and (max-height: 780px) { .h100 { width: min(760px, 100%); gap: 3px; padding: 6px; } .h-c { aspect-ratio: auto; height: min(56px, calc((100vh - 190px) / 10)); font-size: min(22px, 4.4vh); } .h-c.sel { transform: scale(1.3); } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .h100 { gap: 2px; padding: 4px; } .h-c { height: calc((100vh - 140px) / 10); font-size: 14px; border-radius: 5px; }
+  .btn.okfix { width: 70px; height: 70px; font-size: 36px; }
+  /* Mòbil girat: l'enunciat al costat de les bombolles, com a les preguntes de triar. */
+  .act-body.kind-qpop { flex-direction: row; align-items: center; justify-content: center; gap: 14px; }
+  .act-body.kind-qpop > .prompt { flex: 0 1 auto; max-width: 46%; } .act-body.kind-qpop > .prompt svg { max-width: 100%; max-height: calc(100vh - 130px); }
+  .act-body.kind-qpop > .qpopbox { flex: 1 1 0; width: auto; min-height: 0; padding: 14px 8px; gap: 10px 14px; } .qbub { --s: clamp(76px, 25vh, 104px); }
+  .qpopbox.wide .qbub { width: clamp(140px, 22vw, 230px); height: clamp(54px, 17vh, 72px); }
+  .readhelp { font-size: 15px; min-height: 38px; padding: 5px 12px; } .nl-step { margin-top: 48px; } .nl-step .btn { min-height: 44px; }
+  .rbtns.stick { padding: 8px 0 8px 84px; flex-wrap: nowrap; }
+  .result { gap: 8px; } .result h1 { font-size: 26px; } .rstar { font-size: 56px; } .gain { padding: 5px 14px; font-size: 18px; }
 }

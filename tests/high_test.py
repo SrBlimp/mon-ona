@@ -83,7 +83,7 @@ async def main():
             kind = await pg.evaluate("OM._dbg.ex.kind")
             await pg.screenshot(path='high_' + uid + '.png')
             if kind == 'choice':
-                await pg.evaluate("() => { const ex = OM._dbg.ex; const i = ex.options.findIndex(o => String(o.value) === String(ex.answer)); document.querySelectorAll('.opt')[i].click(); }")
+                await pg.evaluate("() => { const ex = OM._dbg.ex; const i = ex.options.findIndex(o => String(o.value) === String(ex.answer)); document.querySelectorAll('.opt')[i].click(); document.querySelector('.okfix').click(); }")
                 await pg.wait_for_timeout(250); ok = await pg.locator('.opt.right').count() == 1
             elif kind == 'type':
                 ans = await pg.evaluate("OM._dbg.ex.answer"); await pg.click('.kid-input'); await pg.keyboard.type(str(ans)); await pg.keyboard.press('Enter')

@@ -56,7 +56,7 @@
       let change = 0;
       const last = (k) => m.recent.slice(-k);
       const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
-      if (m.atLevel >= 4 && avg(last(5)) >= 0.88 && m.level < MAX_LEVEL) {
+      if (m.atLevel >= 4 && avg(last(5)) >= 0.88 && m.level < MAX_LEVEL && !o.aided) {   // amb «Ajuda'm a llegir» no es puja
         m.level++; m.atLevel = 0; m.ups++; change = 1;
         m.peak = Math.max(m.peak, m.level);
       } else if (m.atLevel >= 3 && last(3).length === 3 && last(3).every((x) => x <= 0.3) && m.level > 1) {

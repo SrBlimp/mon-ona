@@ -92,7 +92,8 @@
       const bins = U.shuffle([good].concat(U.sample(ex.bins.filter((b) => b !== good), Math.min(3, ex.bins.length - 1))));
       return {
         prompt: { html: '<div class="qv-item">' + it.html + '</div>', sayBtn: it.say || null },
-        say: [L('On va això?', 'Where does this go?')].concat(it.say || []),
+        // v2.29: les parades de banc diuen abans la seva pregunta («Què fem al matí, a la tarda i a la nit?»); sense, una sola fitxa no s'entenia.
+        say: (ex.ask || []).concat([L('On va això?', 'Where does this go?')], it.say || []),
         options: bins.map((b) => ({ html: b.html, value: String(b.key) })), answer: String(good.key),
         hint: [L('Pensa en què té en comú amb els altres del grup.', 'Think about what it has in common with the group.')],
       };
@@ -276,6 +277,9 @@
   }
   function gapEx(ex, prompt, line, gaps, lang, intro, word) {
     const numeric = gaps.every((g) => /^\d+$/.test(g));
+    // v2.29: a I3 i I4 només s'escriuen lletres al món de les lletres (abans també sortia «hel_o» en anglès).
+    const u = OM.curriculum.unit(ex.srcUnit);
+    if (!numeric && ex.area !== 'read' && u && (u.g === 'i3' || u.g === 'i4')) return null;
     let keys;
     if (numeric) keys = '1234567890'.split('');
     else {
@@ -346,7 +350,7 @@
    * tema i curs es poden barrejar exercicis. Cada exercici es registra al concepte de la seva parada (el progrés és correcte). */
   const MIX = {
     // Números
-    'm-match': ['m-count'], 'm-compare': ['m-count'], 'm-many': ['m-size', 'm-count'], 'm-count100': ['m-tens', 'm-order2'],
+    'm-match': ['m-count'], 'm-compare': ['m-count'], 'm-many': ['m-count'], 'm-count100': ['m-tens', 'm-order2'],
     'm-skip': ['m-tens', 'm-order2'], 'm-numline': ['m-tens', 'm-order2'], 'm-place': ['m-tens', 'm-decomp'], 'm-share': ['m-groups', 'm-mult'],
     'm-clockset': ['m-clock'], 'm4-fraccmp': ['m4-frac'],
     // Lletres i anglès
@@ -365,12 +369,17 @@
     'm-counttype': ['m-make5', 'm-domino'], 'lg-maze3': ['lg-orient', 'lg-lr'], 'lg-gone2': ['lg-memory', 'lg-odd4'],
     'lg-puzzle2': ['lg-whois', 'lg-samecount'], 'lg-simon2': ['lg-pattern5', 'lg-analog5'], 'ar-mosaic': ['ar-mix5', 'ar-lightdark'],
   };
+  /* v2.29: a «Els números» també hi ha parades de temps, mesura, posició i formes (són matemàtiques del currículum), però no es barregen
+   * amb les de comptar i calcular: enmig d'una suma sortia «ens rentem la cara: matí, tarda o nit?» i no s'entenia què hi feia. */
+  const NOT_NUM = new Set(('m-shapes m-space m-size m-full m-inout m-updown m-sortshape m-heavy m-daynight m-front m-sortsize m-roundthings m-days m-measure m-daytime m-solids m-yesterday ' +
+    'm-clock m-clockset m-length m-weight m-capacity m-geometry m1-geo m2-time m3-time m3-measure m3-geo m4-angles m4-perimeter m4-measure m4-time m4-mass m4-symmetry ' +
+    'm5-polygon m5-units m5-angles m6-volume m6-coords m6-area').split(' '));
   /** Parada germana per a una posició de varietat (laberint o alternativa), o null. */
   function sibling(unit, slot, baseKind) {
     if (slot === 'sib' && OM.curriculum) {
       // Qualsevol parada d'exercicis del mateix món i curs (no contes ni minijocs), d'un altre generador.
       if (OM.curriculum.worlds[unit.area].path) return null;   // v2.18: en un camí propi no es barregen parades que encara no toquen
-      const list = OM.curriculum.worlds[unit.area].units.filter((u) => u.kind === 'lesson' && u.g === unit.g && u.id !== unit.id && u.gen !== unit.gen && !/maze|route/.test(u.gen) && OM.gen[u.gen]);
+      const list = OM.curriculum.worlds[unit.area].units.filter((u) => u.kind === 'lesson' && u.g === unit.g && u.id !== unit.id && u.gen !== unit.gen && NOT_NUM.has(u.id) === NOT_NUM.has(unit.id) && !/maze|route/.test(u.gen) && OM.gen[u.gen]);
       return list.length ? U.pick(list) : null;
     }
     const ids = MIX[unit.id];
@@ -384,5 +393,5 @@
     return list.length ? U.pick(list) : null;
   }
 
-  OM.variety = { plan, apply, canTry, asChoice, sibling, hasMaze, sig, pool, MIX, _size: size };
+  OM.variety = { plan, apply, canTry, asChoice, sibling, hasMaze, sig, pool, MIX, NOT_NUM, _size: size };
 })();

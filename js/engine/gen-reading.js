@@ -281,7 +281,7 @@
     ctx.used.add(s.t);
     const words = s.t.replace(/[.!?,]/g, '').split(' ');
     if (L >= 3 && words.length <= 7 && Math.random() < 0.5) {
-      return { kind: 'build', say: [I('Ordena les paraules per formar la frase.', 'Put the words in order to make the sentence.')], prompt: { html: '<div class="pic-mid">' + V.emo(s.e) + '</div>', sayBtn: [ca(s.t)] }, target: words.map((x) => OM.text.ca(x)), tiles: U.shuffle(words.map((x) => OM.text.ca(x))), joiner: ' ', tileClass: 'word', hint: [ca(s.t)], praise: [ca(s.t)] };
+      return { kind: 'build', say: [I('Ordena les paraules per formar la frase.', 'Put the words in order to make the sentence.')], prompt: { html: '<div class="pic-mid">' + V.emo(s.e) + '</div>', sayBtn: [ca(s.t)] }, sayTiles: true, target: words.map((x) => OM.text.ca(x)), tiles: U.shuffle(words.map((x) => OM.text.ca(x))), joiner: ' ', tileClass: 'word', hint: [ca(s.t)], praise: [ca(s.t)] };
     }
     const others = U.sample(C().sentences.filter((x) => x !== s && x.e !== s.e), 2);
     return { kind: 'choice', say: [I('Llegeix la frase i tria el dibuix.', 'Read the sentence and choose the picture.')], prompt: { html: '<div class="readsentence">' + T(s.t) + '</div>' }, options: U.shuffle([s].concat(others)).map((x) => ({ value: x.t, html: '<span class="opt-pic">' + V.emo(x.e) + '</span>' })), answer: s.t, hint: [ca(s.t, { slow: true })], praise: [ca(s.t)] };

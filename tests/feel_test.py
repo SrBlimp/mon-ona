@@ -42,7 +42,7 @@ async def main():
             await pg.wait_for_selector('.opt'); await pg.wait_for_timeout(250)
             if uid in ('fe-situation', 'fe-calm'): await pg.screenshot(path='feel_' + uid + '.png')
             ok = await pg.evaluate("""() => { const ex = OM._dbg && OM._dbg.ex; if (!ex || ex.kind !== 'choice') return null;
-              const i = ex.options.findIndex(o => String(o.value) === String(ex.answer)); const btn = document.querySelectorAll('.opt')[i]; btn.click(); return true; }""")
+              const i = ex.options.findIndex(o => String(o.value) === String(ex.answer)); const btn = document.querySelectorAll('.opt')[i]; btn.click(); document.querySelector('.okfix').click(); return true; }""")
             await pg.wait_for_timeout(300)
             check(uid + ': resposta correcta acceptada', ok and await pg.locator('.opt.right').count() == 1)
         for uid in ['fe-good', 'fe-needs', 'fe-seq']:

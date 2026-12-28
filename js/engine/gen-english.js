@@ -179,13 +179,14 @@
         say: instr(ctx.level, 'Ordena les paraules per fer la frase.', 'Put the words in order.').concat([en(s.en, { pause: 200 })]),
         slow: [en(s.en, { slow: true })],
         prompt: { html: '<div class="pic-mid">' + V.emo(s.e) + '</div>', sayBtn: [en(s.en)] },
-        target: words, tiles: U.shuffle(words.slice()), joiner: ' ', tileClass: 'en',
+        target: words, tiles: U.shuffle(words.slice()), joiner: ' ', tileClass: 'en', sayTiles: true,
         hint: [en(s.en, { slow: true })],
         praise: [en(s.en)],
       };
     },
   };
 
+  const PRE = ['i3', 'i4'];
   const MODE_BY_LEVEL = {
     1: ['listenPick', 'listenPick', 'listenPick', 'memory'],
     2: ['listenPick', 'listenPick', 'memory', 'repeat', 'yesNo'],
@@ -203,6 +204,8 @@
     const wd = OM.adaptive.pickItems(free.length ? free : pool, ctx.key, 1, { newMax: ctx.level <= 1 ? 1 : 1 })[0];
     ctx.used.add(wd.en);
     let modes = MODE_BY_LEVEL[ctx.level].slice();
+    // v2.29: a I3 i I4 encara no es llegeix ni s'escriu en anglès: ni lletres que falten, ni escriure, ni ordenar paraules.
+    if (PRE.includes(ctx.unit.g)) modes = modes.map((m) => ({ missing: 'yesNo', type: 'listenPick', build: 'sentencePick', seePick: 'listenPick' }[m] || m));
     if (th.id === 'colors' || th.id === 'numbers') modes = modes.filter((m) => m !== 'sentencePick' || th.sentences.length >= 3);
     let mode = U.pick(modes);
     if (mode === ctx.prevMode && Math.random() < 0.6) mode = U.pick(modes);

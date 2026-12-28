@@ -61,7 +61,7 @@ async def main():
             if await pg.evaluate("document.body.dataset.screen") == 'result': break
             ok = await pg.evaluate("""() => { const t = OM.curriculum.talk('talk-hello'); const name = OM.store.name;
                const btns = [...document.querySelectorAll('.reply')]; for (const st of t.steps) { const o = st.opts.find(x=>x.ok); const txt = o.en.replace('{name}', name);
-               const b = btns.find(b => b.querySelector('.en').textContent === txt); if (b) { b.click(); return txt; } } return null; }""")
+               const b = btns.find(b => b.querySelector('.en').textContent === txt); if (b) { b.click(); document.querySelector('.okfix').click(); return txt; } } return null; }""")
         await pg.wait_for_timeout(600)
         print('talk ->', await pg.evaluate("document.body.dataset.screen"))
         # Minijocs
@@ -95,7 +95,8 @@ async def main():
         await pg.evaluate("OM.ui.go('shop')"); await pg.wait_for_timeout(300)
         coins0 = await pg.evaluate("OM.store.state.wallet.coins")
         await pg.click('.shopitem[data-id="hat-party"]'); await pg.wait_for_selector('#overlay.on'); await pg.click('#overlay .btn.primary'); await pg.wait_for_timeout(300)
-        await pg.click('.tab[data-t="house"]'); await pg.click('.shopitem[data-id="furn-3"]'); await pg.wait_for_selector('#overlay.on'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)
+        await pg.click('.tab[data-t="house"]'); await pg.click('.shopitem[data-id="furn-3"]'); await pg.wait_for_selector('#overlay.on'); await pg.keyboard.press('Enter')
+        await pg.click('.place-modal .btn[data-i="0"]'); await pg.wait_for_timeout(300)
         print('coins', coins0, '->', await pg.evaluate("OM.store.state.wallet.coins"), 'owned', await pg.evaluate("OM.store.state.inventory.owned"))
         await pg.evaluate("OM.ui.go('pet')"); await pg.wait_for_timeout(200)
         await pg.click('.petopt[data-id="hat-party"]'); print('pet hat', await pg.evaluate("OM.store.state.inventory.pet.hat"))
@@ -125,7 +126,7 @@ async def answer_quiz(pg):
             if await pg.evaluate("document.body.dataset.screen") == 'result': return
             b = pg.locator(f'.quiz-b .opt[data-i="{i}"]')
             if await b.count() and await b.is_enabled():
-                await b.click(force=True); await pg.wait_for_timeout(250)
+                await b.click(force=True); await pg.click('.okfix'); await pg.wait_for_timeout(250)
                 if await pg.locator('.quiz-b .opt.right').count(): break
         await pg.wait_for_timeout(500)
 

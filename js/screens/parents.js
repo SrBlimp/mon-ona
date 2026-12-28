@@ -517,6 +517,8 @@
           '<fieldset><legend>Temps de joc</legend><label>Temps màxim diari <select id="s-max">' + [0, 10, 15, 20, 30, 45, 60, 90].map((m) => '<option value="' + m + '"' + (st.maxDailyMinutes === m ? ' selected' : '') + '>' + (m ? m + ' minuts' : 'Sense límit') + '</option>').join('') + '</select></label><p class="muted small">En arribar al límit, quan acabi l\'activitat en curs, ' + U.esc(OM.petArt()) + ' proposa descansar.</p></fieldset>' +
           '<fieldset><legend>So</legend>' + chk('s-sfx', 'Efectes sonors', st.sfx) + chk('s-music', 'Música ambiental', st.music) + chk('s-auto', 'Llegir les instruccions automàticament', st.autoInstructions) +
           range('s-vol', 'Volum', st.volume, 0, 1, 0.05) + range('s-rca', 'Velocitat de la veu catalana', st.rateCa, 0.6, 1.3, 0.02) + range('s-ren', 'Velocitat de la veu anglesa', st.rateEn, 0.6, 1.3, 0.02) + '</fieldset>' +
+          '<fieldset><legend>Respondre</legend>' + chk('s-confirm', 'Confirmar cada resposta amb el botó ✔', st.confirmTap !== false) +
+          '<p class="muted small">Tocar una resposta la tria (i la diu en veu alta, si això no dona la solució) i ✔ la dona per bona: un toc sense voler no compta com a error. Si es desactiva, les preguntes es responen amb un sol toc.</p></fieldset>' +
           '<fieldset><legend>Tipus de lletra</legend><label>Lletra <select id="s-case">' +
           [['auto', 'Automàtic: lletra de pal fins a superar la parada «Majúscules i minúscules»'], ['upper', 'Lletra de pal (MAJÚSCULES)'], ['lower', 'Majúscules i minúscules']].map(([v, l]) => '<option value="' + v + '"' + (st.letterCase === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
           '<p class="muted small">S\'aplica a tot el que veu l\'infant: botons, menús, la bombolla ' + U.esc(OM.dePet()) + ', exercicis, contes i paraules en anglès. Aquest panell no canvia. Els exercicis que ensenyen les minúscules les continuen mostrant.</p></fieldset>' +
@@ -539,6 +541,7 @@
         U.$('#s-max', b).onchange = (e) => save((s) => { s.settings.maxDailyMinutes = +e.target.value; });
         U.$('#s-sfx', b).onchange = (e) => save((s) => { s.settings.sfx = e.target.checked; });
         U.$('#s-music', b).onchange = (e) => { save((s) => { s.settings.music = e.target.checked; }); OM.sound.music(e.target.checked); };
+        U.$('#s-confirm', b).onchange = (e) => save((s) => { s.settings.confirmTap = e.target.checked; });
         U.$('#s-auto', b).onchange = (e) => save((s) => { s.settings.autoInstructions = e.target.checked; });
         U.$('#s-vol', b).onchange = (e) => save((s) => { s.settings.volume = +e.target.value; });
         U.$('#s-rca', b).onchange = (e) => { save((s) => { s.settings.rateCa = +e.target.value; }); OM.speech.ca('Hola, ' + OM.store.name + '! Així parlo en català.'); };

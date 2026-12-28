@@ -121,7 +121,8 @@
       this.res.hints += o.hints || 0;
       this.res.errors += o.errors || 0;
       if (o.gaveUp) this.res.gaveUp++;
-      const r = OM.adaptive.record(ex.concept, o);
+      // v2.29: amb «Ajuda'm a llegir» compta com a fet a la primera (estrelles), però per al nivell és com una pista: no puja fins que en sap sol.
+      const r = OM.adaptive.record(ex.concept, o.aided ? Object.assign({}, o, { hints: o.errors ? o.hints : Math.max(1, o.hints || 0) }) : o);
       // Claus de repàs: només cadenes. Els exercicis «sort», «peek»... fan servir `items` per a objectes del component
       // (fitxes per classificar); abans es desaven com a «[object Object]» (corregit a la v2.0.4).
       const items = (Array.isArray(ex.items) ? ex.items : (ex.item ? [ex.item] : [])).filter((k) => typeof k === 'string' && k);

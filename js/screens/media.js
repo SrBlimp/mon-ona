@@ -236,7 +236,7 @@
       const t0 = Date.now();
       const name = OM.store.name;
       const lvl = OM.adaptive.difficulty('en.talk', 'en');
-      let step = 0, err = 0, first = 0, errors = 0, busy = false;
+      let step = 0, err = 0, first = 0, errors = 0, busy = false, choice = null;
       OM.ui.setTitle('💬 ' + U.esc(talk.title));
       root.innerHTML = '<div class="talk"><div class="talk-chars"><div class="char npc"><span class="char-face">' + talk.who + '</span><b>' + U.esc(talk.name) + '</b></div>' +
         '<div class="char me"><span class="char-face">👧</span><b>' + U.esc(name) + '</b></div></div>' +
@@ -260,15 +260,14 @@
         await OM.speech.say(say);
         if (!alive) return;
         U.$('.npc', root).classList.remove('speaking');
-        U.shuffle(s.opts).forEach((o, i) => {
+        const opts = U.shuffle(s.opts), btns = [];
+        opts.forEach((o, i) => {
           const b = U.h('<button class="opt reply nav-item"><span class="kbd">' + (i + 1) + '</span><span class="en">' + U.esc(fill(o.en)) + '</span><span class="spk" role="button" aria-label="Escolta">🔊</span></button>');
-          b.onclick = (e) => {
-            if (e.target.classList.contains('spk')) { e.stopPropagation(); OM.speech.say([{ text: fill(o.en), lang: 'en' }]); return; }
-            pick(o, b);
-          };
-          replies.appendChild(b);
+          b.onclick = (e) => choice.pick(i, e);
+          replies.appendChild(b); btns.push(b);
         });
-        if (!replies.dataset.hinted) { replies.dataset.hinted = 1; OM.speech.say(OM.enLang.intro('Toca l\'altaveu per escoltar cada resposta, i després tria la millor.', 'Listen to each answer, then pick the best one.'), { queue: true }); }
+        choice = OM.widgets._chooser(replies, btns, { say: (i) => [{ text: fill(opts[i].en), lang: 'en' }], answer: (i, b) => pick(opts[i], b) });   // v2.29: tocar l'escolta i la tria; ✔ respon
+        if (!replies.dataset.hinted) { replies.dataset.hinted = 1; OM.speech.say(OM.store.state.settings.confirmTap === false ? OM.enLang.intro('Toca l\'altaveu per escoltar cada resposta, i després tria la millor.', 'Listen to each answer, then pick the best one.') : OM.enLang.intro('Toca cada resposta per escoltar-la. Quan tinguis la millor, toca el botó verd.', 'Click each answer to hear it. When you have the best one, click the green button.'), { queue: true }); }
         U.$('.reply', replies).focus({ preventScroll: true });
       }
       async function pick(o, b) {
@@ -299,7 +298,7 @@
       let alive = true;
       OM.speech.say(OM.enLang.intro('Parlem en anglès amb ' + talk.name + '!', 'Let\'s talk with ' + talk.name + '!')).then(() => { if (alive) ask(); });
       return {
-        key(e) { if (/^[1-9]$/.test(e.key)) { const r = U.$$('.reply', replies)[+e.key - 1]; if (r) { r.click(); return true; } } return false; },
+        key(e) { if (choice && choice.enter(e)) return true; if (/^[1-9]$/.test(e.key)) { const r = U.$$('.reply', replies)[+e.key - 1]; if (r) { r.click(); return true; } } return false; },
         destroy() { alive = false; },
       };
     },

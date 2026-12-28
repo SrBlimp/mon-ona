@@ -8,7 +8,8 @@
  *   - comptadors (temps, activitats, estrelles, monedes, partides...): base + (a − base) + (b − base);
  *   - historial: unió de les activitats (sense repetir-ne cap);
  *   - dies, medalles, adhesius, objectes: unió;
- *   - la resta (configuració, mascota, casa...): es queda el valor que ha canviat respecte de la base.
+ *   - objectes de la casa: tots els de les dues bandes (v2.29);
+ *   - la resta (configuració, mascota, parets...): es queda el valor que ha canviat respecte de la base.
  * Sense base (primera sincronització amb aquesta versió) es fa el màxim de cada comptador: mai no es compta
  * dues vegades, i si els dies jugats són diferents (el cas habitual) el resultat també és exacte.
  * La fusió és idempotent: merge(base, a, b) amb a = base dona b. */
@@ -32,6 +33,23 @@
   function lastT(s) {
     const h = (s && s.history) || [];
     return h.length ? num(h[h.length - 1].t) : 0;
+  }
+
+  /** Objectes de la casa: no es perd cap dels que té una banda o l'altra. No tenen identificador propi i n'hi pot haver de repetits:
+   *  s'aparellen per tipus i ordre. Els que ja eren a la base (o, sense base, a totes dues bandes) són el mateix objecte;
+   *  la resta són nous de cada banda. Primer els de `b` (el núvol) i després els nous d'`a`: si cada dispositiu hi posés primer
+   *  els seus, l'ordre no coincidiria mai i es pujaria la còpia sense parar. */
+  function mergeItems(a, b, z, hasBase, pick) {
+    const byId = (l) => { const m = new Map(); l.forEach((it) => { if (!m.has(it.id)) m.set(it.id, []); m.get(it.id).push(it); }); return m; };
+    const ma = byId(a), mb = byId(b), mz = byId(z);
+    // Quants del mateix tipus són el mateix objecte a totes dues bandes. La criatura del mateix ou, nascuda a tots dos llocs, només és una.
+    const same = (id) => (hasBase ? Math.max((mz.get(id) || []).length, /^crea-/.test(id) ? 1 : 0) : Infinity);
+    /** Passa per la llista amb el número d'ordre de cada objecte dins del seu tipus. */
+    const each = (l, fn) => { const n = new Map(); l.forEach((it) => { const k = n.get(it.id) || 0; n.set(it.id, k + 1); fn(it, k); }); };
+    const out = [];
+    each(b, (it, k) => { const x = (ma.get(it.id) || [])[k]; out.push(x && k < same(it.id) ? pick(x, it, (mz.get(it.id) || [])[k], hasBase) : U.clone(it)); });
+    each(a, (it, k) => { if (k >= Math.min((mb.get(it.id) || []).length, same(it.id))) out.push(U.clone(it)); });
+    return out;
   }
 
   function merge(base, a, b) {
@@ -140,7 +158,14 @@
 
     const ia = a.inventory || {}, ib = b.inventory || {}, iz = ob.inventory || {};
     out.inventory = map(ia, ib, iz, pick);
-    out.inventory.owned = [...new Set([...(ia.owned || []), ...(ib.owned || [])])];
+    out.inventory.owned = [...new Set([...(ib.owned || []), ...(ia.owned || [])])];   // primer el núvol, com els objectes de la casa
+    // v2.29: la casa, peça a peça. Abans es quedava sencera la d'una banda, i el que s'havia comprat a l'altra es pagava i desapareixia.
+    if (isObj(ia.house) && isObj(ib.house)) {
+      const ha = ia.house, hb = ib.house, hz = iz.house || {};
+      out.inventory.house = map(ha, hb, hz, pick);
+      out.inventory.house.rooms = map(ha.rooms, hb.rooms, hz.rooms, pick);
+      out.inventory.house.items = mergeItems(ha.items || [], hb.items || [], hz.items || [], !!o, pick);
+    }
     if (out.inventory.pet && (ia.pet || ib.pet)) out.inventory.pet.grown = Math.max(num((ia.pet || {}).grown), num((ib.pet || {}).grown));
 
     // Historial: unió de les activitats, en ordre de temps.

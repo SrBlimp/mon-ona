@@ -130,12 +130,12 @@ async () => {
         if (res.right) out.fails.push(tag + ': un error compta com a bo');
         await sleep(350);
         for (const c of ex.gaps.join('')) { const b = $$('.gapkeys .keycap').find(x => x.textContent.toLowerCase() === c); if (b) b.click(); else k(c); }
-        await sleep(450);
+        if (res.right) out.fails.push(tag + ': ple ja respon'); k('Enter'); await sleep(450);
       } else {
         const bub = $$(ex.kind === 'qpop' ? '.qbub' : '.opt');
         const wi = ex.options.findIndex(o => String(o.value) !== String(ex.answer));
-        if (wi >= 0) { bub[wi].click(); if (!res.wrong) out.fails.push(tag + ': l\'error no compta'); }
-        bub[ex.options.findIndex(o => String(o.value) === String(ex.answer))].click();
+        if (wi >= 0) { bub[wi].click(); if (res.wrong) out.fails.push(tag + ': tocar ja respon'); $$('.okfix')[0].click(); if (!res.wrong) out.fails.push(tag + ': l\'error no compta'); }
+        bub[ex.options.findIndex(o => String(o.value) === String(ex.answer))].click(); $$('.okfix')[0].click();
       }
     } catch (e) { out.fails.push(tag + ' resoldre ' + e.message); }
     await sleep(60);

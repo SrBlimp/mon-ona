@@ -4,6 +4,7 @@
  *
  * Interacció pensada per a trackpad sense pantalla tàctil:
  *   - tot es pot fer amb un clic (seleccionar origen i després destinació),
+ *   - v2.29: a les preguntes, tocar tria (i diu l'opció) i el botó ✔ respon: un toc sense voler no compta com a error,
  *   - arrossegar és opcional i tolerant (zones de deixada grans),
  *   - teclat: números/lletres per triar, fletxes per moure's, Enter per confirmar, Retrocés per desfer. */
 (function () {
@@ -127,6 +128,62 @@
   }
   const okBtn = (label) => '<button class="btn ok big nav-item" data-ok>' + (label || '✔ Fet') + '</button>';
 
+  /* v2.29: una sola manera de respondre. A les preguntes, tocar una resposta només la tria; ✔ (sempre al mateix lloc,
+   * a baix a la dreta) o Enter la donen per bona. Es pot desactivar a Pares → Configuració (`settings.confirmTap`). */
+  /** Botó ✔ fix, o null si els pares han triat respondre amb un sol toc. */
+  function okFix(root, fn) {
+    if (OM.store.state.settings.confirmTap === false) return null;
+    const b = U.h('<button class="btn ok okfix nav-item" data-ok disabled aria-label="' + OM.Lt('Comprovar', 'Check') + '">✔</button>');
+    b.onclick = () => fn();
+    root.appendChild(b);
+    return { el: b, on(v) { b.disabled = !v; } };
+  }
+  /** Tria d'una resposta entre els botons `els`, comuna a tots els components: tocar tria, ✔ o Enter responen.
+   *  opts: { say(i): què es diu en triar, answer(i, el), locked(): ja està resolt } */
+  function chooser(root, els, opts) {
+    let sel = null;
+    const set = (i) => {
+      sel = i;
+      els.forEach((x, k) => { x.classList.toggle('sel', k === i); x.setAttribute('aria-pressed', String(k === i)); });
+      ok.on(i != null);
+    };
+    const ok = okFix(root, () => { const i = sel; set(null); opts.answer(i, els[i]); });
+    return {
+      /** `e`: el clic, si n'hi ha. Amb un sol toc, l'altaveu de l'opció només la diu. */
+      pick(i, e) {
+        if (els[i].disabled || (opts.locked && opts.locked())) return;
+        const say = opts.say && opts.say(i);
+        if (!ok) { if (say && e && e.target.classList.contains('spk')) OM.speech.say(say); else opts.answer(i, els[i]); return; }
+        set(i); els[i].focus({ preventScroll: true });
+        if (say) OM.speech.say(say); else OM.sound.play('click');
+      },
+      /** Enter respon si la resposta triada és la que té el focus (si no, el navegador fa clic al botó enfocat). */
+      enter(e) {
+        const a = document.activeElement;
+        if (e.key !== 'Enter' || !ok || sel == null || (a && a.tagName === 'BUTTON' && a !== els[sel])) return false;
+        if (!e.repeat) ok.el.click();
+        return true;
+      },
+      /** Una pista ha tret l'opció `el`: si era la triada, es deixa anar. */
+      drop(el) { if (els[sel] === el) set(null); },
+    };
+  }
+  const plainWords = (s) => ' ' + U.norm(s).replace(/[^a-z0-9ç]+/g, ' ').trim() + ' ';
+  /** Tot el que l'enunciat diu en veu alta (instruccions i botó 🔊), a punt per buscar-hi paraules senceres. */
+  const spoken = (ex) => plainWords([].concat(ex.say || [], (ex.prompt && ex.prompt.sayBtn) || []).map((x) => (x && x.text) || '').join(' '));
+  /** L'enunciat ja diu la resposta («On posa MA?»)? Aleshores, dir les opcions en veu alta resoldria l'exercici. */
+  function saysAnswer(ex, text) {
+    const t = plainWords(text);
+    return t.length > 2 && spoken(ex).includes(t);
+  }
+  /** Què es diu en tocar una opció, o null si no se n'ha de dir res. */
+  function optionSay(ex, o) {
+    if (o.hear) return o.hear;   // «Ajuda'm a llegir» (readhelp.js)
+    if (!o.say) return null;
+    const good = ex.options.find((x) => String(x.value) === String(ex.answer));
+    return o.speaker || !(good && good.say && saysAnswer(ex, good.say.map((x) => x.text).join(' '))) ? o.say : null;
+  }
+
   /* ---------- Triar una opció ---------- */
   W.choice = function (ex, root, ctl) {
     promptBox(ex, root, ctl);
@@ -136,14 +193,12 @@
     const useIndexKeys = !ex.options.some((o) => o.key) || !ex.keys;
     ex.options.forEach((o, i) => {
       const b = U.h('<button class="opt" data-i="' + i + '">' + o.html + (useIndexKeys && ex.options.length <= 9 ? '<span class="kbd">' + (i + 1) + '</span>' : '') + (o.speaker ? '<span class="spk" role="button" aria-label="Escolta" title="Escolta">🔊</span>' : '') + '</button>');
-      b.onclick = (e) => {
-        if (e.target.classList.contains('spk')) { e.stopPropagation(); OM.sound.play('pop'); OM.speech.say(o.say); return; }
-        choose(i, b);
-      };
+      b.onclick = (e) => ch.pick(i, e);   // l'altaveu fa el mateix que tocar l'opció: la diu i la tria
       box.appendChild(b);
     });
     root.appendChild(box);
     const btns = U.$$('.opt', box);
+    const ch = chooser(root, btns, { say: (i) => optionSay(ex, ex.options[i]), answer: choose, locked: () => locked });
     function choose(i, b) {
       if (locked || b.disabled) return;
       const o = ex.options[i];
@@ -165,17 +220,18 @@
     return {
       key(e) {
         if (locked) return false;
+        if (ch.enter(e)) return true;
         const k = e.key;
         if (!useIndexKeys) {
           const i = ex.options.findIndex((o) => o.key && o.key.toUpperCase() === k.toUpperCase());
-          if (i >= 0 && k.length === 1) { choose(i, btns[i]); return true; }
-        } else if (/^[1-9]$/.test(k) && +k <= btns.length) { choose(+k - 1, btns[+k - 1]); return true; }
+          if (i >= 0 && k.length === 1) { ch.pick(i); return true; }
+        } else if (/^[1-9]$/.test(k) && +k <= btns.length) { ch.pick(+k - 1); return true; }
         return false;
       },
       hint(level) {
         if (level >= 2) {
           const wrong = btns.filter((b, i) => String(ex.options[i].value) !== String(ex.answer) && !b.disabled);
-          if (wrong.length > 1) { const w = U.pick(wrong); w.disabled = true; w.classList.add('gone'); }
+          if (wrong.length > 1) { const w = U.pick(wrong); ch.drop(w); w.disabled = true; w.classList.add('gone'); }
         }
         if (level >= 3) correctBtn().classList.add('glow');
       },
@@ -265,7 +321,9 @@
     const slots = U.$$('.slot', wrap), tiles = U.$$('.tile', wrap), pool = U.$('.pool', wrap);
     const state = ex.target.map(() => null);
     let sel = null, done = false;
+    const ok = okFix(root, check);
     function render() {
+      if (ok) ok.on(!done && !state.includes(null));
       slots.forEach((s, i) => {
         s.classList.toggle('sel', sel === i);
         const t = state[i];
@@ -285,7 +343,7 @@
       OM.sound.play('pop');
       if (ex.sayTiles) OM.speech.say([{ text: ex.tiles[ti].toLowerCase(), lang: ex.lang || 'ca' }]);
       render();
-      if (!state.includes(null)) setTimeout(check, 250);
+      if (!ok && !state.includes(null)) setTimeout(check, 250);
     }
     function unplace(ti) { const i = state.indexOf(ti); if (i >= 0 && !done) { state[i] = null; OM.sound.play('click'); render(); } }
     tiles.forEach((t, i) => {
@@ -294,14 +352,17 @@
     });
     slots.forEach((s, i) => { s.onclick = (e) => { if (e.target !== s) return; sel = sel === i ? null : i; render(); }; });
     function check() {
-      if (done) return;
+      if (done || state.includes(null)) return;
+      if (ok) ok.on(false);
       const got = state.map((t) => ex.tiles[t]);
-      const ok = got.every((g, i) => U.norm(g, true) === U.norm(ex.target[i], true));
-      if (ok) { done = true; wrap.classList.add('solved'); ctl.answer(true, { el: wrap }); return; }
-      slots.forEach((s, i) => { if (U.norm(got[i], true) !== U.norm(ex.target[i], true)) s.classList.add('bad'); });
+      if (got.every((g, i) => U.norm(g, true) === U.norm(ex.target[i], true))) { done = true; wrap.classList.add('solved'); ctl.answer(true, { el: wrap }); return; }
+      const bad = state.map((t, i) => [i, t]).filter(([i]) => U.norm(got[i], true) !== U.norm(ex.target[i], true));
+      bad.forEach(([i]) => slots[i].classList.add('bad'));
       ctl.answer(false, { el: wrap });
       setTimeout(() => {
-        slots.forEach((s, i) => { if (s.classList.contains('bad')) { s.classList.remove('bad'); state[i] = null; } });
+        if (done) return;
+        // Només es treu la fitxa equivocada: mentrestant, una pista pot haver-hi posat la bona.
+        bad.forEach(([i, t]) => { slots[i].classList.remove('bad'); if (state[i] === t) state[i] = null; });
         render();
       }, 900);
     }
@@ -309,6 +370,8 @@
     return {
       key(e) {
         if (done) return false;
+        const a = document.activeElement;
+        if (e.key === 'Enter' && ok && !ok.el.disabled && (a.tagName !== 'BUTTON' || wrap.contains(a))) { if (!e.repeat) ok.el.click(); return true; }
         if (e.key === 'Backspace') { for (let i = state.length - 1; i >= 0; i--) if (state[i] != null) { unplace(state[i]); break; } return true; }
         if (e.key.length === 1 && /\S/.test(e.key) && !/^[1-9]$/.test(e.key) || (/^[0-9]$/.test(e.key) && ex.style === 'train')) {
           const k = e.key.toLowerCase();
@@ -322,13 +385,13 @@
         if (i < 0) return;
         if (state[i] != null) state[i] = null;
         const ti = tiles.findIndex((t, k) => !state.includes(k) && U.norm(ex.tiles[k], true) === U.norm(ex.target[i], true));
-        if (ti >= 0) { sel = i; place(ti, i); }
+        if (ti >= 0) { slots[i].classList.remove('bad'); sel = i; place(ti, i); }
       },
       reveal() {
         done = true;
         const used = new Set();
         ex.target.forEach((tg, i) => { const ti = ex.tiles.findIndex((t, k) => !used.has(k) && U.norm(t, true) === U.norm(tg, true)); used.add(ti); state[i] = ti; });
-        render(); wrap.classList.add('solved');
+        slots.forEach((s) => s.classList.remove('bad')); render(); wrap.classList.add('solved');
       },
     };
   };
@@ -465,9 +528,13 @@
     const wrap = U.h('<div class="keyfind"><div class="bigletter">' + U.esc(OM.text.ca(ex.key)) + '</div>' + keyboardHTML() + '</div>');
     root.appendChild(wrap);
     // A tauletes i mòbils (sense teclat físic) les tecles del dibuix es poden tocar des del principi.
-    let done = false, clickable = OM.touch();
+    let done = false, clickable = false, cur = null, ok = null;
+    /** Tecles petites i juntes: tocar tria, ✔ respon. */
+    const enable = () => { if (clickable) return; clickable = true; ok = okFix(root, () => { const k = cur; mark(null); press(k); }); };
+    if (OM.touch()) enable();
+    const mark = (k) => { cur = k; U.$$('.kb-key', wrap).forEach((x) => x.classList.toggle('sel', x.dataset.k === k)); ok.on(!!k); };
     const keyEl = (k) => U.$('.kb-key[data-k="' + k + '"]', wrap);
-    U.$$('.kb-key', wrap).forEach((el) => { el.onclick = () => { if (clickable) press(el.dataset.k); }; });
+    U.$$('.kb-key', wrap).forEach((el) => { el.onclick = () => { if (done || !clickable) return; if (ok) { OM.sound.play('click'); mark(el.dataset.k); } else press(el.dataset.k); }; });
     function press(k) {
       if (done) return;
       const el = keyEl(k);
@@ -488,7 +555,7 @@
         press(e.key.toLocaleUpperCase('ca'));
         return true;
       },
-      hint(level) { const el = keyEl(ex.key); if (el) el.classList.add('glow'); if (level >= 2) clickable = true; },
+      hint(level) { const el = keyEl(ex.key); if (el) el.classList.add('glow'); if (level >= 2) enable(); },
       reveal() { const el = keyEl(ex.key); if (el) el.classList.add('right'); done = true; },
     };
   };
@@ -579,4 +646,5 @@
   OM.widgets._promptBox = promptBox;
   OM.widgets._hit = hit;
   OM.widgets._okBtn = okBtn;
+  Object.assign(OM.widgets, { _okFix: okFix, _chooser: chooser, _optionSay: optionSay, _saysAnswer: saysAnswer, _spoken: spoken, _plainWords: plainWords });
 })();

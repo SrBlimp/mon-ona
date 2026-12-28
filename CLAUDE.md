@@ -68,6 +68,11 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
 - **Generadors** (`OM.gen[...]`, a `js/engine/gen-*.js`) reben `{unit, concept, level, used}` i retornen un exercici JSON
   (`kind`, `say`, `prompt`, `options`, `answer`, `hint`, `praise`...). **Components** `OM.widgets[kind](ex, root, ctl)` → `{key, hint, reveal, destroy?, noAutoReveal?}`;
   criden `ctl.answer(correct, {el, silent})`. Helpers exportats de `widgets.js`: `_promptBox`, `_hit`, `_okBtn`.
+- **Respondre (v2.29):** tocar tria i ✔ respon. Tot component amb respostes per triar fa servir `W._chooser(root, els, {say, answer})` (o `W._okFix(root, fn)` si ja té selecció pròpia); mai `ctl.answer` directament en tocar. Només són directes els jocs pas a pas (classificar, parelles, memòria, laberints, trencaclosques, pintar, fletxes).
+  `W._optionSay` diu l'opció tocada tret que doni la resposta (`_saysAnswer`). Amb `settings.confirmTap === false` es respon en tocar.
+- **Ajuda per llegir (v2.29):** `js/ui/readhelp.js` (`OM.readHelp.attach`) posa el botó als textos que en Marrac no diu, fins a 2n. `aided` a `Session.record`: estrella sí, pujar de nivell no.
+- **Varietat a «Els números» (v2.29):** una parada nova de temps, mesura, posició o formes s'ha d'afegir a `NOT_NUM` (`variety.js`), o sortirà enmig de les sumes.
+- **La casa (v2.29):** `merge.js` ajunta `house.items` peça a peça i `schema.js` (`recoverHouse`) hi torna el que consta a `owned`/`egg.hatched` i no hi és. Per això de la casa no se'n treu mai res: si algun dia es poden vendre o llençar mobles, s'han de canviar totes dues coses.
 - **Varietat (v2.9):** `js/engine/variety.js` fa el pla de cada sessió (`base`/`maze`/`alt`) i transforma exercicis en laberint (`qmaze`)
   o bombolles (`qpop`) amb el mateix concepte; taula `MIX` de parades germanes per als jocs no transformables. Un generador nou de tipus
   `choice`, `sort`, `pairs`, `build` o `type` en té varietat automàticament; si n'és d'un altre tipus, afegeix-lo a `MIX`.
@@ -83,7 +88,7 @@ index.html  sw.js  manifest.webmanifest  README.md  CLAUDE.md  PROJECT_STATUS.md
 js/core/     util schema merge storage store cloud ona-voice ona-worker speech sound adaptive rewards
 js/content/  english catalan math logic more feel science society mid high plus-inf plus-prim plus-prim2 plus-prim3 constellations rewards-data album-themes curriculum   (dades pures)
 js/engine/   gen-english gen-math gen-reading gen-logic gen-more gen-feel gen-early gen-sci gen-soc gen-mid gen-robot gen-high gen-art gen-plus gen-abac session variety
-js/ui/       viz mascot fx core widgets widgets2 widgets3 abacus album-art
+js/ui/       viz mascot fx core widgets widgets2 widgets3 readhelp abacus album-art
 js/screens/  activity home media rewards bonus practice parents
 js/games/    minigames.js       js/app.js       js/config.js     js/vendor/supabase.js
 assets/fonts/  assets/icons/  assets/veu/ona-1/
@@ -145,6 +150,8 @@ OM_URL=http://localhost:8001/index.html python3 praise_test.py   # (v2.26) elogi
 python3 sessions_test.py   # (v2.17) dispositius amb la sessió oberta: llista, tancar-ne un, tancar els altres, sense SQL; Supabase simulat
 OM_URL=http://localhost:8001/index.html python3 abac_test.py    # (v2.18) món de l'àbac: cursos, exercicis vàlids ca/en, jugar les 37 parades (v2.19: amics del 5 i del 10, nombres grans, càlcul mental, multiplicar i dividir; v2.20: milers, decimals, valor a les boles, comptador i aspecte clàssic), prova de nivell i pràctica (v2.22, també la lògica a la resta de mons), informe per parades, àbac lliure, pistes, pares; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 practice_test.py # (v2.22) prova de nivell, pràctica (només parades jugades) i informe a tots els mons; captures a SHOTS=...
+OM_URL=http://localhost:8001/index.html python3 touch_test.py    # (v2.29) tocar tria i ✔ respon, recta i taula del 100, ajuda per llegir, «Següent aventura» a la vista; captures a SHOTS=...
+OM_URL=http://localhost:8001/index.html python3 house_buy.py     # (v2.29) comprar un moble i triar habitació, ajuntar dos dispositius sense perdre'n cap, recuperar els perduts; captures a SHOTS=...
 python3 roles_test.py       # (v2.21) superadministrador, administrador i família al panell; informe per parades per a l'administrador (v2.22); Supabase simulat
 node --experimental-strip-types roles_db_test.mjs  # (v2.21) permisos: SQL en un PostgreSQL local (PGHOST...) + Edge Function real
 # també: flow.py flow2.py parents_tour.py robust.py adapt.py instr_lang.py lang_all.py said.py case_problems.py name_test.py

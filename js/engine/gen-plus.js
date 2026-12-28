@@ -88,7 +88,7 @@
     return {
       kind: 'sort', bins: bins.map((bn) => ({ key: bn[0], html: binLbl(bn[1], bn[2], bn[3]) })),
       items: U.shuffle(pick).map((x) => ({ html: effect(x[0], showTxt ? lblB(x, b) : ''), bin: x[3], say: [sayOf(x, b)] })),
-      say: [T(b.q[0], b.q[1])], hint: [hintOf(b, T('Mira cada targeta i pensa a quina caixa va.', 'Look at each card and think about which box it goes in.'))],
+      ask: [T(b.q[0], b.q[1])], say: [T(b.q[0], b.q[1])], hint: [hintOf(b, T('Mira cada targeta i pensa a quina caixa va.', 'Look at each card and think about which box it goes in.'))],
       praise: [b.praise ? T(b.praise[0], b.praise[1]) : T('Ho has classificat tot molt bé!', 'You sorted everything very well!')],
     };
   }

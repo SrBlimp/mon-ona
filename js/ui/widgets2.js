@@ -113,10 +113,34 @@
     const found = new Set();
     let done = false;
     const sps = U.$$('.sp', wrap);
+    // v2.29: tocar marca (i torna a desmarcar) i ✔ respon: un toc desviat es pot corregir.
+    const marks = new Set();
+    const ok = W._okFix(root, check);
+    function toggle(id) {
+      if (done || found.has(id)) return;
+      if (marks.has(id)) marks.delete(id); else { if (need === 1) marks.clear(); marks.add(id); }
+      OM.sound.play('click'); drawMarks();
+    }
+    function drawMarks() { sps.forEach((x) => x.classList.toggle('sel', marks.has(x.dataset.id))); ok.on(!done && marks.size > 0); }
+    function check() {
+      const bad = [], ids = [...marks];
+      marks.clear();
+      ids.forEach((id) => { if (ex.targets.includes(id)) { found.add(id); mark(id); } else bad.push(sps.find((x) => x.dataset.id === id)); });
+      const c = U.$('.sc-found', wrap); if (c) c.textContent = found.size;
+      const all = found.size >= need;
+      if (all) done = true;
+      drawMarks();
+      if (bad.length) {
+        bad.forEach((x) => flash(x, 'wrong'));
+        ctl.answer(false, { el: bad[0], silent: true });
+        OM.speech.say(ex.wrongSay || [L('Aquí no. Mira-ho bé!', 'Not here. Look carefully!')]);
+      } else if (!all) { OM.sound.play('pop'); sayL('Molt bé! Encara en falten.', 'Good! There are more to find.'); }
+      if (all) setTimeout(() => ctl.answer(true, { el: wrap }), bad.length ? 1200 : 300);
+    }
     sps.forEach((el) => {
       el.setAttribute('role', 'button');
       if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
-      el.addEventListener('click', (e) => { e.stopPropagation(); tap(el); });
+      el.addEventListener('click', (e) => { e.stopPropagation(); if (ok) toggle(el.dataset.id); else tap(el); });
     });
     function mark(id) { U.$$('.sp[data-id="' + id + '"], .twin[data-id="' + id + '"]', wrap).forEach((x) => x.classList.add('found')); }
     function tap(el) {
@@ -137,7 +161,12 @@
     }
     return {
       noAutoReveal: need > 1,
-      key(e) { if (e.key === 'Enter' && document.activeElement && document.activeElement.classList.contains('sp')) { tap(document.activeElement); return true; } return false; },
+      key(e) {
+        const a = document.activeElement;
+        if (e.key !== 'Enter' || !a || !a.classList.contains('sp')) return false;
+        if (!ok) tap(a); else if (!marks.has(a.dataset.id)) toggle(a.dataset.id); else if (!e.repeat) ok.el.click();
+        return true;
+      },
       hint(level) {
         const left = ex.targets.filter((t) => !found.has(t));
         if (!left.length) return;
@@ -596,10 +625,31 @@
     if (ex.jumps) for (let k = 0; k < ex.jumps.n; k++) { const a = pct(ex.jumps.from + k * ex.jumps.by), b = pct(ex.jumps.from + (k + 1) * ex.jumps.by); arcs += '<span class="nl-arc" style="left:' + a + '%;width:' + (b - a) + '%;--d:' + k + '"></span>'; }
     const wrap = U.h('<div class="numline"><div class="nl-track">' + arcs +
       (ex.jumps ? '<span class="nl-frog" style="left:' + pct(ex.jumps.from) + '%">🐸</span>' : '') +
-      vals.map((v, k) => '<button class="nl-tick nav-item' + (lbl(v) ? ' lab' : '') + '" data-v="' + v + '" data-k="' + k + '" style="left:' + pct(v) + '%"><i></i><b>' + (lbl(v) ? v : '') + '</b></button>').join('') + '</div></div>');
+      vals.map((v, k) => '<button class="nl-tick nav-item' + (lbl(v) ? ' lab' : '') + '" data-v="' + v + '" data-k="' + k + '" style="left:' + pct(v) + '%"><i></i><b>' + (lbl(v) ? v : '') + '</b></button>').join('') + '<span class="nl-pin hidden">📍</span></div></div>');
     root.appendChild(wrap);
     const ticks = U.$$('.nl-tick', wrap);
     let done = false, cur = 0;
+    // v2.29: les ratlletes són massa juntes per a un dit petit. Es pot tocar o arrossegar a qualsevol lloc (agafa la més propera),
+    // ◀ ▶ mouen el senyal d'una en una i ✔ respon.
+    const pin = U.$('.nl-pin', wrap), track = U.$('.nl-track', wrap);
+    let at = null;   // ratlleta assenyalada
+    const ok = W._okFix(root, () => { const k = at; point(null); tap(ticks[k]); });
+    function point(k) {
+      if (done && k != null) return;
+      if (k !== at && k != null) OM.sound.play('click');
+      at = k; ticks.forEach((t, i) => t.classList.toggle('sel', i === k));
+      pin.classList.toggle('hidden', k == null); if (k != null) { pin.style.left = pct(vals[k]) + '%'; cur = k; }
+      ok.on(k != null);
+    }
+    const nearest = (x) => { const r = track.getBoundingClientRect(); return U.clamp(Math.round(((x - r.left) / r.width) * (vals.length - 1)), 0, vals.length - 1); };
+    if (ok) {
+      const step = U.h('<div class="nl-step"><button class="btn big nav-item" data-d="-1" aria-label="' + OM.Lt('Enrere', 'Back') + '">◀</button><button class="btn big nav-item" data-d="1" aria-label="' + OM.Lt('Endavant', 'Forward') + '">▶</button></div>');
+      wrap.appendChild(step);
+      U.$$('button', step).forEach((b) => { b.onclick = () => point(at == null ? cur : U.clamp(at + +b.dataset.d, 0, vals.length - 1)); });
+      const area = (e) => !e.target.closest('.nl-step');
+      wrap.addEventListener('pointerdown', (e) => { if (area(e) && e.isPrimary !== false) point(nearest(e.clientX)); });
+      wrap.addEventListener('pointermove', (e) => { if (area(e) && e.buttons === 1) { const k = nearest(e.clientX); if (k !== at) point(k); } });
+    }
     if (ex.jumps) { const fr = U.$('.nl-frog', wrap); let k = 0; const hop = () => { if (!fr.isConnected || k >= ex.jumps.n) return; k++; fr.style.left = pct(ex.jumps.from + k * ex.jumps.by) + '%'; OM.sound.play('jump'); setTimeout(hop, 650); }; setTimeout(hop, 900); }
     function tap(el) {
       if (done) return;
@@ -607,11 +657,12 @@
       if (v === ex.target) { done = true; el.classList.add('right'); el.querySelector('b').textContent = v; ctl.answer(true, { el }); }
       else { el.classList.add('tried'); el.querySelector('b').textContent = v; flash(el, 'wrong'); ctl.answer(false, { el, silent: true }); OM.speech.say([L('Aquí hi ha el ' + v + '. ' + (v < ex.target ? 'Ves més cap a la dreta.' : 'Ves més cap a l\'esquerra.'), 'This is ' + v + '. ' + (v < ex.target ? 'Go further right.' : 'Go further left.'))]); }
     }
-    ticks.forEach((t) => { t.onclick = () => tap(t); });
+    ticks.forEach((t, k) => { t.onclick = (e) => { if (!ok) tap(t); else if (!e.detail) point(k); }; });   // amb el dit o el ratolí ja ho ha fet `pointerdown`
     return {
       key(e) {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { cur = U.clamp(cur + (e.key === 'ArrowRight' ? 1 : -1), 0, ticks.length - 1); ticks[cur].focus(); return true; }
-        if (e.key === 'Enter' && document.activeElement && document.activeElement.classList.contains('nl-tick')) { tap(document.activeElement); return true; }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { cur = U.clamp(cur + (e.key === 'ArrowRight' ? 1 : -1), 0, ticks.length - 1); ticks[cur].focus(); if (ok) point(cur); return true; }
+        if (e.key === 'Enter' && ok && at != null && (document.activeElement === ticks[at] || document.activeElement.tagName !== 'BUTTON')) { if (!e.repeat) ok.el.click(); return true; }
+        if (e.key === 'Enter' && !ok && document.activeElement && document.activeElement.classList.contains('nl-tick')) { tap(document.activeElement); return true; }
         return false;
       },
       hint(level) {

@@ -35,6 +35,8 @@ python3 login_test.py     # (v2.26) inici de sessió amb la llibreria real de Su
 python3 sync_merge.py     # (v2.10.1) dos dispositius amb el mateix infant (dos perfils de navegador): res es perd, es fusiona; OM.merge
 python3 admin_accounts.py  # comptes de família (v2.4): crear, canviar correu/contrasenya, esborrar (Edge Function simulada a supabase_mock.js)
 python3 practice_test.py  # (v2.22) prova de nivell, pràctica i informe per parades a tots els mons
+python3 touch_test.py     # (v2.29) tocs per a mans petites (tocar tria, ✔ respon), ajuda per llegir i res fora de pantalla
+python3 house_buy.py      # (v2.29) el moble comprat hi és sempre: triar habitació, fusió de dos dispositius i recuperació dels perduts
 python3 roles_test.py     # (v2.21) tres nivells d'usuaris al panell: superadministrador, administrador i família (v2.22: informe per parades amb permís de la família)
 node --experimental-strip-types roles_db_test.mjs  # (v2.21) permisos de debò: schema.sql en un PostgreSQL local + codi real de l'Edge Function (cal psql i Node 22)
 python3 cloud_indicator.py # indicador del núvol a la barra (estats, tocar = sincronitzar, mides) i pujada immediata en amagar l'app

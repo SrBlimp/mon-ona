@@ -133,6 +133,8 @@ v2.16: **cap tipus de joc més de 2 vegades per partida** (el laberint, 1). `pla
 ## Afegir un component d'exercici nou
 
 Afegiu `OM.widgets.nomNou = function (ex, root, ctl) { ...; return { key(e), hint(level), reveal() }; }`.
+
+v2.29: si el component té respostes per triar, no crideu `ctl.answer` en tocar: feu servir `OM.widgets._chooser` (tocar tria, ✔ respon) perquè un toc sense voler no compti com a error.
 Crideu `ctl.answer(true|false, { el })` quan l'Ona respongui. La pantalla d'activitat s'encarrega de les pistes,
 dels missatges, de la puntuació i del pas al següent exercici.
 

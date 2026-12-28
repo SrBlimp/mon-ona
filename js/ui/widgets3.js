@@ -237,10 +237,11 @@
     const bubbles = ex.options.map((o, i) => {
       const b = U.h('<button class="qbub nav-item" data-i="' + i + '" style="--d:' + (2.6 + Math.random() * 1.6).toFixed(2) + 's;--dl:-' + (Math.random() * 2).toFixed(2) + 's;--dy:' + U.rand(-18, 18) + 'px">' +
         '<span class="qo-in">' + o.html + '</span>' + (n <= 9 ? '<span class="kbd">' + (i + 1) + '</span>' : '') + '</button>');
-      b.onclick = () => choose(i);
+      b.onclick = () => ch.pick(i);
       wrap.appendChild(b);
       return b;
     });
+    const ch = W._chooser(root, bubbles, { say: (i) => W._optionSay(ex, ex.options[i]), answer: choose, locked: () => locked });
     // Respostes llargues (frases, paraules): bombolles allargades com globus de còmic.
     const nat = bubbles.map((b) => { const i = b.firstElementChild; return { w: i.offsetWidth, h: i.offsetHeight }; });
     if (nat.some((q) => q.w > 170 || q.w > q.h * 1.6)) wrap.classList.add('wide');
@@ -267,9 +268,9 @@
     const correct = () => bubbles[ex.options.findIndex((o) => String(o.value) === String(ex.answer))];
     setTimeout(() => { if (bubbles[0] && !document.activeElement.closest?.('.modal')) bubbles[0].focus({ preventScroll: true }); }, 60);
     return {
-      key(e) { if (locked) return false; if (/^[1-9]$/.test(e.key) && +e.key <= n) { choose(+e.key - 1); return true; } return false; },
+      key(e) { if (locked) return false; if (ch.enter(e)) return true; if (/^[1-9]$/.test(e.key) && +e.key <= n) { ch.pick(+e.key - 1); return true; } return false; },
       hint(level) {
-        if (level >= 2) { const wr = bubbles.filter((b, i) => String(ex.options[i].value) !== String(ex.answer) && !b.disabled); if (wr.length > 1) { const x = U.pick(wr); x.disabled = true; x.classList.add('gone'); } }
+        if (level >= 2) { const wr = bubbles.filter((b, i) => String(ex.options[i].value) !== String(ex.answer) && !b.disabled); if (wr.length > 1) { const x = U.pick(wr); ch.drop(x); x.disabled = true; x.classList.add('gone'); } }
         if (level >= 3) correct().classList.add('glow');
       },
       reveal() { locked = true; correct().classList.add('glow', 'reveal'); },
@@ -316,7 +317,7 @@
       vals[i] += c;
       draw();
       clearTimeout(timer);
-      if (cur() < 0) timer = setTimeout(check, 350);   // tot ple: es comprova sol
+      if (cur() < 0 && OM.store.state.settings.confirmTap === false) timer = setTimeout(check, 350);   // tot ple: es comprova sol (v2.29: només si es respon amb un sol toc)
     }
     function back() {
       if (done) return;

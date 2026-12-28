@@ -16,9 +16,9 @@ async def solve(pg, ex, wrong_first=False, use_drag=False):
         idx = ex['options'].index(ex['answer'])
         if wrong_first and len(ex['options'])>1:
             w = (idx+1) % len(ex['options'])
-            await pg.click(f'.act-body .opt[data-i="{w}"]', timeout=3000)
+            await pg.click(f'.act-body .opt[data-i="{w}"]', timeout=3000); await pg.click('.okfix')
             await pg.wait_for_timeout(300)
-        await pg.click(f'.act-body .opt[data-i="{idx}"]', timeout=3000)
+        await pg.click(f'.act-body .opt[data-i="{idx}"]', timeout=3000); await pg.click('.okfix')
     elif k == 'type':
         await pg.click('.kid-input')
         if wrong_first:
@@ -43,6 +43,7 @@ async def solve(pg, ex, wrong_first=False, use_drag=False):
                 # clic a la fitxa (va al primer lloc buit)
                 await pg.click(f'.tile[data-t="{ti}"]')
             await pg.wait_for_timeout(120)
+        await pg.click('.okfix')
     elif k == 'tap':
         for _ in range(ex['target']):
             await pg.click('.source'); await pg.wait_for_timeout(40)
@@ -80,8 +81,8 @@ async def solve(pg, ex, wrong_first=False, use_drag=False):
     elif k == 'qpop':   # v2.9: bombolles
         idx = ex['options'].index(ex['answer'])
         if wrong_first and len(ex['options'])>1:
-            await pg.click(f'.act-body .qbub[data-i="{(idx+1) % len(ex["options"])}"]', timeout=3000, force=True); await pg.wait_for_timeout(300)
-        await pg.click(f'.act-body .qbub[data-i="{idx}"]', timeout=3000, force=True)
+            await pg.click(f'.act-body .qbub[data-i="{(idx+1) % len(ex["options"])}"]', timeout=3000, force=True); await pg.click('.okfix'); await pg.wait_for_timeout(300)
+        await pg.click(f'.act-body .qbub[data-i="{idx}"]', timeout=3000, force=True); await pg.click('.okfix')
     elif k == 'qmaze':  # v2.9: laberint (tocar una casella hi porta el drac)
         if wrong_first and ex['nd']:
             await pg.click(f'.qmi[data-i="{ex["nt"]}"]', timeout=3000, force=True); await pg.wait_for_timeout(1800)

@@ -389,7 +389,7 @@
       OM.ui.setTitle(w.icon + ' ' + U.esc(w.title));
       const lv = OM.adaptive.areaLevel(area);
       const st = worldStats(area);
-      const STEP = 112, TOP = 340;
+      const STEP = 146, TOP = 340;   // v2.29: abans 112; cada parada tapava el nom i les estrelles de l'anterior
       // v2.3: amb curs, espai extra entre regions perquè el rètol del curs no tapi cap parada.
       const GAP = 150, gcur = C().gradeIdx(area);
       let extra = 0;

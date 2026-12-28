@@ -134,8 +134,30 @@
       if (!st.medals.shop) st.medals.shop = Date.now();
     }, { now: true, reason: 'compra' });
     OM.sound.play('coin'); OM.fx.confetti(60, { emoji: it.svg ? '🎄' : it.icon || '✨' });
+    if (it.type === 'furn') return placeNew(it);
     OM.ui.say([OM.L('Ja és teu! Molt bé, ' + OM.store.name + '!', 'It\'s yours! Great job, ' + OM.store.name + '!')]);
     return true;
+  }
+
+  /** v2.29: on va el moble acabat de comprar. Abans anava, petit i sense dir-ho, a l'última habitació visitada, i semblava que no hi era.
+   *  Es tria l'habitació i s'hi va; si es tanca la finestra, es queda on és i es continua a la botiga. */
+  async function placeNew(it) {
+    const its = () => OM.store.state.inventory.house.items, mine = its()[its().length - 1];   // el que s'acaba d'afegir
+    OM.ui.say([OM.L('Ja és teu! A quina habitació el posem?', 'It\'s yours! Which room should we put it in?')]);
+    const k = await OM.ui.modal({
+      cls: 'place-modal', title: OM.Lt('On el posem?', 'Where should it go?'), html: '<div class="buy-pv">' + preview(it) + '</div>',
+      buttons: ROOMS.map((R, r) => ({ label: R.ico + ' ' + U.esc(OM.Lt(R.ca, R.en)), value: r, cls: r === roomOf(mine) ? 'primary' : '' })), cancelValue: -1,
+    });
+    // Amb la finestra oberta pot haver arribat la còpia del núvol: es torna a buscar el moble.
+    const i = its().findIndex((o) => o.id === mine.id && o.x === mine.x && o.y === mine.y);
+    if (k < 0 || i < 0) return true;
+    OM.store.change((st) => {
+      const h = st.inventory.house, p = freeSpot(h.items.filter((o, j) => j !== i && roomOf(o) === k), 9, 15);
+      Object.assign(h.items[i], { r: k, x: p.x, y: p.y, placed: true });
+      h.room = k;
+    }, { now: true });
+    OM.ui.go('house', { fresh: i });
+    return false;   // ja no s'és a la botiga
   }
 
   /* ---------- Botiga ---------- */
@@ -398,9 +420,10 @@
 
   /* ---------- Casa decorable (clicar objecte i després clicar on posar-lo) ---------- */
   OM.screens.house = {
-    render(root) {
+    render(root, p) {
       OM.ui.setTitle('🏡 La meva casa');
-      let selected = null;
+      const fresh = p && p.fresh != null ? OM.store.state.inventory.house.items[p.fresh] : null;   // v2.29: el moble que s'acaba de comprar
+      let selected = fresh ? p.fresh : null;   // surt triat: es veu quin és i es pot tocar on ha d'anar
       let undo = null;   // v2.15: com era l'habitació abans d'endreçar o barrejar (per a «Desfer»)
       const cur = () => U.clamp(+OM.store.state.inventory.house.room || 0, 0, ROOMS.length - 1);
       function draw() {
@@ -523,7 +546,8 @@
         if (si) si.onclick = () => { undo = null; OM.store.change((st) => { const it = st.inventory.house.items[selected]; it.placed = false; it.x = 4 + (selected % 8) * 5; it.y = 90; }, { now: true }); selected = null; draw(); };
       }
       draw();
-      OM.ui.say([OM.L('Aquesta és la teva casa. La pots decorar al teu gust!', 'This is your house. You can decorate it any way you like!')]);
+      if (fresh) OM.ui.say([OM.L('Mira, ja és ' + ROOMS[roomOf(fresh)].to + '! Per canviar-lo de lloc, toca on ha d\'anar.', 'Look, here it is! If you want it somewhere else, tap the spot.')]);
+      else OM.ui.say([OM.L('Aquesta és la teva casa. La pots decorar al teu gust!', 'This is your house. You can decorate it any way you like!')]);
       return {};
     },
   };

@@ -67,6 +67,14 @@ MEASURE = r"""() => {
     if (mr) inter.forEach(el => { const r = el.getBoundingClientRect(); const ix = Math.min(r.right, mr.right - 12) - Math.max(r.left, mr.left + 12), iy = Math.min(r.bottom, mr.bottom - 8) - Math.max(r.top, mr.top + 14); if (ix > 10 && iy > 10) { const n = name(el); if (out.cover.length < 4 && !out.cover.includes(n)) out.cover.push(n); } });
     scroller.scrollTop = y0;
   }
+  // v2.29: el botó ✔ fix no pot tapar cap resposta amb la pàgina a baix de tot (mai no s'hi podria arribar)
+  const ok = root.querySelector('.okfix');
+  if (ok) {
+    const sc = document.scrollingElement, y0 = sc.scrollTop; sc.scrollTop = sc.scrollHeight; const o = ok.getBoundingClientRect();
+    inter.filter(el => el !== ok).forEach(el => { const r = el.getBoundingClientRect(); if (Math.min(r.right, o.right) - Math.max(r.left, o.left) > 12 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 12) { const n = '✔ sobre ' + name(el); if (!out.cover.includes(n)) out.cover.push(n); } });
+    sc.scrollTop = y0;
+    if (o.bottom > H + 1 || o.right > W + 1) out.off.push('✔');
+  }
   // Alçada: quant s'ha de desplaçar per veure l'exercici sencer (només el cos de l'activitat)
   const body = root.querySelector('.act-body, .map, .worlds, .gamebox, .story, .song, .talk') ;
   if (body) { const r = body.getBoundingClientRect(); out.scrollH = Math.round(r.bottom + scrollY - H); }
@@ -91,7 +99,7 @@ async def main():
                 bad = False
                 if m['hover'] > 1: prob('desbordament horitzontal', tag, m['hover']); bad = True
                 if m['off']: prob('fora de pantalla', tag, m['off'][:4]); bad = True
-                if m['cover']: prob('en Marrac tapa', tag, m['cover']); bad = True
+                if m['cover']: prob('tapat', tag, m['cover']); bad = True
                 if m['small']: notes.setdefault(vname + ' petits', []).append(tag + ' ' + str(m['small'][:3]))
                 if m['scrollH'] > 40: notes.setdefault(vname + ' desplaçar', []).append((tag, m['scrollH']))
                 if bad and SHOTS:

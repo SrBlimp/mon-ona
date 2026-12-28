@@ -23,13 +23,14 @@
         (unit.kind === 'gate' ? '<div class="gatebar"><span class="gate-door">🚪</span><span class="gate-txt">Resol els reptes per obrir la porta!</span></div>' : '') +
         '<div class="act-body"></div></div>';
       const body = U.$('.act-body', root), dots = U.$$('.progress i', root);
-      let ex = null, w = null, st = null, busy = false, alive = true;
+      let ex = null, w = null, st = null, busy = false, alive = true, help = null, told = false;
 
       const ctl = {
         say: (items) => OM.ui.say(items),
         answer(correct, info) {
           info = info || {};
           if (busy || !alive) return;
+          if (help) help.stop();
           if (correct) {
             busy = true;
             OM.sound.play('correct');
@@ -38,7 +39,7 @@
             OM.mascot.mood('cheer', 1400);
             dots[sess.i - 1] && dots[sess.i - 1].classList.add(st.errors || st.hints ? 'ok' : 'star');
             const errors = st.errors + (info.extraErrors || 0);
-            if (!ex.noScore) sess.record(ex, { errors, hints: st.hints });
+            if (!ex.noScore) sess.record(ex, { errors, hints: st.hints, aided: st.aided });
             const english = ex.area === 'en' && OM.enLang.english(ex.level);
             const praise = [OM.mascot.praise(english, ex.area, !!(ex.praise || []).length)].concat(ex.praise || []);
             const t0 = Date.now();
@@ -48,6 +49,7 @@
             });
           } else {
             st.errors++;
+            if (help) help.nudge();
             OM.sound.play('oops');
             OM.mascot.mood('soft', 1200);
             if (st.errors >= 3 && !(w && w.noAutoReveal)) {
@@ -79,9 +81,14 @@
         try { w = OM.widgets[ex.kind](ex, body, ctl); }
         catch (e) { console.error(e); return next(); }
         OM.ui.setSlow(ex.slow || null);
+        help = unit.kind === 'placement' ? null : OM.readHelp.attach(ex, body, () => { st.aided = true; });   // v2.29
+        // En Marrac explica un cop per partida com es respon i, si n'hi ha, el botó d'ajuda per llegir.
+        let say = ex.say;
+        if (!told && help) { told = true; say = [].concat(say || [], OM.L('Si et costa, toca l\'orella i t\'ajudo a llegir.', 'If it is hard, click the ear and I will help you read.')); }
+        if (sess.i === 1 && U.$('.okfix', body) && OM.store.state.history.length < 8) say = [].concat(say || [], OM.L('Toca la resposta i després el botó verd.', 'Click the answer, then the green button.'));
         OM.ui.lastSay = ex.say;
         OM._dbg = { ex, w, sess };   // ganxo per a les proves automàtiques
-        if (OM.store.state.settings.autoInstructions) OM.speech.say(ex.say);
+        if (OM.store.state.settings.autoInstructions) OM.speech.say(say);
         // Al mòbil en vertical, algunes activitats es veuen millor en horitzontal: ho recomanem un cop.
         if (['paint', 'code', 'puzzle', 'route', 'fit', 'sudoku'].includes(ex.kind) && !OM.ui._rotTip && window.matchMedia && window.matchMedia('(max-width: 760px) and (orientation: portrait)').matches) {
           OM.ui._rotTip = true;
@@ -101,6 +108,7 @@
         if (!ex || busy) return;
         st.hints++; st.hintLevel++;
         OM.sound.play('pop');
+        if (help) help.stop();
         if (w && w.hint) w.hint(st.hintLevel);
         if (ex.hint) OM.speech.say(ex.hint);
       };
@@ -134,14 +142,14 @@
         '<h1>' + (res.stars === 3 ? 'Fantàstic, ' : res.stars === 2 ? 'Molt bé, ' : 'Ho has aconseguit, ') + U.esc(n) + '!</h1>' +
         '<div class="rstars">' + [1, 2, 3].map((i) => '<span class="rstar ' + (i <= res.stars ? 'on' : '') + '" style="--d:' + i + '">★</span>').join('') + '</div>' +
         '<div class="rgains"><span class="gain">🪙 +' + res.coins + '</span><span class="gain">✨ +' + res.xp + ' XP</span>' + OM.albumArt.gainHtml(res) + OM.bonus.eggGain(res) + '</div>' +
+        OM.chestUI.button() +   // v2.29: amunt, perquè els botons de baix no el tapin
         '<div class="xpbar" title="Experiència"><span style="width:' + pct + '%"></span><b>Nivell ' + lvl + '</b></div>' +
         (lessCoins ? '<p class="alb-help">' + U.esc(lessCoins.text) + '</p>' : '') +
         (res.page ? '<div class="rpage">📒 ' + U.esc(OM.Lt('Pàgina de l\'àlbum completa!', 'Album page complete!')) + ' <b>🪙 +' + OM.rewards.ECO.page + '</b></div>' : '') +
         (grewTo > 0 ? '<div class="rgrow">' + OM.chestUI.grewHtml(grewTo) + '<b>' + U.esc(OM.Lt('Ha crescut! Ara és ' + OM.PG('una ', 'un ') + OM.rewards.stageName(grewTo), 'Growing up! Now a ' + OM.rewards.stageName(grewTo))) + '</b></div>' : '') +
         OM.bonus.resultHtml(res) +
-        OM.chestUI.button() +
         (res.medals.length ? '<div class="rmedals">' + res.medals.map((m) => '<div class="medal new"><span>' + m.icon + '</span><b>' + U.esc(OM.rewards.medalName(m)) + '</b></div>').join('') + '</div>' : '') +
-        '<div class="rbtns">' +
+        '<div class="rbtns stick">' +   // v2.29: enganxats a baix, sempre a la vista
         (nextU && nextU.id !== unit.id ? '<button class="btn primary huge nav-item" data-a="next">▶ Següent aventura <span class="ni">' + nextU.icon + '</span></button>' : '') +
         '<button class="btn big nav-item" data-a="again">🔁 Una altra vegada</button>' +
         (unit.area && unit.area !== 'play' ? '<button class="btn big nav-item" data-a="map">🗺️ Mapa</button>' : '<button class="btn big nav-item" data-a="home">🏠 Inici</button>') +
@@ -171,7 +179,7 @@
       });
       OM.chestUI.bind(root);
       OM.bonus.celebrate(root, res);
-      setTimeout(() => { const f = U.$('#chest-btn', root) || U.$('.rbtns .btn', root); if (f) f.focus(); }, 100);
+      setTimeout(() => { const f = U.$('#chest-btn', root) || U.$('.rbtns .btn', root); if (f) f.focus({ preventScroll: true }); }, 100);
       return {};
     },
   };

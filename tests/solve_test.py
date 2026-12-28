@@ -38,8 +38,8 @@ async (area) => {
           ex.items.forEach((it, i) => { host.querySelector('.sitem[data-i="' + i + '"]').click(); $$('.sbin')[ex.bins.findIndex(b => b.key === it.bin)].click(); });
         }
       } else if (ex.kind === 'spot') {
-        const wrong = $$('.sp').find(e => !ex.targets.includes(e.dataset.id)); if (wrong) wrong.click();
-        ex.targets.forEach(t => host.querySelector('.sp[data-id="' + t + '"]').click());
+        const wrong = $$('.sp').find(e => !ex.targets.includes(e.dataset.id)); const ok = () => { const b = $('.okfix'); if (b) b.click(); }; if (wrong) { wrong.click(); ok(); }
+        (($('.okfix') && (ex.need || ex.targets.length) === 1) ? ex.targets.slice(0, 1) : ex.targets).forEach(t => host.querySelector('.sp[data-id="' + t + '"]').click()); ok(); await sleep(350);
       } else if (ex.kind === 'paint') {
         if (ex.mode === 'memory') { $('.pready').click(); }
         const cells = $$('.pwork .pc');
@@ -89,11 +89,11 @@ async (area) => {
         }
         await sleep(400);
       } else if (ex.kind === 'numline') {
-        const wrong = $$('.nl-tick').find(t => +t.dataset.v !== ex.target); if (wrong) wrong.click();
-        host.querySelector('.nl-tick[data-v="' + ex.target + '"]').click();
+        const wrong = $$('.nl-tick').find(t => +t.dataset.v !== ex.target); if (wrong) { wrong.click(); $('.okfix').click(); }
+        host.querySelector('.nl-tick[data-v="' + ex.target + '"]').click(); $('.okfix').click();
       } else if (ex.kind === 'peek') {
         $('.pk-go').click(); await sleep(600);
-        const opts = $$('.pk-q .opt'); const idx = Array.from(opts).findIndex((o, i) => true && o.innerHTML.includes(ex.gone)); opts[idx].click();
+        const opts = $$('.pk-q .opt'); const idx = Array.from(opts).findIndex((o, i) => true && o.innerHTML.includes(ex.gone)); opts[idx].click(); $('.okfix').click();
       } else if (ex.kind === 'pairs') {
         const L2 = $$('.pr-col.l .pr-it'), R2 = $$('.pr-col.r .pr-it');
         const rightKeys = R2.map(r => r.innerHTML);
@@ -117,7 +117,7 @@ async (area) => {
         res.right = res.right || 1;
       } else if (ex.kind === 'build') {
         const used = new Set();
-        ex.target.forEach(tg => { const tiles = $$('.tile'); const i = ex.tiles.findIndex((t, k) => !used.has(k) && String(t) === String(tg)); used.add(i); host.querySelector('.tile[data-t="' + i + '"]').click(); });
+        ex.target.forEach(tg => { const tiles = $$('.tile'); const i = ex.tiles.findIndex((t, k) => !used.has(k) && String(t) === String(tg)); used.add(i); host.querySelector('.tile[data-t="' + i + '"]').click(); }); $('.okfix').click();
         await sleep(400);
       } else { continue; }
     } catch (e) { out.fails.push(tag + ' solve error ' + e.message + ' ' + (e.stack || '').split('\n')[1]); continue; }
