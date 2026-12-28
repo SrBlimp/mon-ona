@@ -331,9 +331,15 @@
         return '<div class="warnbox promo"><p>🎓 ' + U.esc(U.cap(OM.artName())) + ' ha superat tota la prova de nivell de <b>' + C().GRADE_NAME[C().gradeOf(a)] + '</b> a ' + C().worlds[a].icon + ' <b>' + NAME[a] + '</b>. Hi pot fer ' + g + ' només en aquest món. El que ja ha jugat no es perd, i es pot tornar a canviar a Configuració.</p>' +
           (OM.store.readOnly ? '' : '<button class="btn sm primary" data-promo="' + a + '">Passar a ' + g + '</button> <button class="btn sm" data-promono="' + a + '">Ara no</button>') + '</div>';
       }).join('');
+      let promoT = 0;   // en respondre'n una, la següent puja al seu lloc: un doble clic no l'ha de respondre també (ni prémer «Tornar tots els mons al principi»)
       const bindPromo = (b) => {
-        U.$$('[data-promo]', b).forEach((x) => { x.onclick = () => { OM.practice.promote(x.dataset.promo, true); OM.ui.toast('✅ Desat'); draw(); }; });
-        U.$$('[data-promono]', b).forEach((x) => { x.onclick = () => { OM.practice.promote(x.dataset.promono, false); draw(); }; });
+        const answer = (area, yes) => {
+          if (Date.now() - promoT < 700) return;
+          promoT = Date.now();
+          OM.practice.promote(area, yes); OM.ui.toast('✅ Desat'); draw();
+        };
+        U.$$('[data-promo]', b).forEach((x) => { x.onclick = () => answer(x.dataset.promo, true); });
+        U.$$('[data-promono]', b).forEach((x) => { x.onclick = () => answer(x.dataset.promono, false); });
       };
 
       function summary(b) {
@@ -479,7 +485,7 @@
       }
 
       function settings(b) {
-        const ahead = AREAS.filter((a) => OM.practice.fromGroup(a) > 0);   // mons que comencen més endavant en el curs que hi fan ara
+        const ahead = AREAS.filter((a) => OM.practice.fromGroup(a) > 0 || C().startsAbove(a));   // mons que comencen més endavant, o amb tot el curs obert
         const st = OM.store.state.settings;
         b.innerHTML = '<h2>Configuració</h2><form class="pform" onsubmit="return false">' +
           '<fieldset><legend>Perfil</legend><label>Nom <input id="s-name" maxlength="30" value="' + U.esc(OM.store.state.profile.name) + '"></label>' +
@@ -494,7 +500,7 @@
           '<p class="muted small">Qui ja sap fer servir l\'àbac pot començar més endavant. Les parades d\'abans queden obertes; no es marca res com a jugat.</p>' +
           '<p class="muted small">El món de l\'àbac surt sempre d\'I5 a 6è i té un camí propi: tothom comença per la primera etapa, faci el curs que faci.</p></fieldset>' +
           '<fieldset><legend>Prova de nivell i informe</legend>' + promoBox() +
-          '<p class="muted small">Al mapa de cada món, el botó 🎓 fa una prova de nivell (un cop al dia, mentre quedin temes del curs per començar): si surt bé, el camí comença més endavant. Es perdona un error a cada tema. Si se supera tota, aquí es proposa passar al curs següent en aquell món. ' +
+          '<p class="muted small">Al mapa de cada món, el botó 🎓 fa una prova de nivell: un cop al dia, mentre quedin temes del curs per començar. No hi és si aquell món té poques lliçons d\'aquest curs, si ja el té tot obert o si hi ha una proposta per respondre. Si surt bé, el camí comença més endavant. A cada tema es perdona un error o una pista. Si se supera tota i aquell món té curs següent, aquí es proposa passar-hi. ' +
           (ahead.length ? 'Ara comencen més endavant: <b>' + ahead.map((a) => NAME[a]).join(', ') + '</b>. <button class="btn sm" id="s-startreset">↺ Tornar tots els mons al principi</button>' : 'Ara tots els mons comencen pel principi.') + '</p>' +
           chk('s-share', 'Compartir l\'informe per parades amb qui ha creat aquest compte', st.shareProgress) +
           '<p class="muted small">Només les dades de joc de cada parada (partides, encerts, pistes, errors i temps), per millorar l\'aplicació. Ni la configuració, ni la casa, ni res més. Es pot desactivar quan es vulgui.</p></fieldset>' +
@@ -548,7 +554,18 @@
         U.$('#s-lang-test', b).onclick = langSample;
         U.$('#s-unlock', b).onchange = (e) => save((s) => { s.settings.unlockAll = e.target.checked; });
         U.$('#s-sr', b).onchange = (e) => save((s) => { s.settings.speechRecognition = e.target.checked; });
-        U.$$('[data-agrade]', b).forEach((sel) => { sel.onchange = () => save((s) => { if (sel.value) s.settings.areaGrade[sel.dataset.agrade] = sel.value; else delete s.settings.areaGrade[sel.dataset.agrade]; }); });
+        U.$$('[data-agrade]', b).forEach((sel) => { 
+          const area = sel.dataset.agrade;
+          sel.onchange = () => {
+            save((s) => { if (sel.value) s.settings.areaGrade[area] = sel.value; else delete s.settings.areaGrade[area]; });
+            // Les propostes i els mons que comencen més endavant depenen del curs: es torna a dibuixar sense moure el selector ni perdre un PIN a mig escriure.
+            const y = sel.getBoundingClientRect().top, pin = U.$('#s-pin', b).value;
+            settings(b);
+            U.$('#s-pin', b).value = pin;
+            const now = U.$('[data-agrade="' + area + '"]', b);
+            now.focus({ preventScroll: true }); window.scrollBy(0, now.getBoundingClientRect().top - y);
+          };
+        });
         U.$('#s-grade', b).onchange = (e) => {
           if (!e.target.value) return;
           save((s) => C().setGrade(s, e.target.value));
@@ -560,7 +577,7 @@
         U.$('#s-abfrom', b).onchange = (e) => { OM.practice.setFrom('abac', Number(e.target.value)); OM.ui.toast('✅ Desat'); };
         U.$('#s-share', b).onchange = (e) => save((s) => { s.settings.shareProgress = e.target.checked; });
         bindPromo(b);
-        const sr = U.$('#s-startreset', b); if (sr) sr.onclick = () => { OM.store.change((s) => { s.settings.startAt = {}; }, { now: true }); OM.ui.toast('✅ Desat'); settings(b); };
+        const sr = U.$('#s-startreset', b); if (sr) sr.onclick = () => { if (Date.now() - promoT < 700) return; OM.store.change((s) => { s.settings.startAt = {}; }, { now: true }); OM.ui.toast('✅ Desat'); settings(b); };
         U.$('#s-next', b).onchange = (e) => save((s) => { s.settings.showNext = e.target.checked; });
         U.$$('[data-unit]', b).forEach((c) => { c.onchange = () => save((s) => { const id = c.dataset.unit; s.settings.disabled = s.settings.disabled.filter((x) => x !== id); if (!c.checked) s.settings.disabled.push(id); }); });
       }

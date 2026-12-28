@@ -693,6 +693,11 @@
       // Si els pares han desactivat aquella parada, la següent del mateix camí (o curs).
       return i >= 0 || !st.disabled.includes(id) ? i : list.findIndex((x) => x.index > u.index && (worlds[area].path || x.gi === u.gi));
     },
+    /** v2.28: ja començava més endavant en un curs superior i ha tornat a aquest? Aleshores té tot el curs obert (no es tanca res del que ja tenia). */
+    startsAbove(area) {
+      const gi = C.gradeIdx(area), u = C.unit((OM.store.state.settings.startAt || {})[area]);
+      return gi >= 0 && !!u && u.area === area && u.gi > gi;
+    },
     unitProgress(u) { return (OM.store.state.progress[u.area] || {})[u.id] || { stars: 0, plays: 0 }; },
     isUnlocked(u) {
       if (OM.store.state.settings.unlockAll) return true;
@@ -704,6 +709,7 @@
       // v2.22: la prova de nivell (o els pares) pot obrir el camí d'un món fins a una parada (`settings.startAt`), sense marcar res com a jugat.
       if (i <= C.startIdx(u.area, list)) return true;
       const gi = C.gradeIdx(u.area);
+      if (u.gi <= gi && C.startsAbove(u.area)) return true;
       if (gi >= 0) {
         if (u.gi < gi) return true;                    // regió del curs anterior: tot obert per repassar
         if (list[i - 1].gi !== u.gi) return true;      // primera parada de la regió del curs

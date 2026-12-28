@@ -190,12 +190,14 @@
         e.preventDefault();
         let i = items.indexOf(document.activeElement);
         if (i < 0) { items[0].focus(); return; }
+        // Amunt i avall es va de parada en parada; al botó fix del mapa s'hi arriba pels costats.
+        const skip = (el) => (e.key === 'ArrowUp' || e.key === 'ArrowDown') && el.classList.contains('placebtn');
         // Moviment espacial senzill: busquem l'element més proper en la direcció indicada.
         const r0 = items[i].getBoundingClientRect();
         const c0 = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };
         let best = null, bd = 1e9;
         items.forEach((el, k) => {
-          if (k === i) return;
+          if (k === i || skip(el)) return;
           const r = el.getBoundingClientRect(), c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
           const dx = c.x - c0.x, dy = c.y - c0.y;
           const ok = e.key === 'ArrowRight' ? dx > 10 : e.key === 'ArrowLeft' ? dx < -10 : e.key === 'ArrowDown' ? dy > 10 : dy < -10;
@@ -203,7 +205,7 @@
           const dist = Math.abs(dx) + Math.abs(dy) * (e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? 3 : 0.5) + (e.key === 'ArrowUp' || e.key === 'ArrowDown' ? Math.abs(dx) * 2 : 0);
           if (dist < bd) { bd = dist; best = el; }
         });
-        (best || items[(i + 1) % items.length]).focus();
+        (best || items.slice(i + 1).concat(items).find((el) => !skip(el))).focus();
       }
     },
 

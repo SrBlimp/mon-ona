@@ -32,7 +32,8 @@ LOGIC = r"""() => { const C = OM.curriculum, P = OM.practice, S = () => OM.store
   // Un cop al dia
   T.reset('p1'); const c0 = P.canPlace('math'); S().history.push({ t: Date.now(), area: 'math', unit: 'place' }); const c1 = P.canPlace('math'), c2 = P.canPlace('sci'); S().history[0].t -= 864e5; out.day = [c0, c1, c2, P.canPlace('math')];
   // v2.28: jugar la prova amb els resultats donats (1 = bé, 0 = amb error)
-  const run = (a, res) => { const sc = P.placeScript(a), s = new P._test.Placement({ id: 'placement', area: a, kind: 'placement', icon: '', concept: '', title: '' }, sc); let k = 0, bad = 0;
+  const prova = (a, sc = P.placeScript(a)) => new P._test.Placement({ id: 'placement', area: a, kind: 'placement', icon: '', concept: '', title: '' }, sc);
+  const run = (a, res) => { const s = prova(a); let k = 0, bad = 0;
     while (!s.done) { const e = s.next(); if (!e || !OM.widgets[e.kind]) bad++; s.record(e, { errors: (typeof res === 'function' ? res(k, s) : res[k]) ? 0 : 1, hints: 0 }); k++; } s.finish(); return { k, bad, passed: s.passed, top: !!s.top }; };
   T.reset('p1'); let g = P.groups('math'); const m = (id) => (S().settings.startAt.math || '') === id;
   const r1 = run('math', [0, 1, 1, 0, 0]); out.miss = [r1.k, r1.passed, m(g[1].lessons[0].id)];           // un error al tram 1 (perdonat) i dos al tram 2
@@ -44,17 +45,26 @@ LOGIC = r"""() => { const C = OM.curriculum, P = OM.practice, S = () => OM.store
   out.top = {}; out.tops = 0;
   for (const gr of C.GRADES) for (const a of (T.reset(gr), C.areas())) { T.reset(gr); if (!P.canPlace(a)) continue; const ng = P.nextGrade(a), r = run(a, () => 1), n = P.groups(a).length; out.tops++;
     const bad = []; if (r.bad) bad.push('ex'); if (r.top !== !!ng || P.promo(a) !== ng) bad.push('promo ' + r.top + ng); if (S().settings.startAt[a] !== P.groups(a)[n - 1].lessons[0].id) bad.push('start'); if (Object.keys(S().progress[a] || {}).length) bad.push('jugat');
-    if (ng) { if (P.canPlace(a)) bad.push('repetir'); P.promote(a, true); if (C.gradeOf(a) !== ng || C.nextUnit(a).g !== ng || P.promo(a) || S().profile.grade !== gr) bad.push('passar'); }
+    if (ng) { S().history = []; if (P.canPlace(a)) bad.push('repetir'); P.promote(a, true); if (C.gradeOf(a) !== ng || C.nextUnit(a).g !== ng || P.promo(a) || S().profile.grade !== gr) bad.push('passar'); }
     if (bad.length) out.top[gr + ':' + a] = bad.join(); }
   T.reset('p1'); run('math', () => 1); P.promote('math', false); out.no = [P.promo('math'), C.gradeOf('math')]; run('math', () => 1); S().profile.grade = 'p3'; out.moved = P.promo('math');
   T.reset('p1'); run('math', () => 1); P.promote('math', true); S().settings.areaGrade.read = 'i5'; S().settings.areaGrade.sci = 'p4'; C.setGrade(S(), 'p1'); const ag0 = JSON.stringify(S().settings.areaGrade); C.setGrade(S(), 'p2'); out.catch = [ag0, JSON.stringify(S().settings.areaGrade), C.gradeOf('math')];
   // Un món endarrerit que atrapa el curs general el torna a seguir
   T.reset('p2'); S().settings.areaGrade.math = 'p1'; run('math', () => 1); P.promote('math', true); const cb = C.gradeOf('math'); C.setGrade(S(), 'p3'); out.behind = [cb, C.gradeOf('math')];
+  // Parada d'inici desactivada: la prova següent no fa tornar enrere. Tornar de curs després d'una altra prova no tanca res.
+  const open = (g) => C.available('math').filter((u) => u.g === g).length;
+  T.reset('p1'); P.setFrom('math', 3); const w0 = open('p1'); S().settings.disabled = [S().settings.startAt.math]; const f3 = P.fromGroup('math'), s3 = P.placeScript('math')[0].group; run('math', [1, 1, 0, 0]); out.off = [f3 >= 2, s3 === f3, open('p1') >= w0 - 1];
+  T.reset('p1'); run('math', () => 1); const b0 = open('p1'); P.promote('math', true); S().history = []; run('math', [1, 1, 0, 0]); const mid = C.unit(S().settings.startAt.math).g; delete S().settings.areaGrade.math; S().history = []; out.back = [mid, open('p1') >= b0, P.canPlace('math')]; S().settings.startAt = {}; out.back.push(P.canPlace('math'), open('p1'));
+  // Dos dispositius: cada món per separat, amb base i sense, i respectant el que s'ha tret
+  { const mk = (set) => { const s = OM.schema.defaultState(); Object.assign(s.settings, set); return s; }, st = (m) => ['areaGrade', 'startAt', 'placeTop'].map((k) => JSON.stringify(m.settings[k])).join(' ');
+    const z = mk({ placeTop: { en: 'p1' }, areaGrade: { read: 'i5' } }), a = mk({ placeTop: { en: 'p1', math: 'p1' }, startAt: { math: 'm1' }, areaGrade: { read: 'i5' } }), b = mk({ placeTop: { sci: 'p1' }, startAt: { sci: 's1' }, areaGrade: { read: 'i5', en: 'p2' } });
+    out.merge = [st(OM.merge(z, a, b)), st(OM.merge(z, b, a)).length === st(OM.merge(z, a, b)).length, Object.keys(OM.merge(null, a, b).settings.placeTop).sort().join()]; }
+  { const s = OM.schema.defaultState(); s.settings.startAt = 'x'; s.settings.placeTop = [1]; const c = OM.schema.sanitize(s) || s; out.clean = JSON.stringify([c.settings.startAt, c.settings.placeTop]); }
   // Desfer la proposta acceptada no tanca res del que la prova havia obert
   T.reset('p1'); run('math', () => 1); const op = () => C.available('math').filter((u) => u.g === 'p1').length, o0 = op(); P.promote('math', true); const o1 = op(); delete S().settings.areaGrade.math; out.undo = [o0 > 5, o1 >= o0, op() === o0];
   // Una pista també compta com a error, i «Escolta i repeteix» (sense puntuació) no surt mai a la prova
-  T.reset('p1'); { const sc = P.placeScript('math'), s = new P._test.Placement({ id: 'placement', area: 'math', kind: 'placement', icon: '', concept: '', title: '' }, sc); let k = 0; while (!s.done) { s.record(s.next(), { errors: 0, hints: 1 }); k++; } out.hint = [k, s.passed]; }
-  out.rep = {}; for (const gr of C.GRADES) for (const a of (T.reset(gr), C.areas())) for (const x of P.placeScript(a)) for (let k = 0; k < 12; k++) { const s = new P._test.Placement({ id: 'placement', area: a, kind: 'placement', icon: '', concept: '', title: '' }, [x]); if (s.next().kind === 'repeat') out.rep[gr + ':' + x.u.id] = 1; }
+  T.reset('p1'); { const s = prova('math'); let k = 0; while (!s.done) { s.record(s.next(), { errors: 0, hints: 1 }); k++; } out.hint = [k, s.passed]; }
+  out.rep = {}; for (const gr of C.GRADES) for (const a of (T.reset(gr), C.areas())) for (const x of P.placeScript(a)) for (let k = 0; k < 12; k++) { const s = prova(a, [x]); if (s.next().kind === 'repeat') out.rep[gr + ':' + x.u.id] = 1; }
   out.offer = ['i5', 'p1', 'p2', 'p6'].map((x) => { T.reset(x); return P.canPlace('abac') + '/' + P.offerPlace('abac'); });
   // Noms i dades manipulades
   out.names = ['place', 'prac-all', 'prac-hard', 'prac-3', 'm-add10'].map(P.extraName);
@@ -104,6 +114,20 @@ async def ui(b, name, vp, grade, area):
     await pg.click('.rbtns [data-a="map"]'); await pg.wait_for_timeout(700)
     check(f'{name}: de la pràctica al mapa, a la parada que toca', await pg.evaluate("(a) => document.body.dataset.screen === 'world' && document.activeElement.dataset.u === OM.curriculum.nextUnit(a).id", area))
     if name == 'ordinador':
+        # Dues propostes i un doble clic: només es respon la primera. Canviar el curs d'un món refresca la pantalla. En consulta no hi ha botons.
+        await pg.evaluate("OM.store.change((s) => { s.settings.areaGrade = {}; s.settings.startAt = {}; s.settings.placeTop = { read: 'p1', math: 'p1' }; }); OM.ui.go('parents', { ok: true, tab: 'summary' })"); await pg.dblclick('[data-promo="read"]')
+        check('doble clic: només s\'accepta una proposta', await pg.evaluate("JSON.stringify([OM.store.state.settings.areaGrade, OM.store.state.settings.placeTop])") == '[{"read":"p2"},{"math":"p1"}]')
+        await pg.evaluate("OM.store.view(OM.util.clone(OM.store.state), 'x'); OM.ui.go('parents', { ok: true, tab: 'summary' })"); check('consulta: proposta sense botons', await pg.locator('.promo').count() == 1 and await pg.locator('.promo button').count() == 0); await pg.evaluate("OM.store.endView()")
+        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.select_option('[data-agrade="math"]', 'i5')
+        check('canviar el curs d\'un món treu la proposta que ja no hi toca', await pg.locator('[data-promo]').count() == 0 and await pg.evaluate("document.activeElement.dataset.agrade") == 'math')
+        # Un doble clic a «Ara no» tampoc no prem «Tornar tots els mons al principi» (que puja al seu lloc); el selector no es mou i el PIN a mig escriure es conserva
+        await pg.evaluate("OM.practice.setFrom('read', 1); OM.store.change((s) => { s.settings.areaGrade = {}; s.settings.placeTop = { math: 'p1' }; }); OM.ui.go('parents', { ok: true, tab: 'settings' })")
+        await pg.evaluate("document.querySelector('[data-promono]').click(); document.querySelector('#s-startreset').click()"); check('doble clic a «Ara no»: no torna els mons al principi', await pg.evaluate("[Object.keys(OM.store.state.settings.startAt).length, Object.keys(OM.store.state.settings.placeTop).length]") == [1, 0])
+        await pg.evaluate("OM.store.change((s) => { s.settings.placeTop = { math: 'p1' }; }); OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.fill('#s-pin', '98'); top = "Math.round(document.querySelector('[data-agrade=math]').getBoundingClientRect().top)"
+        await pg.evaluate("document.querySelector('[data-agrade=math]').scrollIntoView({ block: 'center' })"); t0 = await pg.evaluate(top); await pg.select_option('[data-agrade="math"]', 'i5'); t1 = await pg.evaluate(top)
+        check('en canviar el curs, el selector no es mou i el PIN hi és', abs(t0 - t1) <= 2 and await pg.input_value('#s-pin') == '98', str((t0, t1))); await pg.evaluate("OM.store.change((s) => { s.settings.startAt = {}; })")
+        await pg.evaluate("OM.store.change((s) => { s.settings.areaGrade = { math: 'p2' }; }); OM.ui.go('grade')"); await pg.click('.gp-opt[data-g="p2"]'); await pg.click('#gp-go'); await pg.wait_for_timeout(300)
+        check('pantalla del curs: allibera el món atrapat', await pg.evaluate("JSON.stringify(OM.store.state.settings.areaGrade)") == '{}'); await pg.evaluate("OM.store.change((s) => { s.profile.grade = 'p1'; })")
         # Canviar el curs general des de la pantalla: el món avançat que queda atrapat el torna a seguir. Restablir esborra la proposta.
         await pg.evaluate("OM.store.change((s) => { s.settings.areaGrade = { math: 'p2', read: 'i5' }; s.settings.placeTop = { sci: 'p1' }; }); OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.select_option('#s-grade', 'p2')
         check('selector del curs: allibera el món atrapat', await pg.evaluate("JSON.stringify(OM.store.state.settings.areaGrade)") == '{"read":"i5"}')
@@ -129,6 +153,8 @@ async def logic(b):
     check('proposta: es pot dir que no, i caduca en canviar de curs', r['no'] == ['', 'p1'] and r['moved'] == '', str((r['no'], r['moved'])))
     check('en pujar de curs, el món avançat torna a seguir el general (i els altres no canvien)', r['catch'] == ['{"math":"p2","read":"i5","sci":"p4"}', '{"read":"i5","sci":"p4"}', 'p2'], str(r['catch']))
     check('un món endarrerit que atrapa el general el torna a seguir', r['behind'] == ['p2', 'p3'], str(r['behind']))
+    check('parada d\'inici desactivada: la prova continua des d\'on era', r['off'] == [True] * 3, str(r['off'])); check('tornar de curs després d\'una altra prova no tanca parades ni en torna a fer una; en posar-ho al principi, sí', r['back'] == ['p2', True, False, True, 1], str(r['back']))
+    check('dos dispositius: es conserven les proves de cada món', r['merge'] == ['{"read":"i5","en":"p2"} {"math":"m1","sci":"s1"} {"math":"p1","sci":"p1"}', True, 'en,math,sci'], str(r['merge'])); check('valors malmesos: es netegen', r['clean'] == '[{},{}]', r['clean'])
     check('desfer la proposta acceptada no tanca parades', r['undo'] == [True, True, True], str(r['undo'])); check('una pista compta com un error', r['hint'] == [2, 0], str(r['hint'])); check('cap exercici sense puntuació a la prova', not r['rep'], str(r['rep']))
     check('àbac: s\'ofereix a partir de 2n', r['offer'] == ['true/false', 'true/false', 'true/true', 'true/true'], str(r['offer']))
     check('noms de les sessions fora del camí', r['names'] == ['Prova de nivell', 'Pràctica: tot barrejat', 'Pràctica: el que més costa', 'Pràctica: tram 3', ''], str(r['names']))

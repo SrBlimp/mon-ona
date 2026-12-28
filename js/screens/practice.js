@@ -40,9 +40,9 @@
       return out.map((g, i) => Object.assign(g, { no: i + 1, lessons: g.units.filter((u) => isLesson(u) && !off.includes(u.id)) })).filter((g) => g.lessons.length).map((g, i) => Object.assign(g, { i }));
     },
     /** Tram on comença el camí del món (0 = des del principi), segons `settings.startAt`. */
-    fromGroup(area, st) {
-      const id = (((st || OM.store.state).settings || {}).startAt || {})[area];
-      return id ? Math.max(0, P.groups(area).findIndex((g) => g.units.some((u) => u.id === id))) : 0;
+    fromGroup(area) {
+      const list = C().units(area), u = list[C().startIdx(area, list)];   // si els pares han desactivat aquella parada, la següent
+      return u ? Math.max(0, P.groups(area).findIndex((g) => g.units.includes(u))) : 0;
     },
     setFrom(area, k) {
       const g = P.groups(area)[k];
@@ -76,11 +76,11 @@
       if (from >= 0) gs.slice(from, P.nextGrade(area) ? gs.length : -1).forEach((g) => g.lessons.slice(-2).forEach((u) => out.push({ u, group: g.i })));
       return out;
     },
-    /** Es pot fer la prova de nivell? Només si hi ha prou trams, en queda algun per provar i avui no s'ha fet ja. */
+    /** Es pot fer la prova de nivell? Només si hi ha prou trams, en queda algun per provar, el curs no és ja tot obert i avui no s'ha fet. */
     canPlace(area) {
       const gs = P.groups(area), today = U.dayKey();
       if (OM.store.state.history.slice(-200).some((h) => h.area === area && h.unit === 'place' && U.dayKey(h.t) === today)) return false;
-      return gs.length >= 2 && gs.reduce((a, g) => a + g.lessons.length, 0) >= 6 && !P.promo(area) && P.placeScript(area).length > 0;
+      return gs.length >= 2 && gs.reduce((a, g) => a + g.lessons.length, 0) >= 6 && !P.promo(area) && !C().startsAbove(area) && P.placeScript(area).length > 0;
     },
     /** v2.28: s'ofereix de paraula i amb el botó gros? Quan encara no s'hi ha jugat res; a l'àbac, a partir de 2n. */
     offerPlace(area) {
@@ -196,7 +196,7 @@
       const r = super.record(ex, o), s = this.script[this.i - 1], after = this.script[this.i];
       if (o.errors || o.hints || o.gaveUp) {
         if (this.missed[s.group]) this.length = this.i;   // segon error al mateix tram: la prova s'acaba aquí
-        else { this.missed[s.group] = true; this.script.splice(this.i, 0, { u: s.u, group: s.group }); this.length++; }   // v2.28: el primer es perdona
+        else { this.missed[s.group] = true; this.script.splice(this.i, 0, s); this.length++; }   // v2.28: el primer es perdona
       } else if (!after || after.group !== s.group) this.passed = s.group + 1;
       return r;
     }
@@ -234,9 +234,9 @@
       const area = p.area, k = p.k || 0, gs = P.groups(area), first = C().nextUnit(area), path = C().worlds[area].path, again = p.from > 0 || gs.some((g) => g.units.some(played));
       let icon, head, txt, say;
       if (p.top) {
-        icon = '🏆'; head = OM.Lt('Ho saps tot, d\'aquest curs!', 'You know everything in this grade!');
-        txt = OM.Lt('Ensenya-ho a un adult: al panell per als pares et pot passar a ' + C().GRADE_NAME[P.nextGrade(area)] + '.', 'Show this to a grown-up: they can move you up in the parents\' panel.');
-        say = T('Ho saps tot, d\'aquest curs! Ensenya-ho a un adult.', 'You know everything in this grade! Show it to a grown-up.');
+        icon = '🏆'; head = OM.Lt('Has superat tota la prova!', 'You passed the whole test!');
+        txt = OM.Lt('Ensenya-ho a un adult: al panell per als pares et pot passar a ' + C().GRADE_NAME[P.nextGrade(area)] + ' en aquest món.', 'Show this to a grown-up: they can move you up in this world, in the parents\' panel.');
+        say = T('Has superat tota la prova! Ensenya-ho a un adult.', 'You passed the whole test! Show it to a grown-up.');
       } else if (k) {
         icon = '🎓'; head = OM.Lt('Ja en saps molt!', 'You already know a lot!');
         txt = OM.Lt((path ? 'Comences a l\'etapa ' + gs[k].no + ': ' + bare(gs[k].name) + '.' : 'Comences més endavant.') + ' Les parades d\'abans també estan obertes.', 'You start further ahead. The earlier stops are open too.');

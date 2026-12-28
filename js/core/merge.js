@@ -88,6 +88,15 @@
     out.cloud = U.clone(a.cloud);
     out.profile = map(a.profile, b.profile, ob.profile, pick);
     out.settings = map(a.settings, b.settings, ob.settings, pick);
+    // v2.28: valors per món (curs, on comença el camí i proves superades): món a món, perquè dos dispositius en poden canviar de diferents.
+    ['areaGrade', 'startAt', 'placeTop'].forEach((k) => {
+      const x = (a.settings || {})[k] || {}, y = (b.settings || {})[k] || {}, z = (ob.settings || {})[k] || {}, r = {};
+      new Set([...Object.keys(x), ...Object.keys(y)]).forEach((w) => {
+        const v = o ? (eq(x[w], z[w]) ? y[w] : x[w]) : pick(x[w], y[w]);   // amb base, també es respecta el que una banda ha tret
+        if (v !== undefined) r[w] = v;
+      });
+      out.settings[k] = r;
+    });
 
     // Progrés de cada parada: partides sumades, estrelles i data màximes.
     out.progress = map(a.progress, b.progress, ob.progress, (pa, pb, pz) => map(pa, pb, pz, (x, y, z) => {

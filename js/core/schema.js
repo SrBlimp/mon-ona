@@ -157,7 +157,7 @@
     if (!GR.includes(s.profile.grade)) { s.profile.grade = ''; s.profile.gradeSet = false; }
     if (!s.settings.areaGrade || typeof s.settings.areaGrade !== 'object' || Array.isArray(s.settings.areaGrade)) s.settings.areaGrade = {};
     Object.keys(s.settings.areaGrade).forEach((k) => { if (!GR.includes(s.settings.areaGrade[k])) delete s.settings.areaGrade[k]; });
-    if (!s.settings.placeTop || typeof s.settings.placeTop !== 'object' || Array.isArray(s.settings.placeTop)) s.settings.placeTop = {};
+    ['startAt', 'placeTop'].forEach((k) => { if (!s.settings[k] || typeof s.settings[k] !== 'object' || Array.isArray(s.settings[k])) s.settings[k] = {}; });
     s.profile.nameSet = !!s.profile.nameSet;
     const pet = s.inventory && s.inventory.pet;
     if (pet) {
