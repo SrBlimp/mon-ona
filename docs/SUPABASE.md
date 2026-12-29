@@ -80,7 +80,7 @@ Amb Supabase configurat, **no es pot jugar sense haver iniciat sessió**:
    - compte **sense cap infant** → es demana el nom i si és nen o nena, i l'infant es crea al núvol;
    - compte amb **un infant** → botó «Juguem!»;
    - compte amb **més d'un** → «Qui juga avui?» amb el nom i el drac de cadascun; des de l'inici es canvia amb «👥 Canviar».
-4. Des de Pares → **☁️ Compte i infants** podeu **afegir més infants**, canviar-los el nom o el gènere, o esborrar-los.
+4. Des de Pares → **☁️ Compte i infants** us podeu **canviar la contrasenya** (v2.30), i també podeu **afegir més infants**, canviar-los el nom o el gènere, o esborrar-los.
    **Tancar sessió** només es pot fer des d'aquí (amb el PIN): es torna a la pantalla d'inici de sessió i el progrés queda guardat
    al dispositiu i al núvol, però no es pot jugar fins que algú torni a entrar.
 - **Sense Internet:** si l'ordinador ja havia iniciat sessió alguna vegada, es pot jugar igualment amb les dades del dispositiu
@@ -94,14 +94,14 @@ Amb Supabase configurat, **no es pot jugar sense haver iniciat sessió**:
 - **PIN oblidat (v2.26):** a la pantalla del PIN, «No recordo el PIN» → contrasenya del compte i PIN nou (cal connexió).
 - **A l'iPad i a Android** convé instal·lar l'app a la pantalla d'inici: l'app explica com es fa.
 - Si `js/config.js` és buit, l'app funciona com abans, sense comptes i només amb les dades del dispositiu.
-5. El superadministrador veu, a la mateixa pestanya, la secció **Administració: tots els infants** → *Veure progrés* obre el resum,
+5. El superadministrador té la pestanya **🛡️ Administració → Infants** (v2.30): *Veure el progrés* obre el resum,
    els conceptes i l'historial d'aquell infant en **mode consulta** (no es pot modificar res). *Sortir de la consulta* torna a les vostres dades.
    Sota cada infant hi ha també la seva configuració principal (drac, tema de l'àlbum, idioma, lletra, cursos per món...), llegida del progrés al núvol (v2.14.1).
 
 ## 7. Comptes de família des de l'app (opcional, v2.4)
 
 Amb aquest pas, el superadministrador i els administradors poden **crear comptes de família, canviar-ne el correu i la contrasenya, deshabilitar-los i esborrar-los** des de
-Pares → ☁️ Compte i infants → *Administració: comptes de família*, sense entrar a Supabase. Ho fa una **Edge Function** (un petit programa
+Pares → 🛡️ Administració → *Famílies*, sense entrar a Supabase. Ho fa una **Edge Function** (un petit programa
 que s'executa als servidors de Supabase): és l'única peça que té la clau secreta, que Supabase hi posa automàticament.
 **No cal copiar cap clau enlloc.** Abans de fer res, la funció comprova a la base de dades què pot fer qui ho demana.
 
@@ -110,12 +110,12 @@ que s'executa als servidors de Supabase): és l'única peça que té la clau sec
 3. Esborreu el codi d'exemple i enganxeu-hi tot el contingut de
    [`supabase/functions/admin-users/index.ts`](../supabase/functions/admin-users/index.ts). Premeu **Deploy function**.
 4. Deixeu activada l'opció **Verify JWT** (o *Enforce JWT verification*), que ja ve activada per defecte.
-5. Proveu-ho: a l'app, entreu amb el compte d'administrador → Pares → Compte i infants → **👥 Carregar els comptes**.
+5. Proveu-ho: a l'app, entreu amb el compte d'administrador → Pares → **🛡️ Administració**: la llista de famílies es carrega sola.
    Si diu «Encara no s'ha desplegat la funció», reviseu que el nom sigui `admin-users`.
 
 | Acció | Què passa |
 |---|---|
-| Crear | Compte ja confirmat (no s'envia cap correu). Contrasenya de 8 caràcters com a mínim; apunteu-la per donar-la a la família. |
+| Crear | Compte ja confirmat (no s'envia cap correu). Contrasenya de 8 caràcters com a mínim; en acabar surt un missatge amb l'adreça, el correu i la contrasenya, a punt per copiar i enviar a la família. |
 | Canviar el correu | Immediat, sense correu de confirmació. La família entra amb el correu nou i la mateixa contrasenya. |
 | Canviar la contrasenya | Els dispositius on ja s'havia entrat la demanaran quan caduqui la sessió; mentrestant s'hi pot continuar jugant. |
 | Deshabilitar / Habilitar | El compte no pot iniciar sessió, però no s'esborra res (infants i progrés es conserven). Els dispositius on ja s'havia entrat deixen de sincronitzar i de deixar jugar en renovar la sessió (≤ 1 hora, amb connexió). Es torna a habilitar amb un clic. |
@@ -131,8 +131,8 @@ que s'executa als servidors de Supabase): és l'única peça que té la clau sec
 
 Mentre no es facin, l'app funciona igual que abans, però no surt el botó 🛡️.
 
-- A la llista de comptes, el superadministrador té el botó **🛡️** per fer administrador un compte o treure-li el rol.
-- Un administrador veu a Pares → Compte i infants la secció *Administració: comptes de família*, **només amb els comptes que ha creat ell**:
+- A la llista de comptes, el superadministrador té, a **Gestionar**, el botó per fer administrador un compte o treure-li el rol.
+- Un administrador veu a Pares → 🛡️ Administració les famílies, **només amb els comptes que ha creat ell**:
   els pot canviar el correu i la contrasenya, deshabilitar o esborrar. No pot tocar cap altre administrador ni nomenar-ne.
 - Els comptes creats abans de la 2.21 (o a mà a Supabase) només els gestiona el superadministrador.
 - Si es treu el rol a un administrador o es deshabilita, els comptes que havia creat continuen funcionant i els gestiona el superadministrador.
@@ -147,7 +147,7 @@ Perquè un administrador pugui veure què fan a cada parada els infants dels com
 
 1. **SQL Editor** → **New query** → enganxeu [`supabase/v2.22-informe.sql`](../supabase/v2.22-informe.sql) → **Run**. No cal tornar a desplegar cap Edge Function.
 2. Cada família ho ha de permetre al seu panell: **Pares → Configuració → «Compartir l'informe per parades amb qui ha creat aquest compte»** (desactivat per defecte).
-3. L'administrador ho troba a **Pares → Compte i infants → «Administració: informe per parades»**, amb un botó per baixar-ho tot en CSV.
+3. L'administrador ho troba a **Pares → 🛡️ Administració → Informe per parades**, amb un botó per baixar-ho tot en CSV.
 
 Només surten les dades de joc (partides, encerts a la primera, pistes, errors i temps de cada parada, i el nivell de cada concepte): ni el perfil,
 ni la configuració, ni la casa. Sense el permís de la família, l'administrador veu el nom de l'infant i «la família no ho comparteix».

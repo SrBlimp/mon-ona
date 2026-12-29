@@ -37,6 +37,7 @@ python3 admin_accounts.py  # comptes de família (v2.4): crear, canviar correu/c
 python3 practice_test.py  # (v2.22) prova de nivell, pràctica i informe per parades a tots els mons
 python3 touch_test.py     # (v2.29) tocs per a mans petites (tocar tria, ✔ respon), ajuda per llegir i res fora de pantalla
 python3 house_buy.py      # (v2.29) el moble comprat hi és sempre: triar habitació, fusió de dos dispositius i recuperació dels perduts
+python3 parents_panel.py  # (v2.30) panell de pares i administració: resum, filtres i cerca, canvi d'infant, contrasenya pròpia i cinc mides de pantalla
 python3 roles_test.py     # (v2.21) tres nivells d'usuaris al panell: superadministrador, administrador i família (v2.22: informe per parades amb permís de la família)
 node --experimental-strip-types roles_db_test.mjs  # (v2.21) permisos de debò: schema.sql en un PostgreSQL local + codi real de l'Edge Function (cal psql i Node 22)
 python3 cloud_indicator.py # indicador del núvol a la barra (estats, tocar = sincronitzar, mides) i pujada immediata en amagar l'app

@@ -72,6 +72,7 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
   `W._optionSay` diu l'opció tocada tret que doni la resposta (`_givesAway`). Amb `settings.confirmTap === false` es respon en tocar.
 - **Ajuda per llegir (v2.29):** `js/ui/readhelp.js` (`OM.readHelp.attach`) posa el botó als textos que en Marrac no diu, fins a 2n. Les opcions amb `say` es diuen en tocar-les, tret que això resolgui l'exercici (`givesAway` a widgets.js). `aided` a `Session.record`: estrella sí, pujar de nivell no.
 - **Varietat a «Els números» (v2.29):** una parada nova de temps, mesura, posició o formes s'ha d'afegir a `NOT_NUM` (`variety.js`), o sortirà enmig de les sumes.
+- **Panell de pares (v2.30):** `parents.js` té el menú (`GROUPS`), la configuració (`setG` + `.sg[data-g]`: un ajust nou va dins d'un grup), el compte i les còpies; `parents-progress.js` (`OM.parentsView`), les quatre pestanyes de progrés; `admin.js` (`OM.admin`), l'administració. Tot el que ve d'un altre compte s'ha d'escapar (`U.esc`) o passar per número. Les taules amb classe `cards` surten com a targetes al mòbil: cada `td` necessita `data-l`.
 - **La casa (v2.29):** `merge.js` ajunta `house.items` peça a peça i `schema.js` (`recoverHouse`) hi torna el que consta a `owned`/`egg.hatched` i no hi és. Per això de la casa no se'n treu mai res: si algun dia es poden vendre o llençar mobles, s'han de canviar totes dues coses.
 - **Varietat (v2.9):** `js/engine/variety.js` fa el pla de cada sessió (`base`/`maze`/`alt`) i transforma exercicis en laberint (`qmaze`)
   o bombolles (`qpop`) amb el mateix concepte; taula `MIX` de parades germanes per als jocs no transformables. Un generador nou de tipus
@@ -89,7 +90,7 @@ js/core/     util schema merge storage store cloud ona-voice ona-worker speech s
 js/content/  english catalan math logic more feel science society mid high plus-inf plus-prim plus-prim2 plus-prim3 constellations rewards-data album-themes curriculum   (dades pures)
 js/engine/   gen-english gen-math gen-reading gen-logic gen-more gen-feel gen-early gen-sci gen-soc gen-mid gen-robot gen-high gen-art gen-plus gen-abac session variety
 js/ui/       viz mascot fx core widgets widgets2 widgets3 readhelp abacus album-art
-js/screens/  activity home media rewards bonus practice parents
+js/screens/  activity home media rewards bonus practice parents-progress admin parents
 js/games/    minigames.js       js/app.js       js/config.js     js/vendor/supabase.js
 assets/fonts/  assets/icons/  assets/veu/ona-1/
 supabase/schema.sql   docs/*.md   tests/*.py  tests/supabase_mock.js  tests/README.md
@@ -152,6 +153,7 @@ OM_URL=http://localhost:8001/index.html python3 abac_test.py    # (v2.18) món d
 OM_URL=http://localhost:8001/index.html python3 practice_test.py # (v2.22) prova de nivell, pràctica (només parades jugades) i informe a tots els mons; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 touch_test.py    # (v2.29) tocar tria i ✔ respon, recta i taula del 100, ajuda per llegir, «Següent aventura» a la vista; captures a SHOTS=...
 OM_URL=http://localhost:8001/index.html python3 house_buy.py     # (v2.29) comprar un moble i triar habitació, ajuntar dos dispositius sense perdre'n cap, recuperar els perduts; captures a SHOTS=...
+OM_URL=http://localhost:8001/index.html python3 parents_panel.py  # (v2.30) panell de pares i administració a cinc mides: resum, filtres, cerca, canvi d'infant i de contrasenya; captures a SHOTS=...
 python3 roles_test.py       # (v2.21) superadministrador, administrador i família al panell; informe per parades per a l'administrador (v2.22); Supabase simulat
 node --experimental-strip-types roles_db_test.mjs  # (v2.21) permisos: SQL en un PostgreSQL local (PGHOST...) + Edge Function real
 # també: flow.py flow2.py parents_tour.py robust.py adapt.py instr_lang.py lang_all.py said.py case_problems.py name_test.py

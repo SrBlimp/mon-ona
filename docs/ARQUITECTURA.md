@@ -75,7 +75,9 @@ el-mon-de-lona/
 │   │   ├── rewards.js      Botiga (nivell i temporada), mascota i camí de creixement, casa, trofeus/àlbum, cofres (OM.chestUI)
 │   │   ├── bonus.js        (v2.13) Cel d'estrelles, ous, calendari del repte del dia, premis pactats, reptes de la setmana, cartes (OM.bonus)
 │   │   ├── practice.js     (v2.22) Prova de nivell, pràctica fora del camí i informe per parades (tots els mons)
-│   │   └── parents.js      Panell de pares
+│   │   ├── parents-progress.js  v2.30: progrés al panell (resum, conceptes, parades, historial)
+│   │   ├── admin.js        v2.30: pestanya «Administració»
+│   │   └── parents.js      Panell de pares: menú, configuració, compte i còpies
 │   ├── games/minigames.js  Plataformes, globus i laberint
 │   └── app.js              Arrencada i registre del service worker
 ├── docs/                   Aquesta documentació
