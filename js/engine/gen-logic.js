@@ -190,7 +190,7 @@
     if (crit === 'home') { const hs = U.sample(Object.keys(LG().homes), L <= 1 ? 2 : 3); bins = hs.map((h) => ({ key: h, html: '<span class="bin-lbl"><span class="emo">' + LG().homes[h].e + '</span><b>' + OM.Lt(LG().homes[h].label, LG().homes[h].enLabel) + '</b></span>' })); key = (a) => a.home; }
     else if (crit === 'legs') { bins = [{ key: '0', html: '<span class="bin-lbl"><b>0</b><span>' + OM.Lt('potes', 'legs') + '</span></span>' }, { key: '2', html: '<span class="bin-lbl"><b>2</b><span>' + OM.Lt('potes', 'legs') + '</span></span>' }, { key: '4', html: '<span class="bin-lbl"><b>4</b><span>' + OM.Lt('potes', 'legs') + '</span></span>' }]; key = (a) => String(a.legs); }
     else if (crit === 'cover') { bins = Object.keys(LG().covers).map((c) => ({ key: c, html: '<span class="bin-lbl"><span class="emo">' + LG().covers[c].e + '</span><b>' + OM.Lt(LG().covers[c].ca, LG().covers[c].en) + '</b></span>' })); key = (a) => a.cover; }
-    else { bins = [{ key: 'y', html: '<span class="bin-lbl"><span class="emo">🪽</span><b>' + OM.Lt('Volen', 'Can fly') + '</b></span>' }, { key: 'n', html: '<span class="bin-lbl"><span class="emo">🦶</span><b>' + OM.Lt('No volen', 'Cannot fly') + '</b></span>' }]; key = (a) => (a.fly ? 'y' : 'n'); }
+    else { bins = [{ key: 'y', html: '<span class="bin-lbl"><span class="emo">🪽</span><b>' + OM.Lt('Poden volar', 'Can fly') + '</b></span>' }, { key: 'n', html: '<span class="bin-lbl"><span class="emo">🦶</span><b>' + OM.Lt('No poden volar', 'Cannot fly') + '</b></span>' }]; key = (a) => (a.fly ? 'y' : 'n'); }
     const pool = A.filter((a) => bins.some((b) => b.key === key(a)));
     let pick = [];
     bins.forEach((b) => { pick = pick.concat(U.sample(pool.filter((a) => key(a) === b.key), 2)); });
