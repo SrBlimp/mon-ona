@@ -546,6 +546,7 @@
         if (si) si.onclick = () => { undo = null; OM.store.change((st) => { const it = st.inventory.house.items[selected]; it.placed = false; it.x = 4 + (selected % 8) * 5; it.y = 90; }, { now: true }); selected = null; draw(); };
       }
       draw();
+      if (fresh) setTimeout(() => { const f = U.$('.furn.sel', root); if (f) f.scrollIntoView({ block: 'center' }); }, 60);   // al mòbil girat, el terra queda per sota de la pantalla
       if (fresh) OM.ui.say([OM.L('Mira, ja és ' + ROOMS[roomOf(fresh)].to + '! Per canviar-lo de lloc, toca on ha d\'anar.', 'Look, here it is! If you want it somewhere else, tap the spot.')]);
       else OM.ui.say([OM.L('Aquesta és la teva casa. La pots decorar al teu gust!', 'This is your house. You can decorate it any way you like!')]);
       return {};

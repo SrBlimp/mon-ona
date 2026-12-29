@@ -65,7 +65,7 @@ async def main():
             s = await pg.evaluate("({ sc: document.body.dataset.screen, h: OM.store.state.inventory.house, c: OM.store.state.wallet.coins })")
             it = s['h']['items'][-1]
             check(t + 'va al dormitori i s\'hi va', s['sc'] == 'house' and s['h']['room'] == 1 and it['id'] == 'furn-0' and it['r'] == 1 and it['placed'] and s['c'] == 255, s)
-            check(t + 'el sofà es veu, triat i sense res a sobre', await pg.evaluate("(() => { const b = document.querySelector('.furn.sel'), a = b && b.getBoundingClientRect(), q = document.querySelector('.room').getBoundingClientRect(); if (!b || a.left < q.left - 4 || a.right > q.right + 4 || a.top < q.top - 4 || a.bottom > q.bottom + 4) return false; b.scrollIntoView({ block: 'center' }); const c = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)); })()"))
+            check(t + 'el sofà es veu, triat i sense res a sobre', await pg.evaluate("(() => { const b = document.querySelector('.furn.sel'), a = b && b.getBoundingClientRect(), q = document.querySelector('.room').getBoundingClientRect(); if (!b || a.left < q.left - 4 || a.right > q.right + 4 || a.top < q.top - 4 || a.bottom > q.bottom + 4) return false; const c = b.getBoundingClientRect(); return c.top >= 0 && c.bottom <= innerHeight && b.contains(document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)); })()"))
             if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, 'buy_%dx%d_b.png' % (w, h)))
             # Tancar la finestra: el moble ja és comprat i es continua a la botiga.
             await buy(pg); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)

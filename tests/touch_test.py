@@ -149,6 +149,15 @@ async def review(b):
     check('laberint: tocar una resposta escrita la llegeix', r == [['explicar-ho a algú de casa'], 0], r)
     check('mai «la esquerra»', not await ev("""(() => { const bad = []; ['lg-lr', 'lg-lrmaze', 'lg-lrmaze2'].forEach((id) => { for (let L = 1; L <= 5; L++) for (let k = 0; k < 40; k++) { const u = OM.curriculum.unit(id), e = OM.gen[u.gen]({ unit: u, concept: u.concept, area: u.area, level: L, used: new Set() }); if (e && /la esquerra|undefined/.test(JSON.stringify(e))) bad.push(id); } }); return bad.length; })()"""))
     await pg.context.close()
+    for name, w, h in (('tauleta', 1180, 714), ('mòbil', 393, 660), ('mòbil girat', 852, 393)):
+        pg = await new(b, w, h)
+        r = await pg.evaluate("""async () => { const out = [], hit = (l) => l.some((a, i) => l.some((c, j) => j > i && a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1));
+          for (const slot of ['maze', 'alt']) for (const id of ['fe-magic', 'fe-situation', 'fe-turns', 'lg-clues', 'fe-dilemma']) { const u = OM.curriculum.unit(id); if (!u) continue; let done = 0;
+            for (let k = 0; k < 120 && done < 4; k++) { const e0 = Object.assign(OM.gen[u.gen]({ unit: u, concept: u.concept, area: u.area, level: 3, used: new Set(), key: (x) => x.en }), { area: u.area, concept: u.concept, level: 3, srcUnit: u.id }); const e = OM.variety.apply(e0, slot); if (!e || !(e.kind === 'qpop' || (e.kind === 'qmaze' && e.exits))) continue; done++;
+              const real = OM.Session.prototype.next; OM.Session.prototype.next = function () { this.i++; return e; }; OM.ui.startUnit(u); await OM.util.sleep(120); OM.Session.prototype.next = real;
+              const els = [...document.querySelectorAll('.qmcard, .qbub')], small = els.map((x) => x.querySelector('small, b, .opt-word, .letter')).filter((x) => x && x.textContent.length > 1).map((x) => parseFloat(getComputedStyle(x).fontSize) * (x.getBoundingClientRect().width / (x.offsetWidth || 1)));
+              if (hit(els.map((x) => x.getBoundingClientRect()))) out.push([id, e.kind, 'es tapen']); if (Math.min(99, ...small) < 9.5) out.push([id, e.kind, 'lletra', Math.min(...small).toFixed(1), e.options ? '' : els.length]); } } return out; }""")
+        check(name + ': laberints i bombolles, cap resposta en tapa una altra i es llegeixen', not r, r); await pg.context.close()
     for name, w, h in (('tauleta', 960, 528), ('portàtil', 1280, 720), ('mòbil girat', 852, 393)):
         pg = await new(b, w, h); await pg.evaluate(OPEN, ['m-count100', 5, "ex.targets.length > 1"]); r = await pg.evaluate("document.querySelector('.h100').getBoundingClientRect().bottom - innerHeight"); check(name + ': la taula hi cap amb el comptador', r <= 0, r); await pg.context.close()
     pg = await new(b, 375, 667); ev = pg.evaluate; bad = []

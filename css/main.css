@@ -2091,3 +2091,10 @@ body[data-screen="result"] #screen { padding-bottom: 0; } body[data-screen="resu
 }
 /* El ✔ apagat, petit als mòbils: no tapa cap resposta mentre no fa falta. */
 @media (max-width: 700px) { .btn.okfix:disabled { width: 52px; height: 52px; font-size: 26px; } }
+/* Laberints i bombolles amb respostes escrites: el dibuix al costat del text, que així es pot llegir i no es talla. */
+.qmcard .effect, .qmcard .bin-lbl, .qpopbox.wide .effect, .qpopbox.wide .bin-lbl { flex-direction: row; justify-content: center; gap: 8px; }
+.qmcard .effect .emo, .qmcard .bin-lbl .emo, .qpopbox.wide .effect .emo, .qpopbox.wide .bin-lbl .emo { font-size: 40px; }
+.qmcard .effect small { max-width: none; } .qpopbox.wide { row-gap: 26px; } .qpopbox.wide .qo-in { white-space: normal; max-width: 270px; text-align: center; }
+@media (max-width: 700px) { .qmcard > .qo-in { max-width: 128px; } }
+@media (max-width: 700px), (max-height: 500px) { .qmcard .effect .emo, .qmcard .bin-lbl .emo { font-size: 30px; } .qmcard .effect, .qmcard .bin-lbl { gap: 5px; } .qmcard .effect small, .qmcard .bin-lbl b { font-size: 16px; line-height: 1.1; } }
+@media (orientation: landscape) and (max-height: 500px) { .qbub { --dy: 0px !important; } .act-body.kind-qpop > .qpopbox { row-gap: 24px; } }

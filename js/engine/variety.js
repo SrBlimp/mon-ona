@@ -78,6 +78,11 @@
   const tileHtml = (ex, i) => (ex.tilesHtml ? ex.tilesHtml[i] : '<span class="qtile">' + U.esc(shownTile(ex, ex.tiles[i])) + '</span>');
   function shownTile(ex, t) { return ex.lang === 'ca' && OM.text && OM.text.mode && OM.text.mode() === 'upper' ? String(t).toLocaleUpperCase('ca') : String(t); }
 
+  /** Una caixa amb text es diu en tocar-la, com qualsevol resposta escrita. */
+  function binSay(b) {
+    const t = plain(b.html).replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').trim();
+    return /\p{L}{2}/u.test(t) ? [/class="[^"]*\ben\b/.test(b.html) ? { text: t, lang: 'en' } : L(t, t)] : undefined;
+  }
   function asChoice(ex) {
     if (ex.kind === 'choice') {
       // Les opcions amb altaveu (🔊) es poden fer igual: el dibuix es veu i, si s'equivoca, se'n diu el nom.
@@ -94,7 +99,7 @@
         prompt: { html: '<div class="qv-item">' + it.html + '</div>', sayBtn: it.say || null },
         // v2.29: les parades de banc diuen abans la seva pregunta («Què fem al matí, a la tarda i a la nit?»); sense, una sola fitxa no s'entenia.
         say: (ex.ask || []).concat([L('On va això?', 'Where does this go?')], it.say || []),
-        options: bins.map((b) => ({ html: b.html, value: String(b.key) })), answer: String(good.key),
+        options: bins.map((b) => ({ html: b.html, value: String(b.key), say: binSay(b) })), answer: String(good.key),
         hint: [L('Pensa en què té en comú amb els altres del grup.', 'Think about what it has in common with the group.')],
       };
     }
@@ -150,7 +155,8 @@
 
   function mazeFromChoice(ex, c) {
     if (c.options.length > 4) return null;
-    const exits = !fits(c.options, LIM_MAZE);
+    // v2.29: amb dibuix i text, sempre en targetes: dins d'una casella la lletra quedava massa petita.
+    const exits = !fits(c.options, LIM_MAZE) || (fits(c.options, LIM_EXIT) && c.options.some((o) => /class="(effect|bin-lbl)/.test(o.html) && /\p{L}{3}/u.test(plain(o.html))));
     if (exits && !fits(c.options, LIM_EXIT)) return null;
     const goal = c.options.find((o) => o.value === c.answer);
     return keep(ex, {
