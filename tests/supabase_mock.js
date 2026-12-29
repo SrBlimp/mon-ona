@@ -124,6 +124,14 @@
             listeners.forEach((f) => f('SIGNED_IN', s));
             return { data: { user: s.user, session: s }, error: null };
           },
+          // v2.30: canviar la contrasenya del compte; com Supabase, tanca les altres sessions.
+          async updateUser({ password }) {
+            const cur = sess(), db = load(); if (!cur) return { data: {}, error: { message: 'Auth session missing!' } };
+            db.users = users(db); const u = db.users.find((x) => x.id === cur.user.id);
+            if (u.pw === password) return { data: {}, error: { message: 'New password should be different from the old password.' } };
+            u.pw = password; db.sessions = (db.sessions || []).filter((x) => x.user_id !== u.id || x.id === cur.sid); save(db);
+            return { data: { user: { id: u.id, email: u.email } }, error: null };
+          },
           async signOut(opts) {
             if (once) return { error: null };
             const cur = sess(), db = load(), scope = (opts && opts.scope) || 'global';

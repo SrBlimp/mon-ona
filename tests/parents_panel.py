@@ -1,0 +1,87 @@
+"""(v2.30) Panell de pares i administració: resum en frases, filtres i cerca, canvi d'infant, contrasenya pròpia,
+administració amb cerca i filtres, i cap desbordament a cap mida.
+Ús: OM_URL=http://localhost:8001/index.html CHROME=/ruta/chrome python3 parents_panel.py  → FAILS 0
+SHOTS=carpeta desa una captura de cada pestanya i mida."""
+import asyncio, os
+from playwright.async_api import async_playwright
+URL = os.environ.get('OM_URL', 'http://localhost:8001/index.html')
+BROWSER = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {'channel': 'chrome'}
+SHOTS, HERE = os.environ.get('SHOTS'), os.path.dirname(os.path.abspath(__file__))
+MOCK = open(os.path.join(HERE, 'supabase_mock.js')).read()
+CONFIG_ON = "window.OM_CONFIG = { supabaseUrl: 'https://mock.supabase.co', supabaseAnonKey: 'anon-test' };"
+VIEWS = [(1440, 900), (1180, 820), (820, 1180), (393, 852), (852, 393)]
+fails = []
+def check(name, cond, extra=''):
+    print(('OK   ' if cond else 'FAIL ') + name, '' if cond else extra)
+    if not cond: fails.append(name)
+# Dues setmanes de joc: a mates molt bé, a lectura li costa.
+SEED = """() => { const C = OM.curriculum, U = OM.util; OM.store.change((s) => {
+  for (let d = 12; d >= 0; d -= 2) { const t = Date.now() - d * 864e5, day = { ms: {}, acts: 0, ex: 0, first: 0, hints: 0, errors: 0 };
+    [['math', 7], ['read', 2]].forEach(([a, f]) => { const u = C.units(a).filter((x) => x.kind === 'lesson')[d % 4]; day.ms[a] = 300000; day.acts++; day.ex += 7; day.first += f;
+      s.history.push({ t, area: a, unit: u.id, kind: 'lesson', concept: u.concept, dur: 300000, n: 7, first: f, hints: 0, errors: 7 - f, stars: 2, lv: 1 }); s.progress[a][u.id] = { stars: 2, best: 0, plays: 1, last: t };
+      s.mastery[u.concept] = { p: f / 7, level: 2, n: 7, first: f, hinted: 0, fails: 7 - f, recent: [], needs: a === 'read', lastSeen: t }; });
+    s.stats.daily[U.dayKey(t)] = day; s.meta.days.push(U.dayKey(t)); } }, { now: true }); }"""
+FAMILIES = """() => { const d = JSON.parse(localStorage.MOCKDB), st = OM.util.clone(OM.store.state); d.users.find((u) => u.id === 'u-parent1').pw = 'clau1';
+  for (let i = 0; i < 40; i++) { const u = 'u-f' + i; d.users.push({ id: u, email: 'familia' + i + '@exemple.cat', pw: 'x', created_at: '2026-11-05T00:00:00Z', disabled: i === 5 }); d.children.push({ id: 'kk' + i, parent_id: u, name: i === 7 ? 'Núria' : 'Pau', gender: 'f', grade: 'p1' });
+    if (i % 4) d.progress.push({ child_id: 'kk' + i, saved_at: new Date(Date.now() - i * 864e5).toISOString(), schema_version: 3, checksum: '', state: st }); } localStorage.MOCKDB = JSON.stringify(d); }"""
+async def enter(br, email, pw, size):
+    ctx = await br.new_context(viewport={'width': size[0], 'height': size[1]}); await ctx.add_init_script(MOCK + "\nwindow.OM_NO_SW = true;")
+    await ctx.route('**/js/config.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=CONFIG_ON)); pg = await ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e))); await pg.goto(URL); await pg.wait_for_selector('#loginform'); await pg.fill('#lg-email', email); await pg.fill('#lg-pass', pw); await pg.click('#lg-go')
+    await pg.wait_for_selector('#kid-name'); await pg.fill('#kid-name', 'Júlia'); await pg.click('#go'); await pg.wait_for_selector('.gradepick'); await pg.click('.gp-opt[data-g="i5"]'); await pg.click('#gp-go'); await pg.wait_for_selector('.world-card'); await pg.evaluate(SEED)
+    return ctx, pg, errs
+async def tab(pg, k): await pg.evaluate("(t) => OM.ui.go('parents', { ok: true, tab: t })", k); await pg.wait_for_selector('.pbody h2'); await pg.wait_for_timeout(250)
+async def fits(pg, name, size, tabs):
+    for k in tabs:
+        await tab(pg, k)
+        r = await pg.evaluate("""() => { const vis = (e) => { const b = e.getBoundingClientRect(); return b.width && b.height && e.checkVisibility(); };
+          const out = [...document.querySelectorAll('.parents button, .parents input, .parents select, .parents summary, .parents td')].filter((e) => vis(e) && !e.closest('.scroll') && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map((e) => e.outerHTML.slice(0, 80));
+          const small = [...document.querySelectorAll('.parents button')].filter((e) => vis(e) && e.getBoundingClientRect().height < 38).map((e) => e.outerHTML.slice(0, 80)); return { over: document.documentElement.scrollWidth - innerWidth, out, small }; }""")
+        check('%s %dx%d: res fora de pantalla ni massa petit' % (k, *size), r['over'] <= 0 and not r['out'] and not r['small'], r)
+        if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, '%s_%s_%dx%d.png' % (name, k, *size)), full_page=True)
+async def family(br, size, full):
+    ctx, pg, errs = await enter(br, 'pares1@exemple.cat', 'clau1', size)
+    await fits(pg, 'familia', size, ['summary', 'concepts', 'stops', 'history', 'settings', 'goals', 'account', 'voices', 'backup', 'about'])
+    if size[0] < 1100:
+        await tab(pg, 'summary'); check('menú plegat', not await pg.locator('.ptab[data-t="settings"]').is_visible()); await pg.click('.pt-cur'); await pg.click('.ptab[data-t="settings"]')
+        check('el menú porta a la pestanya i es plega', await pg.inner_text('.pbody h2') == 'Configuració' and not await pg.locator('.pt-list').is_visible())
+    if not full: check('sense errors', not errs, errs); return await ctx.close()
+    await tab(pg, 'summary'); t = await pg.inner_text('.pbody')
+    check('resum: la setmana en una frase', 'La Júlia ha jugat 4 dies dels últims 7: 40 min i 8 activitats' in t, t[:300]); check('resum: què va bé i què costa', 'Matemàtiques · 100%' in await pg.inner_text('.in-good') and 'Lectura · 29%' in await pg.inner_text('.in-hard') and 'A casa' in t, t)
+    check('resum per enviar', await pg.evaluate("(async () => { let x = ''; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (v) => { x = v; } }, configurable: true }); document.querySelector('#sum-share').click(); await OM.util.sleep(50); return x.includes('Li costa:') && x.includes('Júlia'); })()"))
+    await pg.click('[data-world="math"]'); check('un món porta al seu informe', await pg.locator('[data-rep="math"].primary').count() == 1)
+    await tab(pg, 'summary'); await pg.click('.in-hard [data-play]'); await pg.wait_for_timeout(300); check('«Practicar» obre la parada', await pg.evaluate("document.body.dataset.screen") == 'activity')
+    await tab(pg, 'concepts'); check('conceptes: només els treballats', await pg.locator('#con-list tbody tr').count() == 4, await pg.locator('#con-list tbody tr').count()); await pg.click('[data-con="reforçar"]'); check('conceptes: a reforçar', await pg.locator('#con-list tbody tr').count() == 2)
+    await pg.type('#con-q', 'matematiques'); check('cerca sense accents i sense perdre el cursor', await pg.locator('#con-list tbody tr').count() > 5 and await pg.evaluate("document.activeElement.id") == 'con-q')
+    await tab(pg, 'history'); check('historial per dies', await pg.locator('.his-d').count() == 7); await pg.click('[data-his="read"]'); check('historial per món', await pg.locator('.his tbody tr:not(.his-d)').count() == 7)
+    await tab(pg, 'settings'); check('configuració: un grup alhora', await pg.locator('#s-name').is_visible() and not await pg.locator('#s-max').is_visible()); await pg.fill('#s-q', 'musica'); check('cercar un ajust', await pg.locator('#s-music').is_visible() and not await pg.locator('#s-name').is_visible())
+    await pg.fill('#s-q', ''); await pg.click('[data-sg="play"]'); await pg.select_option('#s-max', '20'); check('es desa', await pg.evaluate("OM.store.state.settings.maxDailyMinutes") == 20); await pg.select_option('#s-max', '0')
+    # Un segon infant: es passa de l'un a l'altre sense anar al compte.
+    await tab(pg, 'account'); await pg.click('#addkid-d > summary'); await pg.fill('#ak-name', 'Pau'); await pg.select_option('#ak-g', 'm'); await pg.select_option('#ak-grade', 'p1'); await pg.click('#addkid button[type=submit]'); await pg.wait_for_selector('.kidcard:has-text("Pau")')
+    await pg.evaluate("(() => { const d = JSON.parse(localStorage.MOCKDB), k = d.children.find((c) => c.name === 'Pau'), s = OM.schema.defaultState(); s.profile.name = 'Pau'; s.wallet.stars = 7; d.progress = d.progress.filter((x) => x.child_id !== k.id); d.progress.push({ child_id: k.id, saved_at: new Date().toISOString(), schema_version: 3, checksum: '', state: s }); localStorage.MOCKDB = JSON.stringify(d); })()")
+    await tab(pg, 'history'); await pg.click('[data-kid]:has-text("Pau")'); await pg.wait_for_selector('.viewbanner'); check('canvi d\'infant: només lectura', await pg.evaluate("OM.store.readOnly && OM.store.state.wallet.stars === 7") and await pg.locator('[data-play]').count() == 0)
+    await pg.click('[data-kid]:has-text("Júlia")'); await pg.wait_for_timeout(200); check('i es torna a qui juga', await pg.evaluate("!OM.store.readOnly && OM.store.state.profile.name === 'Júlia'"))
+    # Contrasenya pròpia
+    async def change(old, new, rep):
+        await tab(pg, 'account'); await pg.click('#ac-pass'); await pg.fill('#cp-old', old); await pg.fill('#cp-new', new); await pg.fill('#cp-rep', rep); await pg.click('.modal .btn.primary'); await pg.wait_for_timeout(400); return await pg.inner_text('#toast')
+    pw = "JSON.parse(localStorage.MOCKDB).users.find((u) => u.id === 'u-parent1').pw"
+    check('contrasenya: l\'actual ha de ser bona', 'incorrecta' in await change('dolenta', 'nova-clau-1', 'nova-clau-1')); check('contrasenya: les dues iguals', 'iguals' in await change('clau1', 'nova-clau-1', 'nova-clau-2'))
+    check('contrasenya: mínim 8', '8' in await change('clau1', 'curta', 'curta')); check('i no ha canviat', await pg.evaluate(pw) == 'clau1'); check('contrasenya canviada', 'canviada' in await change('clau1', 'nova-clau-1', 'nova-clau-1') and await pg.evaluate(pw) == 'nova-clau-1'); check('la sessió continua oberta', await pg.evaluate('!!OM.cloud.user'))
+    check('família: sense errors', not errs, errs); await ctx.close()
+async def admin(br, size, full):
+    ctx, pg, errs = await enter(br, 'admin@exemple.cat', 'clauA', size); await pg.evaluate(FAMILIES); await tab(pg, 'admin'); await pg.wait_for_selector('.acctbl')
+    n = lambda: pg.locator('.acctbl tbody tr').count()
+    await fits(pg, 'admin', size, ['admin']); await pg.click('.mng > summary'); check('admin %dx%d: «Gestionar» s\'obre i hi cap' % size, await pg.evaluate("[...document.querySelectorAll('.mng[open] .btn')].every((b) => b.getBoundingClientRect().right <= innerWidth)"))
+    if full:
+        check('de 25 en 25', await n() == 25); await pg.click('#adm-more'); check('mostrar-ne més', await n() == 43, await n())
+        await pg.type('#adm-q', 'nuria'); check('cerca per infant, sense accents', await n() == 1 and 'familia7@' in await pg.inner_text('.acctbl')); await pg.fill('#adm-q', ''); await pg.click('[data-af="off"]'); check('filtre: deshabilitades', await n() == 1 and 'familia5@' in await pg.inner_text('.acctbl'))
+        await pg.click('[data-af="never"]'); t = await pg.inner_text('.acctbl'); check('filtre: no han entrat mai', 'familia8@' in t and 'familia9@' not in t); await pg.click('[data-kv="kids"][data-kf="week"]'); await pg.wait_for_selector('#adm tbody'); check('una xifra porta a la llista filtrada', await pg.locator('.adm-kid').count() == 6, await pg.locator('.adm-kid').count())
+        await pg.click('[data-aview]'); await pg.wait_for_selector('.viewbanner'); await pg.click('.ptab[data-t="endview"]'); await pg.wait_for_selector('#adm'); check('en sortir de la consulta es torna a la llista', await pg.locator('.adm-kid').count() == 6)
+        await pg.click('[data-av="rep"]'); await pg.wait_for_selector('.repadm-kid'); check('informe carregat sol', await pg.locator('.repadm-kid').count() == 25)
+    check('admin: sense errors', not errs, errs); await ctx.close()
+async def main():
+    async with async_playwright() as p:
+        br = await p.chromium.launch(**BROWSER)
+        await asyncio.gather(*[f(br, v, i == 0) for f in (family, admin) for i, v in enumerate(VIEWS)]); await br.close()
+    print('FAILS', len(fails), fails)
+asyncio.run(main())

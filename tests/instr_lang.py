@@ -33,7 +33,7 @@ async def main():
         await pg.evaluate("OM.store.change(s => { s.settings.enInstr = 'auto'; })")
         await pg.click('#btn-parents'); await pg.wait_for_selector('#pin-in'); await pg.wait_for_timeout(150)
         await pg.keyboard.type('1234'); await pg.keyboard.press('Enter'); await pg.wait_for_selector('.ptabs')
-        await pg.click('.ptab[data-t="settings"]'); await pg.wait_for_selector('#s-eninstr')
+        await pg.click('.ptab[data-t="settings"]'); await pg.click('[data-sg="all"]'); await pg.wait_for_selector('#s-eninstr')
         await pg.select_option('#s-eninstr', 'en'); await pg.wait_for_timeout(300); await pg.select_option('#s-fumetlang', 'en'); await pg.wait_for_timeout(400)
         print('eninstr disabled when Marrac speaks English:', await pg.is_disabled('#s-eninstr'))
         await pg.locator('#s-fumetlang').scroll_into_view_if_needed(); await pg.screenshot(path='instr_setting.png')

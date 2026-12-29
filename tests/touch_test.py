@@ -79,7 +79,7 @@ async def answers(b):
     await ev("OM.ui.startUnit(OM.curriculum.worlds.en.units.find((u) => u.kind === 'talk'))"); await pg.wait_for_selector('.reply'); await ev('said.length = 0'); n = await pg.locator('.msg').count()
     await pg.locator('.reply').first.tap(); check('conversa: tocar diu la resposta i no la tria', len(await ev('said')) == 1 and await pg.locator('.msg').count() == n and await pg.locator('.okfix:not([disabled])').count() == 1, await ev('said'))
     # Opció dels pares
-    await ev("OM.ui.go('parents', { ok: true, tab: 'settings' })"); check('Pares: activat de fàbrica', await pg.is_checked('#s-confirm')); await pg.uncheck('#s-confirm')
+    await ev("OM.ui.go('parents', { ok: true, tab: 'settings', group: 'all' })"); check('Pares: activat de fàbrica', await pg.is_checked('#s-confirm')); await pg.uncheck('#s-confirm')
     await ev(OPEN, ['r-read', 1, "ex.kind === 'choice'"]); check('desactivat: sense ✔ fix', await pg.locator('.okfix').count() == 0)
     await pg.tap(f'.opt[data-i="{await ev(IDX)}"]'); check('desactivat: un sol toc respon', await ev('rec.length') == 1); await ev('undoRec()')
     r = await ev("""() => { const h = document.createElement('div'); document.body.appendChild(h); const a = []; said.length = 0; const L = (t) => [{ text: t, lang: 'ca' }];

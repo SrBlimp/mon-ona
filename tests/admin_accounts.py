@@ -52,6 +52,27 @@ async def to_account(pg):
     await pg.wait_for_selector('.ptabs')
 
 
+async def to_admin(pg, view='fam'):
+    """(v2.30) L'administració té pestanya pròpia i es carrega sola."""
+    await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'admin' })")
+    if view != 'fam' or not await pg.locator('[data-av="fam"].on').count(): await pg.click('[data-av="' + view + '"]')
+    await pg.wait_for_selector({'fam': '#admu', 'kids': '#adm', 'rep': '#repadm'}[view])
+
+
+async def act(pg, sel):
+    """Obre «Gestionar» de la fila i toca el botó."""
+    await pg.eval_on_selector(sel, "(e) => { e.closest('details').open = true; }"); await pg.click(sel)
+
+
+async def new_account(pg, email, pw=None):
+    """Obre el formulari, l'omple i crea el compte. Retorna la contrasenya."""
+    if not await pg.locator('#newacc[open]').count(): await pg.click('#newacc > summary')
+    await pg.fill('#aa-email', email)
+    if pw: await pg.fill('#aa-pass', pw)
+    pw = await pg.input_value('#aa-pass'); await pg.click('#aa-go')
+    return pw
+
+
 async def modal_fill_ok(pg, sel, value, btn):
     await pg.wait_for_selector('.modal ' + sel)
     await pg.fill('.modal ' + sel, value)
@@ -65,71 +86,72 @@ async def main():
         await pg.goto(URL)
         await login_new_kid(pg, 'admin@exemple.cat', 'clauA', 'Pol')
         await pg.wait_for_selector('.world-card')
-        await to_account(pg); await pg.wait_for_selector('#admu-load')
-        await pg.locator('#admu-load').scroll_into_view_if_needed()
-        await pg.screenshot(path=os.path.join(HERE, 'admin_accounts_before.png'))
 
         # Funció no desplegada → missatge entenedor
         await pg.evaluate("localStorage.setItem('MOCK_FN', 'missing')")
-        await pg.click('#admu-load'); await pg.wait_for_selector('#toast.on', timeout=5000)
-        t = await pg.inner_text('#toast')
+        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'admin' })"); await pg.wait_for_selector('#adm-body .cbox', timeout=5000)
+        t = await pg.inner_text('#adm-body')
         check('missing function explained', 'admin-users' in t, t)
         await pg.evaluate("localStorage.removeItem('MOCK_FN')"); await pg.wait_for_timeout(300)
 
-        await pg.click('#admu-load'); await pg.wait_for_selector('.acctbl')
+        await to_admin(pg); await pg.wait_for_selector('.acctbl')
         rows = await pg.eval_on_selector_all('.acctbl tbody tr', 'els => els.map(e => e.innerText)')
         check('lists all accounts', len(rows) == 3 and any('pares2' in r and 'Martí' in r for r in rows), str(rows))
         check('admin row has no delete', await pg.locator('[data-udel="u-admin"]').count() == 0)
 
         # Crear: contrasenya curta rebutjada pel navegador/funció, generar-ne una
-        await pg.fill('#aa-email', 'Nova.Familia@exemple.cat'); await pg.click('#aa-gen')
+        await pg.click('#newacc > summary'); p0 = await pg.input_value('#aa-pass'); await pg.click('#aa-gen')
         pw = await pg.input_value('#aa-pass')
-        check('generated password', len(pw) == 12, pw)
+        check('generated password', len(pw) == 12 and len(p0) == 12 and pw != p0, pw)
         await pg.screenshot(path=os.path.join(HERE, 'admin_accounts.png'), full_page=True)
-        await pg.click('#aa-go'); await pg.wait_for_selector('.acctbl tr:has-text("nova.familia@exemple.cat")')
+        await new_account(pg, 'Nova.Familia@exemple.cat'); await pg.wait_for_selector('.modal.hand')
+        msg = await pg.input_value('.modal.hand textarea')
+        check('message to hand over: address, email and password', 'nova.familia@exemple.cat' in msg and pw in msg and 'http' in msg, msg)
+        await pg.click('.modal button:has-text("Tancar")'); await pg.wait_for_selector('.acctbl tr:has-text("nova.familia@exemple.cat")')
         d = await db(pg)
         nu = [u for u in d['users'] if u['email'] == 'nova.familia@exemple.cat']
         check('account created', len(nu) == 1 and nu[0]['pw'] == pw)
-        await pg.fill('#aa-email', 'pares1@exemple.cat'); await pg.fill('#aa-pass', 'abcdefgh1'); await pg.click('#aa-go')
+        await new_account(pg, 'pares1@exemple.cat', 'abcdefgh1')
         await pg.wait_for_timeout(300)
         t = await pg.inner_text('#toast')
         check('duplicate email refused', 'Ja hi ha un compte' in t, t)
         uid = nu[0]['id'] if nu else ''
 
         # Canviar el correu
-        await pg.click('[data-uemail="' + uid + '"]')
+        await act(pg, '[data-uemail="' + uid + '"]')
         await modal_fill_ok(pg, '#ue-email', 'familia.nova@exemple.cat', 'Desar')
         await pg.wait_for_selector('.acctbl tr:has-text("familia.nova@exemple.cat")')
         d = await db(pg)
         check('email changed', any(u['id'] == uid and u['email'] == 'familia.nova@exemple.cat' for u in d['users']))
 
         # Canviar la contrasenya (proposada a l'atzar; la canviem)
-        await pg.click('[data-upass="' + uid + '"]')
+        await act(pg, '[data-upass="' + uid + '"]')
         await pg.wait_for_selector('.modal #up-pass')
         check('password proposed', len(await pg.input_value('.modal #up-pass')) == 12)
         await pg.screenshot(path=os.path.join(HERE, 'admin_accounts_pass.png'))
         await modal_fill_ok(pg, '#up-pass', 'nova-clau-123', 'Desar')
+        await pg.wait_for_selector('.modal.hand'); check('new password in the message', 'nova-clau-123' in await pg.input_value('.modal.hand textarea')); await pg.click('.modal button:has-text("Tancar")')
         await pg.wait_for_timeout(400)
         d = await db(pg)
         check('password changed', any(u['id'] == uid and u['pw'] == 'nova-clau-123' for u in d['users']))
 
         # Deshabilitar i tornar a habilitar pares1 (no s'esborra res)
-        await pg.click('[data-uoff="u-parent1"]')
+        await act(pg, '[data-uoff="u-parent1"]')
         await pg.click('.modal button:has-text("Deshabilitar")')
-        await pg.wait_for_selector('[data-uon="u-parent1"]')
+        await pg.wait_for_selector('[data-uon="u-parent1"]', state='attached')
         d = await db(pg)
         check('account disabled', any(u['id'] == 'u-parent1' and u.get('disabled') for u in d['users']))
         check('disabled row marked', 'deshabilitat' in await pg.inner_text('.acctbl tr.off'))
         await pg.screenshot(path=os.path.join(HERE, 'admin_accounts_disabled.png'))
         r = await pg.evaluate("supabase.createClient().auth.signInWithPassword({ email: 'pares1@exemple.cat', password: 'clau1' }).then((x) => x.error ? OM.cloud.friendlyError(x.error) : 'entra')")
         check('disabled account cannot sign in', 'deshabilitat' in r, r)
-        await pg.click('[data-uon="u-parent1"]')
-        await pg.wait_for_selector('[data-uoff="u-parent1"]')
+        await act(pg, '[data-uon="u-parent1"]')
+        await pg.wait_for_selector('[data-uoff="u-parent1"]', state='attached')
         d = await db(pg)
         check('account enabled again', any(u['id'] == 'u-parent1' and not u.get('disabled') for u in d['users']))
 
         # Esborrar pares2 (amb el Martí i el seu progrés): primer sense ELIMINAR, després bé
-        await pg.click('[data-udel="u-parent2"]')
+        await act(pg, '[data-udel="u-parent2"]')
         await pg.wait_for_selector('.modal #ud-in')
         check('delete warns about children', 'Martí' in await pg.inner_text('.modal'))
         await pg.screenshot(path=os.path.join(HERE, 'admin_accounts_delete.png'))
@@ -138,7 +160,7 @@ async def main():
         d = await db(pg)
         check('wrong confirmation does not delete', any(u['id'] == 'u-parent2' for u in d['users']))
         await pg.wait_for_timeout(300)
-        await pg.click('[data-udel="u-parent2"]')
+        await act(pg, '[data-udel="u-parent2"]')
         await modal_fill_ok(pg, '#ud-in', 'eliminar', 'Esborrar')
         await pg.wait_for_function("!document.querySelector('[data-udel=\"u-parent2\"]')")
         d = await db(pg)
@@ -147,7 +169,7 @@ async def main():
               and not any(x['child_id'] == 'k-seed' for x in d['progress']))
         await pg.set_viewport_size({'width': 390, 'height': 844})
         await pg.screenshot(path=os.path.join(HERE, 'admin_accounts_390.png'), full_page=True)
-        await pg.click('#ac-out'); await pg.click('.modal button:has-text("Tancar sessió")')
+        await to_account(pg); await pg.click('#ac-out'); await pg.click('.modal button:has-text("Tancar sessió")')
         await ctx.close()
 
         # La família nova entra amb el correu i la contrasenya nous; no veu la secció d'administració
@@ -157,7 +179,7 @@ async def main():
         await pg.wait_for_selector('.world-card')
         check('new family can sign in', await pg.evaluate('OM.cloud.user && OM.cloud.user.email') == 'familia.nova@exemple.cat')
         await to_account(pg); await pg.wait_for_selector('#ac-out')
-        check('family has no account admin', await pg.locator('#admu-load, #addacc').count() == 0)
+        check('family has no account admin', await pg.locator('.ptab[data-t="admin"], #addacc, #ac-adm').count() == 0)
         r = await pg.evaluate("OM.cloud.adminUsers('delete', { id: 'u-parent1', confirm: 'ELIMINAR' }).then(() => 'ok', (e) => e.message)")
         check('function refuses delete by non-admin', 'administrador' in r, r)
         r = await pg.evaluate("OM.cloud.adminUsers('list').then(() => 'ok', (e) => e.message)")

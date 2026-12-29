@@ -50,7 +50,7 @@ async def main():
             await pg.wait_for_timeout(600); await pg.screenshot(path='feel_' + uid + '.png')
             check(uid + ': l\'exercici es mostra', await pg.evaluate("!!(OM._dbg && OM._dbg.ex)"))
         # Pares: curs de cada món
-        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.wait_for_selector('select[data-agrade]')
+        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings', group: 'all' })"); await pg.wait_for_selector('select[data-agrade]')
         await pg.locator('select[data-agrade="read"]').scroll_into_view_if_needed(); await pg.wait_for_timeout(200)
         await pg.screenshot(path='feel_parents_worlds.png')
         for w, h in [(1180, 820), (820, 1180), (390, 844)]:

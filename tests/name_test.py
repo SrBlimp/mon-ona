@@ -38,7 +38,7 @@ async def main():
         await pg.keyboard.press('Enter'); await pick_grade(pg)
         await pg.click('#btn-parents'); await pg.wait_for_selector('#pin-in'); await pg.wait_for_timeout(150)
         await pg.keyboard.type('1234'); await pg.keyboard.press('Enter'); await pg.wait_for_selector('.ptabs')
-        await pg.click('.ptab[data-t="settings"]'); await pg.wait_for_selector('#s-name')
+        await pg.click('.ptab[data-t="settings"]'); await pg.click('[data-sg="all"]'); await pg.wait_for_selector('#s-name')
         await pg.fill('#s-name', 'Martina'); await pg.press('#s-name', 'Tab'); await pg.select_option('#s-gender', 'f'); await pg.wait_for_timeout(400)
         await pg.screenshot(path='name_settings.png')
         print('after settings:', await pg.evaluate("OM.store.state.profile"), await pg.title())

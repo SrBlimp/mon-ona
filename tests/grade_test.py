@@ -135,7 +135,7 @@ async def main():
         check('3r: surten els mons amb parades de 2n per repassar (no el de les emocions, que acaba a 2n)', cards == ['read', 'math', 'en', 'logic', 'sci', 'soc', 'art', 'abac'], str(cards))
 
         # 9) Pares → Configuració: canviar el curs
-        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.wait_for_selector('#s-grade')
+        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings', group: 'all' })"); await pg.wait_for_selector('#s-grade')
         await pg.select_option('#s-grade', 'i5'); await pg.wait_for_timeout(300)
         check('Pares: el curs es canvia a I5', await pg.evaluate("OM.store.state.profile.grade") == 'i5')
         await pg.select_option('select[data-agrade="math"]', 'p1'); await pg.wait_for_timeout(200)

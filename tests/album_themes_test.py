@@ -82,7 +82,7 @@ async def main():
         await pg.set_viewport_size({'width': 1512, 'height': 945})
 
         # Pares → Configuració → Àlbum
-        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.wait_for_selector('.alb-theme')
+        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings', group: 'all' })"); await pg.wait_for_selector('.alb-theme')
         check('pares: hi ha el camp «Àlbum» amb tema futbol', await pg.input_value('#s-albtheme') == 'football' and await pg.locator('.at-team:not([hidden])').count() == 1)
         for q, exp in (('periquitos', 'bcn-wb'), ('bètics', 'sev-gw'), ('andorra', 'and'), ('matalassers', 'mad-rw')):
             await pg.fill('#s-teamq', q); await pg.wait_for_timeout(80)

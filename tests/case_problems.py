@@ -36,7 +36,7 @@ async def main():
         print('r-case lowercase kept:', await tt('.lower'))
         await pg.evaluate("OM.ui.startUnit(OM.curriculum.unit('m-problems1'))"); await pg.wait_for_timeout(500)
         await pg.screenshot(path='case_problem_upper.png')
-        await pg.evaluate("OM.ui.go('parents', {ok: true, tab: 'settings'})"); await pg.wait_for_timeout(400)
+        await pg.evaluate("OM.ui.go('parents', {ok: true, tab: 'settings', group: 'all'})"); await pg.wait_for_timeout(400)
         print('parents panel:', await tt('.pbody h2'), '| topbar title:', await tt('#tb-title'))
         await pg.screenshot(path='case_parents.png')
         await pg.evaluate("OM.store.change(s => { s.settings.letterCase = 'lower'; }); OM.ui.go('home')"); await pg.wait_for_timeout(300)

@@ -126,7 +126,7 @@ async def main():
         await pg.evaluate("OM.practice.setFrom('abac', 0); OM.practice.placement('abac')"); await solve_one(pg, True); await solve_one(pg); await solve_one(pg, True); await solve_one(pg)
         await pg.wait_for_selector('.placed'); r = await pg.evaluate(state)
         check('prova de nivell fallada al principi: res canvia', r['from'] == '' and r['open'] == ['ab-zero'] and 'principi' in (await pg.inner_text('.placed')).lower(), str(r))
-        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.select_option('#s-abfrom', '3')
+        await pg.evaluate("OM.ui.go('parents', { ok: true, tab: 'settings', group: 'all' })"); await pg.select_option('#s-abfrom', '3')
         r = await pg.evaluate(state); check('pares: el camí comença a l\'etapa 4', r['from'] == 'ab-f10' and r['next'] == 'ab-f10', str(r))
         await pg.select_option('#s-abfrom', '0'); r = await pg.evaluate(state); check('pares: torna al principi', r['from'] == '' and r['open'] == ['ab-zero'], str(r))
         await pg.evaluate("OM.store.change(s => { s.mastery = {}; s.history = []; }, { now: true })")
@@ -239,7 +239,7 @@ async def main():
         check('2n error: brillen les boles', await pg.locator('.ab-bead.glow').count() > 0)
         await pg.click('.ab-btns .ok'); check('3r error: es mostra la solució', await pg.evaluate("OM._dbg.w._ab.get() === OM._dbg.ex.answer"))
         # 7. Pares
-        await pg.evaluate("OM.store.change(s => { s.profile.grade = 'i4'; }); OM.ui.go('parents', { ok: true, tab: 'settings' })"); await pg.check('#s-abac')
+        await pg.evaluate("OM.store.change(s => { s.profile.grade = 'i4'; }); OM.ui.go('parents', { ok: true, tab: 'settings', group: 'all' })"); await pg.check('#s-abac')
         check('Pares: l\'opció activa l\'àbac a I4', await pg.evaluate("OM.curriculum.areas().includes('abac')"))
         check('Pares: sense curs per a l\'àbac', await pg.locator('select[data-agrade="abac"]').count() == 0)
         await pg.evaluate("OM.ui.go('trophies', { world: 'abac' })"); await pg.wait_for_timeout(300); check('àlbum: set pàgines plenes', await pg.locator('.alb-page.full').count() == 7, str(await pg.locator('.alb-page.full').count()))

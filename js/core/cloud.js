@@ -290,10 +290,16 @@
       const { error } = await c.auth.signInWithPassword({ email, password });
       if (error) {
         this._checkBannedHere(error, email);
-        if (isNetError(error)) throw new Error('Per recuperar el PIN cal connexió a Internet.');
+        if (isNetError(error)) throw new Error('Per comprovar la contrasenya cal connexió a Internet.');
         throw new Error(/invalid login/i.test(error.message) ? 'Contrasenya incorrecta.' : friendlyError(error));
       }
       c.auth.signOut({ scope: 'local' }).catch(() => {});   // que no quedi com un dispositiu més a la llista
+    },
+    /** v2.30: canvia la contrasenya del compte obert. Abans es comprova l'actual: la sessió dura mesos i el dispositiu el fa servir un infant. */
+    async changePassword(current, next) {
+      await this.checkPassword(this.user.email, current);
+      const { error } = await this.client.auth.updateUser({ password: next });
+      if (error) throw new Error(/different from the old/i.test(error.message) ? 'La contrasenya nova ha de ser diferent de l\'actual.' : isNetError(error) ? 'Per canviar la contrasenya cal connexió a Internet.' : friendlyError(error));
     },
     /* v2.17: sessions obertes del compte en altres dispositius.
      * Tancar-les totes alhora ho fa Supabase Auth directament (`scope: 'others'`).

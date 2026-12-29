@@ -157,11 +157,11 @@
     },
     /** Taula de l'informe d'un món (per al panell de pares i per a l'administrador). */
     reportHtml(rep) {
-      const row = (r) => '<tr class="' + (r.plays ? '' : 'off') + '"><td>' + U.esc(r.icon + ' ' + r.title) + '</td><td class="r">' + r.plays + '</td><td class="r">' + (r.plays ? '★'.repeat(r.stars) || '–' : '–') + '</td><td class="r">' + (r.level || '–') +
-        '</td><td class="r">' + r.n + '</td><td class="r">' + P.pct(r) + '</td><td class="r">' + r.hints + '</td><td class="r">' + r.errors + '</td><td class="r">' + P.mins(r.dur) + '</td><td class="r">' + (r.last ? U.fmtDate(r.last) : '–') + '</td></tr>';
+      const row = (r) => '<tr class="' + (r.plays ? '' : 'off') + '"><td>' + U.esc(r.icon + ' ' + r.title) + '</td>' + [['Partides', r.plays], ['Estrelles', (r.plays && '★'.repeat(r.stars)) || '–'], ['Nivell', r.level || '–'], ['Exercicis', r.n], ['1r intent', P.pct(r)], ['Pistes', r.hints], ['Errors', r.errors], ['Temps', P.mins(r.dur)], ['Última', r.last ? U.fmtDate(r.last) : '–']]
+        .map(([l, v]) => '<td class="r" data-l="' + l + '">' + v + '</td>').join('') + '</tr>';
       let html = '', g = null;
       rep.rows.forEach((r) => { if (r.group !== g) { g = r.group; html += '<tr class="rep-g"><th colspan="10">' + U.esc(g) + '</th></tr>'; } html += row(r); });
-      return '<p class="rep-sum">' + P.summary(rep) + '</p>' + (rep.rows.length ? '<div class="scroll"><table class="tbl rep"><thead><tr><th>Parada</th><th class="r">Partides</th><th class="r">★</th><th class="r">Nivell</th><th class="r">Exercicis</th><th class="r">1r intent</th>' +
+      return '<p class="rep-sum">' + P.summary(rep) + '</p>' + (rep.rows.length ? '<div class="scroll"><table class="tbl cards rep"><thead><tr><th>Parada</th><th class="r">Partides</th><th class="r">★</th><th class="r">Nivell</th><th class="r">Exercicis</th><th class="r">1r intent</th>' +
         '<th class="r">Pistes</th><th class="r">Errors</th><th class="r">Temps</th><th class="r">Última</th></tr></thead><tbody>' + html + '</tbody></table></div>' : '');
     },
     /** CSV (separat per punt i coma) d'un o més infants: [{ who, reps }]. */

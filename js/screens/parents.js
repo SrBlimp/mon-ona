@@ -1,4 +1,5 @@
-/* Panell per als pares: estadístiques, configuració, veus i còpies de seguretat.
+/* Panell per als pares: menú, configuració, compte i infants, veus, còpies de seguretat i privacitat.
+ * El progrés de l'infant és a parents-progress.js i l'administració, a admin.js (v2.30).
  * El PIN és una barrera infantil, no un mecanisme de seguretat. */
 (function () {
   'use strict';
@@ -6,52 +7,7 @@
   const U = OM.util;
   const C = () => OM.curriculum;
   const AREAS = OM.curriculum.AREAS;
-  const COL = { read: '#1fa36b', math: '#f08c1a', en: '#2f7cf6', logic: '#8b5cf6', feel: '#0fa39a', sci: '#0891b2', soc: '#c2410c', robot: '#4f46e5', art: '#db2777', abac: '#0f766e', play: '#ec4899' };
-  const NAME = { read: 'Lectura', math: 'Matemàtiques', en: 'Anglès', logic: 'Lògica', feel: 'Emocions', sci: 'Ciència', soc: 'Gent i llocs', robot: 'Robots', art: 'Art i música', abac: 'Àbac', play: 'Repte i jocs' };
-  /* v2.2: desplegable de cursos (I3 ... 6è); `first` = opció inicial opcional [valor, text]. */
-  const gradeOptions = (sel, first) => (first ? '<option value="' + first[0] + '"' + (!sel ? ' selected' : '') + '>' + first[1] + '</option>' : '') +
-    C().GRADES.map((g) => '<option value="' + g + '"' + (sel === g ? ' selected' : '') + '>' + C().GRADE_LONG[g] + '</option>').join('');
-  const gradeName = (g) => (g && C().GRADE_NAME[g]) || '—';
-
-  /* v2.14.1: resum de la configuració d'un infant per a la llista d'administració (només lectura).
-   * `k` = { profile, settings, pet, app } de cloud.adminSettings (undefined si encara no té progrés al núvol). */
-  function kidConfig(k, err) {
-    if (!k) return '<span class="muted small">' + (err ? 'Configuració no disponible.' : 'Encara no ha desat res al núvol: es fa servir la configuració inicial.') + '</span>';
-    const s = k.settings || {}, p = k.pet || {}, A = OM.albumArt;
-    const chip = (t, cls, title) => '<span class="chip' + (cls ? ' ' + cls : '') + '"' + (title ? ' title="' + U.esc(title) + '"' : '') + '>' + t + '</span>';
-    const out = [];
-    // Drac: nom amb l'article (en Marrac, la Flama, l'Ària)
-    const pn = String(p.name || 'Marrac');
-    const pa = /^[aeiouàèéíòóúh]/i.test(pn) ? 'l\'' + pn : (p.gender === 'f' ? 'la ' : 'en ') + pn;
-    out.push(chip('🐉 ' + U.esc(pa) + (p.gender === 'f' ? ' (dragona)' : ''), 'mid', 'Nom de la mascota'));
-    // Àlbum (v2.14)
-    const th = (A && A.THEMES.includes(s.albumTheme)) ? s.albumTheme : 'classic';
-    let alb = { classic: '📒 Àlbum: adhesius', heroes: '🦸 Àlbum: superherois', football: '⚽ Àlbum: futbol' }[th];
-    if (th === 'football') {
-      const t = A ? A.team(s.team || 'g-green') : null;
-      const tn = String(s.teamName || '').trim();
-      alb += ' · ' + U.esc(tn ? tn + (t ? ' (' + A.teamLabel(t) + ')' : '') : (t ? A.teamLabel(t) + (t.nick ? ', ' + t.nick : '') : s.team || ''));
-    }
-    out.push(chip(alb, 'mid', 'Tema de l\'àlbum'));
-    // Idioma i lectura
-    out.push(chip(s.fumetLang === 'en' ? '💬 El drac parla en anglès' : '💬 El drac parla en català', '', 'Idioma de la mascota'));
-    if (s.fumetLang !== 'en') out.push(chip('🗽 Món de l\'anglès: ' + ({ ca: 'instruccions en català', en: 'instruccions en anglès' }[s.enInstr] || 'instruccions automàtiques'), '', 'Idioma de les instruccions al món de l\'anglès'));
-    out.push(chip('🔤 ' + ({ upper: 'Lletra de pal', lower: 'Majúscules i minúscules' }[s.letterCase] || 'Lletra automàtica'), '', 'Tipus de lletra'));
-    // Cursos i parades (només si no són els valors per defecte)
-    const ag = s.areaGrade || {};
-    const agl = Object.keys(ag).filter((a) => ag[a] && NAME[a]).map((a) => NAME[a] + ': ' + gradeName(ag[a]));
-    if (agl.length) out.push(chip('🎓 ' + U.esc(agl.join(' · ')), 'warn', 'Curs diferent en alguns mons'));
-    if (s.showAbac) out.push(chip('🧮 Món de l\'àbac activat', '', 'També a I3 i I4'));
-    if (s.showNext) out.push(chip('🚀 Reptes del curs següent', 'warn'));
-    if (s.unlockAll) out.push(chip('🔓 Totes les parades obertes', 'warn'));
-    if (Array.isArray(s.disabled) && s.disabled.length) out.push(chip('🚫 ' + s.disabled.length + (s.disabled.length === 1 ? ' parada desactivada' : ' parades desactivades'), 'warn'));
-    if (+s.maxDailyMinutes > 0) out.push(chip('⏱️ Màxim ' + (+s.maxDailyMinutes) + ' min al dia', 'warn'));
-    if (s.autoInstructions === false) out.push(chip('🔇 Sense instruccions automàtiques', 'warn'));
-    if (s.speechRecognition) out.push(chip('🎤 Reconeixement de veu', 'warn'));
-    if (k.app) out.push(chip('v' + U.esc(String(k.app)), '', 'Versió de l\'aplicació amb què ha desat'));
-    return '<div class="chips">' + out.join('') + '</div>';
-  }
-
+  const { NAME, gradeOptions, gradeName, kpi, busy, chips, norm, ago, offerText, buildCSV } = OM.parentsView;
   /* ---------- Accés amb PIN ---------- */
   async function askPin() {
     const st = OM.store.state.settings;
@@ -101,96 +57,6 @@
     if (pin === st.pin || (m && +m === prod)) return true;
     OM.ui.toast('PIN incorrecte');
     return false;
-  }
-
-  /* ---------- Gràfics SVG senzills ---------- */
-  function barChart(rows, keys, opts) {
-    opts = opts || {};
-    const W = 640, H = 220, P = { l: 40, r: 10, t: 14, b: 34 };
-    const max = Math.max(1, ...rows.map((r) => keys.reduce((a, k) => a + (r.v[k] || 0), 0)));
-    const nice = Math.ceil(max / 5) * 5 || 5;
-    const bw = (W - P.l - P.r) / rows.length;
-    let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + U.esc(opts.label || '') + '">';
-    for (let i = 0; i <= 4; i++) { const y = P.t + (H - P.t - P.b) * (1 - i / 4); s += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y + '" y2="' + y + '" class="grid"/><text x="' + (P.l - 6) + '" y="' + (y + 4) + '" class="ax" text-anchor="end">' + Math.round(nice * i / 4) + '</text>'; }
-    rows.forEach((r, i) => {
-      let y = H - P.b;
-      keys.forEach((k) => {
-        const v = r.v[k] || 0; if (!v) return;
-        const h = (v / nice) * (H - P.t - P.b);
-        y -= h;
-        s += '<rect x="' + (P.l + i * bw + bw * 0.15) + '" y="' + y + '" width="' + bw * 0.7 + '" height="' + h + '" fill="' + COL[k] + '" rx="3"><title>' + U.esc(r.label + ' · ' + NAME[k] + ': ' + Math.round(v) + (opts.unit || '')) + '</title></rect>';
-      });
-      if (rows.length <= 14 || i % 2 === 0) s += '<text x="' + (P.l + i * bw + bw / 2) + '" y="' + (H - 12) + '" class="ax" text-anchor="middle">' + U.esc(r.label) + '</text>';
-    });
-    return s + '</svg>';
-  }
-  function lineChart(points, opts) {
-    opts = opts || {};
-    const W = 640, H = 200, P = { l: 40, r: 10, t: 14, b: 30 };
-    const n = points.length;
-    let s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + U.esc(opts.label || '') + '">';
-    for (let i = 0; i <= 4; i++) { const y = P.t + (H - P.t - P.b) * (1 - i / 4); s += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y + '" y2="' + y + '" class="grid"/><text x="' + (P.l - 6) + '" y="' + (y + 4) + '" class="ax" text-anchor="end">' + (i * 25) + '%</text>'; }
-    const X = (i) => P.l + (n <= 1 ? 0 : (i / (n - 1)) * (W - P.l - P.r)), Y = (v) => P.t + (1 - v / 100) * (H - P.t - P.b);
-    const valid = points.map((p, i) => [i, p]).filter(([, p]) => p.v != null);
-    if (valid.length) {
-      s += '<path class="line" d="' + valid.map(([i, p], k) => (k ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ') + '"/>';
-      valid.forEach(([i, p]) => { s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="4" class="dot"><title>' + U.esc(p.label + ': ' + Math.round(p.v) + '%') + '</title></circle>'; });
-    }
-    points.forEach((p, i) => { if (i % Math.ceil(n / 8) === 0) s += '<text x="' + X(i) + '" y="' + (H - 10) + '" class="ax" text-anchor="middle">' + U.esc(p.label) + '</text>'; });
-    return s + '</svg>';
-  }
-  function heatmap(weeks) {
-    const daily = OM.store.state.stats.daily;
-    const today = new Date(); today.setHours(12);
-    const start = new Date(today); start.setDate(start.getDate() - (weeks * 7 - 1) - ((today.getDay() + 6) % 7 === 6 ? 0 : 0));
-    // Alineem a dilluns
-    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-    let s = '<div class="heat" style="--w:' + (weeks + 1) + '">';
-    ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg'].forEach((d) => { s += '<span class="hl">' + d + '</span>'; });
-    const d = new Date(start);
-    const cells = [];
-    while (d <= today) {
-      const k = U.dayKey(d), rec = daily[k];
-      const ms = rec ? Object.values(rec.ms).reduce((a, b) => a + b, 0) : 0;
-      const m = Math.round(ms / 60000);
-      const lvl = m === 0 ? 0 : m < 5 ? 1 : m < 12 ? 2 : m < 25 ? 3 : 4;
-      cells.push({ dow: (d.getDay() + 6) % 7, html: '<span class="hc l' + lvl + '" title="' + k + ': ' + m + ' min"></span>' });
-      d.setDate(d.getDate() + 1);
-    }
-    // Disposició per columnes (setmanes)
-    s += '<div class="hgrid">' + cells.map((c) => c.html).join('') + '</div></div>';
-    return s;
-  }
-
-  /* ---------- Agregacions ---------- */
-  function sumDays(keys) {
-    const d = OM.store.state.stats.daily, out = { en: 0, math: 0, read: 0, logic: 0, feel: 0, sci: 0, soc: 0, robot: 0, art: 0, abac: 0, play: 0, acts: 0, ex: 0, first: 0 };
-    keys.forEach((k) => { const r = d[k]; if (!r) return; Object.keys(r.ms).forEach((a) => { out[a] = (out[a] || 0) + r.ms[a]; }); out.acts += r.acts; out.ex += r.ex; out.first += r.first; });
-    out.total = AREAS.reduce((t, a) => t + (out[a] || 0), 0) + out.play;
-    return out;
-  }
-  function lastDays(n) { const out = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); out.push(U.dayKey(d)); } return out; }
-
-  function csvEscape(v) { v = String(v == null ? '' : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-  function buildCSV() {
-    const s = OM.store.state;
-    const rows = [['data', 'hora', 'area', 'activitat', 'tipus', 'concepte', 'nivell', 'durada_s', 'exercicis', 'encerts_primer_intent', 'pistes', 'errors', 'estrelles']];
-    s.history.forEach((h) => {
-      const d = new Date(h.t), u = C().unit(h.unit);
-      rows.push([U.dayKey(d), d.toTimeString().slice(0, 5), NAME[h.area] || h.area, u ? u.title : OM.practice.extraName(h.unit) || h.unit, h.kind, h.concept, h.lv || '', Math.round(h.dur / 1000), h.n, h.first, h.hints, h.errors, h.stars]);
-    });
-    rows.push([]);
-    rows.push(['dia', 'minuts_lectura', 'minuts_matematiques', 'minuts_angles', 'minuts_logica', 'minuts_emocions', 'minuts_ciencia', 'minuts_gent_i_llocs', 'minuts_robots', 'minuts_art_i_musica', 'minuts_abac', 'minuts_jocs', 'activitats', 'exercicis', 'encerts_primer_intent', 'pistes', 'errors']);
-    Object.keys(s.stats.daily).sort().forEach((k) => { const r = s.stats.daily[k]; rows.push([k, (r.ms.read / 60000).toFixed(1), (r.ms.math / 60000).toFixed(1), (r.ms.en / 60000).toFixed(1), ((r.ms.logic || 0) / 60000).toFixed(1), ((r.ms.feel || 0) / 60000).toFixed(1), ((r.ms.sci || 0) / 60000).toFixed(1), ((r.ms.soc || 0) / 60000).toFixed(1), ((r.ms.robot || 0) / 60000).toFixed(1), ((r.ms.art || 0) / 60000).toFixed(1), ((r.ms.abac || 0) / 60000).toFixed(1), ((r.ms.play || 0) / 60000).toFixed(1), r.acts, r.ex, r.first, r.hints, r.errors]); });
-    rows.push([]);
-    rows.push(['concepte', 'nivell', 'domini_%', 'exercicis', 'primer_intent', 'amb_pistes', 'no_resolts', 'estat']);
-    Object.entries(s.mastery).forEach(([k, m]) => rows.push([k, m.level, Math.round(m.p * 100), m.n, m.first, m.hinted, m.fails, OM.adaptive.status(k)]));
-    return '﻿' + rows.map((r) => r.map(csvEscape).join(';')).join('\n');
-  }
-
-  async function offerText(title, text, filename) {
-    await OM.ui.modal({ title, cls: 'wide', html: '<p>Si la descàrrega no ha començat (per exemple, dins de la previsualització), copieu aquest text i deseu-lo en un fitxer <code>' + U.esc(filename) + '</code>.</p><textarea class="copybox" readonly>' + U.esc(text) + '</textarea>',
-      buttons: [{ label: '📋 Copiar', value: 'copy' }, { label: 'Tancar', value: true, cls: 'primary' }], onOpen: (ov) => { const b = ov.querySelector('[data-i="0"]'); b.onclick = (e) => { e.stopPropagation(); try { navigator.clipboard.writeText(text).then(() => OM.ui.toast('Copiat!')); } catch (er) { ov.querySelector('textarea').select(); document.execCommand('copy'); OM.ui.toast('Copiat!'); } }; } });
   }
 
   /* ---------- Ajuda per configurar les veus (v2.25: iPad i iPhone, Android, Mac i Windows) ----------
@@ -295,6 +161,8 @@
   }
 
   /* ---------- Panell ---------- */
+  let viewFrom = null;   // v2.30: mentre es consulta un infant, d'on es venia i qui és (si és del compte)
+  let setG = 'kid';      // grup obert de la Configuració
   OM.screens.parents = {
     noMascot: true,
     render(root, p) {
@@ -305,25 +173,53 @@
       }
       let tab = p.tab || 'summary';
       OM.ui.setTitle('👪 Panell per als pares');
-      const viewing = OM.store.readOnly;
-      const TABS = viewing
-        ? [['summary', '📊 Resum'], ['concepts', '🧠 Conceptes'], ['stops', '🧭 Parades'], ['history', '🗓️ Historial']]
-        : [['summary', '📊 Resum'], ['concepts', '🧠 Conceptes'], ['stops', '🧭 Parades'], ['history', '🗓️ Historial'], ['settings', '⚙️ Configuració'], ['goals', '🎯 Premis'], ['account', '☁️ Compte i infants'], ['voices', '🗣️ Veus'], ['backup', '💾 Còpies de seguretat'], ['about', 'ℹ️ Privacitat']];
-      if (!TABS.some(([k]) => k === tab)) tab = 'summary';
+      const viewing = OM.store.readOnly, cl = OM.cloud;
+      if (!viewing) viewFrom = null;
+      const manages = !viewing && cl.configured && cl.signedIn && !cl.expired && (cl.isAdmin || cl.isManager);
+      // v2.30: el menú, per grups. L'administració té pestanya pròpia.
+      const GROUPS = [['Progrés', [['summary', '📊 Resum'], ['concepts', '🧠 Conceptes'], ['stops', '🧭 Parades'], ['history', '🗓️ Historial']]]].concat(viewing ? [] : [
+        ['Ajustos', [['settings', '⚙️ Configuració'], ['goals', '🎯 Premis'], ['voices', '🗣️ Veus']]],
+        ['Família', [['account', '☁️ Compte i infants'], ['backup', '💾 Còpies de seguretat'], ['about', 'ℹ️ Privacitat']]],
+      ], manages ? [['Administració', [['admin', '🛡️ Administració']]]] : []);
+      const TABS = GROUPS.flatMap(([, l]) => l);
+      if (!TABS.some(([k]) => k === tab)) tab = viewing || tab !== 'admin' ? 'summary' : 'account';
       let offCloud = null;
+      /** Obre el progrés d'un infant només per mirar-lo; en sortir es torna a la pestanya d'on es venia. */
+      const view = (state, label, id) => { viewFrom = { tab: viewing && viewFrom ? viewFrom.tab : tab, id: id || '' }; OM.parentsView.reset(); OM.store.view(state, label); OM.ui.go('parents', { ok: true, tab: 'summary' }); };
+      const endView = (to) => { const back = to || (viewFrom && viewFrom.tab) || 'account'; OM.store.endView(); OM.parentsView.reset(); OM.ui.go('parents', { ok: true, tab: back }); };
+      const viewChild = async (id) => { const kid = cl.children.find((c) => c.id === id), st = await cl.fetchForView(id); if (!st) throw new Error('Aquest infant encara no té progrés al núvol.'); view(st, kid.name, id); };
+      /** Els infants del compte, per passar d'un a l'altre des de qualsevol pestanya de progrés. */
+      function kidBar() {
+        const kids = cl.configured && cl.signedIn ? cl.children : [], linked = cl.linkedChildId(), cur = viewing ? viewFrom && viewFrom.id : linked;
+        if (kids.length < 2 || !kids.some((c) => c.id === cur) || !GROUPS[0][1].some(([k]) => k === tab)) return '';
+        return chips('kid', kids.map((c) => [c.id, (c.gender === 'm' ? '👦 ' : '👧 ') + U.esc(c.name)]), cur);
+      }
       function draw() {
-        root.innerHTML = '<div class="parents"><nav class="ptabs">' + TABS.map(([k, l]) => '<button class="ptab ' + (k === tab ? 'on' : '') + '" data-t="' + k + '">' + l + '</button>').join('') +
+        const btn = ([k, l]) => '<button class="ptab ' + (k === tab ? 'on' : '') + '" data-t="' + k + '"' + (k === tab ? ' aria-current="page"' : '') + '>' + l + '</button>';
+        root.innerHTML = '<div class="parents"><nav class="ptabs" aria-label="Panell per als pares"><button class="pt-cur" aria-expanded="false"><span>' + TABS.find(([k]) => k === tab)[1] + '</span><span>☰ Menú</span></button><div class="pt-list">' +
+          GROUPS.map(([g, l]) => '<div class="pt-g">' + (l.length > 1 ? '<h4>' + g + '</h4>' : '') + l.map(btn).join('') + '</div>').join('') + '</div>' +
           (viewing ? '<button class="ptab exit" data-t="endview">↩ Sortir de la consulta</button>' : '<button class="ptab exit" data-t="exit">↩ Tornar al joc</button>') + '</nav><section class="pbody"></section></div>';
+        const nav = U.$('.ptabs', root), cur = U.$('.pt-cur', nav);
+        cur.onclick = () => cur.setAttribute('aria-expanded', String(nav.classList.toggle('open')));
         U.$$('.ptab', root).forEach((b) => { b.onclick = () => {
           if (b.dataset.t === 'exit') return OM.ui.go('home');
-          if (b.dataset.t === 'endview') { OM.store.endView(); return OM.ui.go('parents', { ok: true, tab: 'account' }); }
-          tab = b.dataset.t; draw();
+          if (b.dataset.t === 'endview') return endView();
+          go(b.dataset.t);
         }; });
         const body = U.$('.pbody', root);
         if (offCloud) { offCloud(); offCloud = null; }
-        ({ summary, concepts, stops, history, settings, goals: OM.bonus.parentsGoals, account, voices, backup, about })[tab](body);
-        if (viewing) body.insertAdjacentHTML('afterbegin', '<p class="viewbanner">👀 Consulta (només lectura): <b>' + U.esc(OM.store.viewLabel) + '</b></p>');
+        const PV = OM.parentsView, ctx = { promoBox, bindPromo, go, view };
+        ({ summary: PV.summary, concepts: PV.concepts, stops: PV.stops, history: PV.history, settings, goals: OM.bonus.parentsGoals, account, voices, backup, about, admin: OM.admin.render })[tab](body, ctx);
+        const bar = document.createElement('div');   // fora de `body`: les pestanyes que es redibuixen soles no l'esborren
+        bar.className = 'pkids';
+        bar.innerHTML = kidBar() + (viewing ? '<p class="viewbanner">👀 Consulta (només lectura): <b>' + U.esc(OM.store.viewLabel) + '</b></p>' : '');
+        body.before(bar);
+        U.$$('[data-kid]', bar).forEach((x) => { x.onclick = () => {
+          if (x.classList.contains('on')) return;
+          if (x.dataset.kid === cl.linkedChildId()) endView(tab); else busy(x, () => viewChild(x.dataset.kid));
+        }; });
       }
+      function go(t) { tab = t; draw(); window.scrollTo(0, 0); }
 
       /* v2.28: propostes de curs dels mons on s'ha superat tota la prova de nivell */
       const promoBox = () => AREAS.filter((a) => OM.practice.promo(a)).map((a) => {
@@ -342,194 +238,78 @@
         U.$$('[data-promono]', b).forEach((x) => { x.onclick = () => answer(x.dataset.promono, false); });
       };
 
-      function summary(b) {
-        const s = OM.store.state;
-        const today = sumDays([U.dayKey()]), week = sumDays(lastDays(7)), month = sumDays(lastDays(30));
-        const hist = s.history;
-        const n = hist.reduce((a, h) => a + h.n, 0), f = hist.reduce((a, h) => a + h.first, 0);
-        const weeks = [];
-        for (let w = 7; w >= 0; w--) {
-          const keys = []; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - w * 7 - i); keys.push(U.dayKey(d)); }
-          const t = sumDays(keys);
-          const d0 = new Date(); d0.setDate(d0.getDate() - w * 7 - 6);
-          weeks.push({ label: d0.getDate() + '/' + (d0.getMonth() + 1), v: { read: t.read / 60000, math: t.math / 60000, en: t.en / 60000, logic: (t.logic || 0) / 60000, feel: (t.feel || 0) / 60000, sci: (t.sci || 0) / 60000, soc: (t.soc || 0) / 60000, robot: (t.robot || 0) / 60000, art: (t.art || 0) / 60000, abac: (t.abac || 0) / 60000, play: t.play / 60000 } });
-        }
-        const trend = lastDays(30).map((k) => { const r = s.stats.daily[k]; const d = new Date(k + 'T12:00'); return { label: d.getDate() + '/' + (d.getMonth() + 1), v: r && r.ex ? (r.first / r.ex) * 100 : null }; });
-        const recs = OM.adaptive.recommend(6);
-        b.innerHTML = '<h2>Resum de l\'aprenentatge ' + U.esc(OM.deName()) + '</h2>' + promoBox() +
-          '<div class="kpis">' +
-          kpi('Avui', U.fmtMin(today.total)) + kpi('Últims 7 dies', U.fmtMin(week.total)) + kpi('Últims 30 dies', U.fmtMin(month.total)) +
-          kpi('Curs', s.profile.grade ? C().GRADE_LONG[s.profile.grade] : 'Sense triar') + kpi('Parades fetes (' + AREAS.length + ' mons)', AREAS.reduce((t, a) => t + C().worlds[a].units.filter((u) => C().unitProgress(u).plays).length, 0) + ' / ' + AREAS.reduce((t, a) => t + C().worlds[a].units.length, 0)) +
-          kpi('Encerts al primer intent', n ? Math.round((f / n) * 100) + '%' : '—') + kpi('Activitats fetes', hist.length) + kpi('Dies d\'aprenentatge', s.meta.days.length) +
-          kpi('Última sessió', U.fmtDate(s.meta.lastSession)) + kpi('Última còpia exportada', s.meta.lastExport ? U.fmtDate(s.meta.lastExport) : '⚠️ Mai') + '</div>' +
-          '<div class="areas">' + AREAS.map((a) => {
-            const units = C().units(a), done = units.filter((u) => C().unitProgress(u).plays).length;
-            const lv = OM.adaptive.areaLevel(a), mp = OM.adaptive.areaMastery(a);
-            const cs = C().concepts(a).map((u) => OM.adaptive.status(u.concept));
-            return '<div class="acard" style="--c:' + COL[a] + '"><h3>' + C().worlds[a].icon + ' ' + NAME[a] + '</h3>' +
-              '<p>Nivell mitjà <b>' + lv.toFixed(1).replace('.', ',') + '</b> / 5 · Domini <b>' + Math.round(mp * 100) + '%</b></p>' +
-              '<div class="meter"><i style="width:' + Math.round((done / Math.max(1, units.length)) * 100) + '%"></i></div><p class="muted">' + done + ' de ' + units.length + ' parades del mapa · ' + U.fmtMin(month[a] || 0) + ' els últims 30 dies</p>' +
-              (() => { const hs = hist.filter((h) => h.area === a), nn = hs.reduce((x, h) => x + h.n, 0), ff = hs.reduce((x, h) => x + h.first, 0); return '<p class="muted">Encerts al primer intent: <b>' + (nn ? Math.round((ff / nn) * 100) + '%' : '—') + '</b></p>'; })() +
-              '<p class="chips"><span class="chip ok">' + cs.filter((x) => x === 'assolit').length + ' assolits</span><span class="chip mid">' + cs.filter((x) => x === 'aprenent').length + ' en curs</span><span class="chip warn">' + cs.filter((x) => x === 'reforçar').length + ' a reforçar</span></p></div>';
-          }).join('') + '</div>' +
-          '<div class="charts"><div class="cbox"><h3>Minuts per setmana i àrea</h3>' + barChart(weeks, AREAS.concat(['play']), { unit: ' min', label: 'Minuts per setmana' }) + legend() + '</div>' +
-          '<div class="cbox"><h3>Encerts al primer intent (30 dies)</h3>' + lineChart(trend, { label: 'Encerts al primer intent' }) + '</div></div>' +
-          logicBox() + typesBox() +
-          '<div class="cbox"><h3>Calendari d\'activitat (últimes 20 setmanes)</h3>' + heatmap(20) + '<p class="muted small">Més intens = més minuts aquell dia.</p></div>' +
-          '<div class="cbox"><h3>Recomanacions automàtiques</h3><ul class="recs">' + recs.map((r) => '<li><span class="dot" style="background:' + COL[r.area] + '"></span><b>' + U.esc(r.unit.title) + '</b> (' + NAME[r.area] + ') — ' + U.esc(r.reason) + '</li>').join('') + '</ul>' +
-          weakList() + '</div>';
-        bindPromo(b);
-      }
-      /* Evolució del raonament lògic: encerts per setmana i resultats per família d'activitats. */
-      const LOGIC_GROUPS = [
-        ['Sèries i patrons', ['logic.seqcolor', 'logic.seqshape', 'logic.seqobj', 'logic.seqmix', 'logic.seqerror', 'logic.matrix', 'logic.seqbuild']],
-        ['Classificar', ['logic.sortcolor', 'logic.sortshape', 'logic.sortanimal', 'logic.sort2', 'logic.function']],
-        ['L\'intrús i les regles', ['logic.odd', 'logic.oddrule']],
-        ['Memòria', ['logic.memory', 'logic.gone', 'logic.simon', 'logic.copymem']],
-        ['Històries i causa-efecte', ['logic.story', 'logic.routine', 'logic.cause']],
-        ['Percepció i atenció', ['logic.diff', 'logic.hidden', 'logic.shadow']],
-        ['Espai i construcció', ['logic.copy', 'logic.symmetry', 'logic.rotate', 'logic.cubes', 'logic.tangram', 'logic.puzzle', 'logic.piece', 'logic.orient', 'logic.lr']],
-        ['Raonament i deducció', ['logic.deduce', 'logic.analogy', 'logic.relate', 'logic.sudoku']],
-        ['Programació i recorreguts', ['logic.code', 'logic.route', 'logic.maze', 'logic.lrmaze']],
-      ];
-      function groupRow(label, concepts) {
-        const s = OM.store.state;
-        const hs = s.history.filter((h) => concepts.includes(h.concept));
-        const nn = hs.reduce((x, h) => x + h.n, 0), ff = hs.reduce((x, h) => x + h.first, 0);
-        const ms = concepts.map((k) => s.mastery[k]).filter(Boolean);
-        const lv = ms.length ? ms.reduce((x, m) => x + m.level, 0) / ms.length : 0;
-        const st = concepts.map((k) => (s.mastery[k] ? OM.adaptive.status(k) : '')).filter(Boolean);
-        return '<tr><td>' + U.esc(label) + '</td><td>' + hs.length + '</td><td>' + (nn ? Math.round((ff / nn) * 100) + '%' : '—') + '</td><td>' + (lv ? lv.toFixed(1).replace('.', ',') : '—') + '</td><td>' +
-          (st.length ? (st.includes('reforçar') ? '<span class="chip warn">a reforçar</span>' : st.every((x) => x === 'assolit') ? '<span class="chip ok">assolit</span>' : '<span class="chip mid">en curs</span>') : '<span class="muted">encara no</span>') + '</td></tr>';
-      }
-      function logicBox() {
-        const s = OM.store.state;
-        const pts = [];
-        for (let w = 7; w >= 0; w--) {
-          const t1 = Date.now() - w * 7 * 864e5, t0 = t1 - 7 * 864e5;
-          const hs = s.history.filter((h) => h.area === 'logic' && h.t > t0 && h.t <= t1);
-          const nn = hs.reduce((x, h) => x + h.n, 0), ff = hs.reduce((x, h) => x + h.first, 0);
-          const d0 = new Date(t0 + 864e5);
-          pts.push({ label: d0.getDate() + '/' + (d0.getMonth() + 1), v: nn ? (ff / nn) * 100 : null });
-        }
-        return '<div class="cbox"><h3>🧩 Evolució del raonament lògic</h3><p class="muted">Encerts al primer intent al món de la lògica, per setmanes. Nivell mitjà actual: <b>' + OM.adaptive.areaLevel('logic').toFixed(1).replace('.', ',') + '</b> / 5.</p>' +
-          lineChart(pts, { label: 'Encerts a lògica per setmana' }) +
-          '<h3>Resultats per tipus d\'activitat de lògica</h3><div class="scroll"><table class="tbl"><thead><tr><th>Tipus</th><th>Activitats</th><th>Encerts al primer intent</th><th>Nivell</th><th>Estat</th></tr></thead><tbody>' +
-          LOGIC_GROUPS.map(([l, cs]) => groupRow(l, cs)).join('') + '</tbody></table></div></div>';
-      }
-      function typesBox() {
-        const s = OM.store.state;
-        const KINDS = [['lesson', 'Lliçons i exercicis'], ['gate', 'Portes (repassos)'], ['story', 'Contes'], ['song', 'Cançons'], ['talk', 'Converses'], ['game', 'Minijocs'], ['daily', 'Repte del dia']];
-        const rows = KINDS.map(([k, label]) => {
-          const hs = s.history.filter((h) => h.kind === k);
-          if (!hs.length) return '';
-          const nn = hs.reduce((x, h) => x + h.n, 0), ff = hs.reduce((x, h) => x + h.first, 0);
-          return '<tr><td>' + label + '</td><td>' + hs.length + '</td><td>' + (nn ? Math.round((ff / nn) * 100) + '%' : '—') + '</td><td>' + U.fmtMin(hs.reduce((x, h) => x + (h.dur || 0), 0)) + '</td></tr>';
-        }).join('');
-        return '<div class="cbox"><h3>Resultats per tipologia d\'activitat (tots els mons)</h3>' + (rows ? '<div class="scroll"><table class="tbl"><thead><tr><th>Tipologia</th><th>Vegades</th><th>Encerts al primer intent</th><th>Temps</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">Encara no hi ha activitats.</p>') + '</div>';
-      }
-      function weakList() {
-        const weak = Object.entries(OM.store.state.mastery).filter(([k]) => OM.adaptive.status(k) === 'reforçar');
-        if (!weak.length) return '<p class="muted">Cap concepte marcat per reforçar ara mateix.</p>';
-        return '<p><b>Conceptes a reforçar:</b> ' + weak.map(([k]) => U.esc(conceptName(k))).join(', ') + '</p>';
-      }
-      const kpi = (l, v) => '<div class="kpi"><span>' + U.esc(l) + '</span><b>' + U.esc(String(v)) + '</b></div>';
-      const legend = () => '<p class="legend">' + AREAS.concat(['play']).map((a) => '<span><i style="background:' + COL[a] + '"></i>' + NAME[a] + '</span>').join('') + '</p>';
-      function conceptName(k) {
-        const u = AREAS.flatMap((a) => C().worlds[a].units).find((x) => x.concept === k && x.kind === 'lesson');
-        if (u) return u.title;
-        return ({ 'en.talk': 'Converses en anglès', 'en.stories': 'Contes i cançons en anglès', 'read.stories': 'Comprensió de contes', 'math.games': 'Jocs de números', 'read.games': 'Jocs de lletres', 'en.games': 'Jocs d\'anglès', 'math.review': 'Repassos (portes)', 'read.review': 'Repassos (portes)', 'en.review': 'Repassos (portes)', 'logic.review': 'Repassos de lògica (portes)' })[k] || k;
-      }
-
-      function concepts(b) {
-        const s = OM.store.state;
-        b.innerHTML = '<h2>Progrés per concepte</h2><p class="muted">Cada concepte té el seu propi nivell (1-5). «Domini» és l\'estimació del motor adaptatiu; «primer intent» compta els exercicis resolts sense pistes ni errors.</p>' +
-          AREAS.map((a) => {
-            const list = C().concepts(a);
-            const extra = Object.keys(s.mastery).filter((k) => k.startsWith(a + '.') && !list.some((u) => u.concept === k));
-            const rows = list.map((u) => [u.concept, u.icon + ' ' + u.title]).concat(extra.map((k) => [k, conceptName(k)]));
-            return '<h3 style="color:' + COL[a] + '">' + C().worlds[a].icon + ' ' + NAME[a] + '</h3><div class="scroll"><table class="tbl"><thead><tr><th>Concepte</th><th>Estat</th><th class="r">Nivell</th><th class="r">Domini</th><th class="r">Exercicis</th><th class="r">Primer intent</th><th class="r">Amb ajuda</th><th>Últim cop</th></tr></thead><tbody>' +
-              rows.map(([k, title]) => {
-                const m = s.mastery[k]; const st = OM.adaptive.status(k);
-                return '<tr><td>' + U.esc(title) + '</td><td><span class="chip ' + ({ assolit: 'ok', aprenent: 'mid', 'reforçar': 'warn', nou: '' })[st] + '">' + st + '</span></td><td class="r">' + (m ? U.esc(m.level) : '—') + '</td><td class="r">' + (m ? Math.round(m.p * 100) + '%' : '—') + '</td><td class="r">' + (m ? U.esc(m.n) : 0) + '</td><td class="r">' + (m && m.n ? Math.round((m.first / m.n) * 100) + '%' : '—') + '</td><td class="r">' + (m ? U.esc(m.hinted + m.fails) : 0) + '</td><td>' + (m && m.lastSeen ? U.fmtDate(m.lastSeen) : '—') + '</td></tr>';
-              }).join('') + '</tbody></table></div>';
-          }).join('') +
-          '<h3>Vocabulari i lletres (repetició espaiada)</h3>' + srsSummary();
-      }
-      function srsSummary() {
-        const s = OM.store.state.srs, today = U.dayNumber();
-        const groups = { 'en:': 'Paraules d\'anglès', 'ca:w:': 'Paraules en català', 'ca:l:': 'Lletres', 'ca:s:': 'Síl·labes' };
-        return '<div class="scroll"><table class="tbl"><thead><tr><th>Grup</th><th class="r">Vistos</th><th class="r">Consolidats (caixa ≥ 4)</th><th class="r">Repassos pendents avui</th></tr></thead><tbody>' +
-          Object.entries(groups).map(([p, n]) => { const it = Object.entries(s).filter(([k, v]) => k.startsWith(p) && v.seen); return '<tr><td>' + n + '</td><td class="r">' + it.length + '</td><td class="r">' + it.filter(([, v]) => v.box >= 4).length + '</td><td class="r">' + it.filter(([, v]) => v.due <= today).length + '</td></tr>'; }).join('') + '</tbody></table></div>';
-      }
-
-      /* v2.22: informe per parades de cada món, amb el que ja es desa (partides, encerts a la primera, pistes, errors i temps). */
-      let repArea = '';
-      function stops(b) {
-        const s = OM.store.state, reps = OM.practice.reports(s), cur = reps.find((r) => r.area === repArea) || reps[0];
-        b.innerHTML = '<h2>Parada per parada</h2><p class="muted small">Què ha fet ' + U.esc(OM.artName()) + ' a cada parada. «1r intent» és el percentatge d\'exercicis encertats a la primera i sense pista; «Nivell», la dificultat (1–5) a què juga ara. També hi surten les pràctiques i les proves de nivell.</p>' +
-          (cur ? '<div class="rep-tabs">' + reps.map((r) => '<button class="btn sm' + (r === cur ? ' primary' : '') + '" data-rep="' + r.area + '">' + r.icon + ' ' + U.esc(NAME[r.area] || r.title) + '</button>').join('') + '</div>' +
-            OM.practice.reportHtml(cur) + '<p><button class="btn" id="rep-csv">⬇️ Baixar l\'informe de tots els mons (CSV)</button></p>' : '<p class="muted">Encara no hi ha cap activitat.</p>');
-        U.$$('[data-rep]', b).forEach((x) => { x.onclick = () => { repArea = x.dataset.rep; stops(b); }; });
-        const cs = U.$('#rep-csv', b);
-        if (cs) cs.onclick = () => U.download('parades-' + String(s.profile.name || 'infant').toLowerCase().replace(/[^a-z0-9]+/gi, '-') + '-' + U.dayKey() + '.csv', OM.practice.csv([{ who: s.profile.name, reps }]), 'text/csv;charset=utf-8');
-      }
-
-      function history(b) {
-        const s = OM.store.state;
-        const h = s.history.slice(-300).reverse();
-        b.innerHTML = '<h2>Historial d\'activitats</h2><div class="cbox">' + heatmap(26) + '</div>' +
-          '<div class="scroll"><table class="tbl"><thead><tr><th>Data</th><th>Àrea</th><th>Activitat</th><th class="r">Durada</th><th class="r">Exercicis</th><th class="r">1r intent</th><th class="r">Pistes</th><th class="r">Errors</th><th class="r">★</th></tr></thead><tbody>' +
-          (h.length ? h.map((x) => { const u = C().unit(x.unit); return '<tr><td>' + U.fmtDate(x.t) + '</td><td><span class="dot" style="background:' + (COL[x.area] || '#999') + '"></span>' + U.esc(NAME[x.area] || x.area) + '</td><td>' + U.esc(u ? u.icon + ' ' + u.title : x.kind === 'daily' ? '🎁 Repte del dia' : OM.practice.extraName(x.unit) || x.unit) + '</td><td class="r">' + Math.max(1, Math.round(x.dur / 60000)) + ' min</td><td class="r">' + U.esc(x.n) + '</td><td class="r">' + U.esc(x.first) + '</td><td class="r">' + U.esc(x.hints) + '</td><td class="r">' + U.esc(x.errors) + '</td><td class="r">' + '★'.repeat(U.clamp(Number(x.stars) || 0, 0, 3)) + '</td></tr>'; }).join('') : '<tr><td colspan="9" class="muted">Encara no hi ha activitats.</td></tr>') +
-          '</tbody></table></div>';
-      }
-
       function settings(b) {
+        if (p.group) { setG = p.group; p.group = ''; }
         const ahead = AREAS.filter((a) => OM.practice.fromGroup(a) > 0 || C().startsAbove(a));   // mons que comencen més endavant, o amb tot el curs obert
         const st = OM.store.state.settings;
-        b.innerHTML = '<h2>Configuració</h2><form class="pform" onsubmit="return false">' +
+        b.innerHTML = '<h2>Configuració</h2><p class="muted">Ajustos ' + U.esc(OM.deName()) + '. Es desen sols en canviar-los.</p><div class="pbar">' +
+          chips('sg', [['kid', '👧 Infant i curs'], ['play', '🎮 Joc'], ['pet', '🐲 Drac i àlbum'], ['sound', '🔊 So i idioma'], ['pin', '🔒 PIN i privacitat'], ['all', 'Tot']], setG) +
+          '<input type="search" class="psearch" id="s-q" placeholder="🔎 Cercar un ajust" aria-label="Cercar un ajust"></div><form class="pform" onsubmit="return false">' +
+          '<div class="sg" data-g="kid">' +
           '<fieldset><legend>Perfil</legend><label>Nom <input id="s-name" maxlength="30" value="' + U.esc(OM.store.state.profile.name) + '"></label>' +
           '<label>És <select id="s-gender"><option value="f"' + (OM.store.state.profile.gender !== 'm' ? ' selected' : '') + '>una nena</option><option value="m"' + (OM.store.state.profile.gender === 'm' ? ' selected' : '') + '>un nen</option></select></label>' +
           '<p class="muted small">' + U.esc(OM.PetArt()) + ' ho fa servir per dir, per exemple, «exploradora» o «explorador».</p></fieldset>' +
           '<fieldset><legend>Curs</legend><label>Curs que fa ' + U.esc(OM.artName()) + ' <select id="s-grade">' + gradeOptions(OM.store.state.profile.grade, OM.store.state.profile.grade ? null : ['', 'Sense triar']) + '</select></label>' +
           chk('s-next', 'Mostrar també les parades del curs següent («Reptes per a valents»)', st.showNext) +
-          '<p class="muted small">El curs decideix quins mons i quines parades surten al mapa: les del curs i, per repassar, les del curs anterior. El progrés no es perd mai: les parades fetes d\'altres cursos es conserven i tornen a sortir quan toquen. A «Curs de cada món» es pot posar un curs diferent per a un món.</p>' +
+          '<p class="muted small">El curs decideix quins mons i quines parades surten al mapa: les del curs i, per repassar, les del curs anterior. El progrés no es perd mai: les parades fetes d\'altres cursos es conserven i tornen a sortir quan toquen. A «Curs de cada món», aquí sota, es pot posar un curs diferent per a un món.</p>' +
           chk('s-abac', 'Mostrar el món de l\'àbac també a I3 i I4', st.showAbac) +
           chk('s-abwood', 'Àbac amb aspecte clàssic (marc negre i boles taronja, com un àbac de debò)', st.abacLook === 'wood') +
           '<label>El camí de l\'àbac comença a <select id="s-abfrom">' + OM.practice.groups('abac').map((x) => '<option value="' + x.i + '"' + (x.i === OM.practice.fromGroup('abac') ? ' selected' : '') + '>' + (x.i ? 'l\'etapa ' + x.no + ': ' + U.esc(x.name) : 'el principi') + '</option>').join('') + '</select></label>' +
           '<p class="muted small">Qui ja sap fer servir l\'àbac pot començar més endavant. Les parades d\'abans queden obertes; no es marca res com a jugat.</p>' +
           '<p class="muted small">El món de l\'àbac surt sempre d\'I5 a 6è i té un camí propi: tothom comença per la primera etapa, faci el curs que faci.</p></fieldset>' +
-          '<fieldset><legend>Prova de nivell i informe</legend>' + promoBox() +
+          '<fieldset><legend>Curs de cada món</legend><p class="muted small">Cada món segueix el curs general. Si un món li costa o li va massa fàcil, trieu-hi un altre curs. Si hi va avançat, tornarà a seguir el curs general quan aquest l\'atrapi. Dins de cada curs, la dificultat dels exercicis s\'adapta sola.</p>' +
+          '<div class="gmons">' + AREAS.filter((a) => !C().worlds[a].path).map((a) => '<label>' + C().worlds[a].icon + ' ' + NAME[a] + ' <select data-agrade="' + a + '">' + gradeOptions((st.areaGrade || {})[a] || '', ['', 'Com el curs general' + (OM.store.state.profile.grade ? ' (' + C().GRADE_NAME[OM.store.state.profile.grade] + ')' : '')]) + '</select></label>').join('') + '</div></fieldset>' +
+          '<fieldset><legend>Prova de nivell</legend>' + promoBox() +
           '<p class="muted small">Al mapa de cada món, el botó 🎓 fa una prova de nivell: un cop al dia, mentre quedin temes del curs per començar. No hi és si aquell món té poques lliçons d\'aquest curs, si ja el té tot obert o si hi ha una proposta per respondre. Si surt bé, el camí comença més endavant. A cada tema es perdona un error o una pista. Si se supera tota i aquell món té curs següent, aquí es proposa passar-hi. ' +
-          (ahead.length ? 'Ara comencen més endavant: <b>' + ahead.map((a) => NAME[a]).join(', ') + '</b>. <button class="btn sm" id="s-startreset">↺ Tornar tots els mons al principi</button>' : 'Ara tots els mons comencen pel principi.') + '</p>' +
-          chk('s-share', 'Compartir l\'informe per parades amb qui ha creat aquest compte', st.shareProgress) +
-          '<p class="muted small">Només les dades de joc de cada parada (partides, encerts, pistes, errors i temps), per millorar l\'aplicació. Ni la configuració, ni la casa, ni res més. Es pot desactivar quan es vulgui.</p></fieldset>' +
-          '<fieldset><legend>El drac</legend><label>Nom del drac <input id="s-petname" maxlength="20" value="' + U.esc(OM.petName()) + '"></label>' +
-          '<label>És <select id="s-petgender"><option value="m"' + (!OM.pet().fem ? ' selected' : '') + '>un drac (en ' + U.esc(OM.petName()) + ')</option><option value="f"' + (OM.pet().fem ? ' selected' : '') + '>una dragona (la ' + U.esc(OM.petName()) + ')</option></select></label>' +
-          '<p class="muted small">El nom surt a la pantalla del drac, a la botiga i en el que diu. Si el nom comença per vocal es diu «l\'…».</p></fieldset>' +
-          OM.albumArt.parentsFieldset() +   // v2.14: tema de l'àlbum, equip i carta especial
-          '<fieldset><legend>Idioma ' + U.esc(OM.dePet()) + '</legend>' +
-          '<label>' + U.esc(OM.PetArt()) + ' parla en <select id="s-fumetlang"><option value="ca"' + (st.fumetLang !== 'en' ? ' selected' : '') + '>Català</option><option value="en"' + (st.fumetLang === 'en' ? ' selected' : '') + '>Anglès americà (English)</option></select></label>' +
-          '<label>Al món de l\'anglès <select id="s-eninstr"' + (st.fumetLang === 'en' ? ' disabled' : '') + '>' + [['auto', 'Automàtic: més anglès a mesura que avança (recomanat)'], ['ca', 'Sempre en català'], ['en', 'Sempre en anglès (les pistes, en català)']].map(([v, l]) => '<option value="' + v + '"' + (st.enInstr === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
-          '<p class="muted small">L\'idioma ' + U.esc(OM.dePet()) + ' canvia les instruccions, pistes, felicitacions i missatges de tota l\'aplicació (lletres, números, anglès, botiga i jocs). El que s\'aprèn no canvia: les lletres, paraules i contes de lectura continuen en català, i el vocabulari d\'anglès, en anglès. Els menús i aquest panell es mantenen en català. Quan parla en anglès, el món de l\'anglès també és sempre en anglès.</p>' +
-          '<button class="btn sm" id="s-lang-test" type="button">▶ Escoltar un exemple</button></fieldset>' +
-          '<fieldset><legend>PIN dels pares</legend><label>PIN nou (4-8 xifres) <input id="s-pin" inputmode="numeric" maxlength="8" placeholder="••••"></label><button class="btn" id="s-pin-save">Desar PIN</button></fieldset>' +
+          (ahead.length ? 'Ara comencen més endavant: <b>' + ahead.map((a) => NAME[a]).join(', ') + '</b>. <button class="btn sm" id="s-startreset">↺ Tornar tots els mons al principi</button>' : 'Ara tots els mons comencen pel principi.') + '</p></fieldset>' +
+          '</div>' +
+          '<div class="sg" data-g="play">' +
           '<fieldset><legend>Temps de joc</legend><label>Temps màxim diari <select id="s-max">' + [0, 10, 15, 20, 30, 45, 60, 90].map((m) => '<option value="' + m + '"' + (st.maxDailyMinutes === m ? ' selected' : '') + '>' + (m ? m + ' minuts' : 'Sense límit') + '</option>').join('') + '</select></label><p class="muted small">En arribar al límit, quan acabi l\'activitat en curs, ' + U.esc(OM.petArt()) + ' proposa descansar.</p></fieldset>' +
-          '<fieldset><legend>So</legend>' + chk('s-sfx', 'Efectes sonors', st.sfx) + chk('s-music', 'Música ambiental', st.music) + chk('s-auto', 'Llegir les instruccions automàticament', st.autoInstructions) +
-          range('s-vol', 'Volum', st.volume, 0, 1, 0.05) + range('s-rca', 'Velocitat de la veu catalana', st.rateCa, 0.6, 1.3, 0.02) + range('s-ren', 'Velocitat de la veu anglesa', st.rateEn, 0.6, 1.3, 0.02) + '</fieldset>' +
           '<fieldset><legend>Respondre</legend>' + chk('s-confirm', 'Confirmar cada resposta amb el botó ✔', st.confirmTap !== false) +
           '<p class="muted small">Tocar una resposta la tria (i la diu en veu alta, si això no dona la solució) i ✔ la dona per bona: un toc sense voler no compta com a error. Si es desactiva, les preguntes es responen amb un sol toc.</p></fieldset>' +
           '<fieldset><legend>Tipus de lletra</legend><label>Lletra <select id="s-case">' +
           [['auto', 'Automàtic: lletra de pal fins a superar la parada «Majúscules i minúscules»'], ['upper', 'Lletra de pal (MAJÚSCULES)'], ['lower', 'Majúscules i minúscules']].map(([v, l]) => '<option value="' + v + '"' + (st.letterCase === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
           '<p class="muted small">S\'aplica a tot el que veu l\'infant: botons, menús, la bombolla ' + U.esc(OM.dePet()) + ', exercicis, contes i paraules en anglès. Aquest panell no canvia. Els exercicis que ensenyen les minúscules les continuen mostrant.</p></fieldset>' +
-          '<fieldset><legend>Curs de cada món</legend><p class="muted small">Cada món segueix el curs general. Si un món li costa o li va massa fàcil, trieu-hi un altre curs. Si hi va avançat, tornarà a seguir el curs general quan aquest l\'atrapi. Dins de cada curs, la dificultat dels exercicis s\'adapta sola.</p>' +
-          AREAS.filter((a) => !C().worlds[a].path).map((a) => '<label>' + C().worlds[a].icon + ' ' + NAME[a] + ' <select data-agrade="' + a + '">' + gradeOptions((st.areaGrade || {})[a] || '', ['', 'Com el curs general' + (OM.store.state.profile.grade ? ' (' + C().GRADE_NAME[OM.store.state.profile.grade] + ')' : '')]) + '</select></label>').join('') + '</fieldset>' +
           '<fieldset><legend>Mapa</legend>' + chk('s-unlock', 'Desbloquejar totes les parades del mapa', st.unlockAll) + '</fieldset>' +
-          '<fieldset><legend>Reconeixement de veu (opcional)</legend>' + chk('s-sr', 'Activar el micròfon a «Escolta i repeteix»', st.speechRecognition) +
-          '<p class="muted small">' + (OM.listen.supported ? 'Disponible en aquest navegador.' : 'Aquest navegador no ofereix reconeixement de veu.') + ' Atenció: a Chrome l\'àudio s\'envia als servidors de Google per transcriure\'l, i a Safari als d\'Apple. L\'aplicació no grava ni desa la veu, i el resultat <b>no</b> és una avaluació fiable de la pronunciació.</p></fieldset>' +
           '<fieldset><legend>Activitats actives</legend><p class="muted small">Desmarqueu les parades que no vulgueu que apareguin al mapa.</p>' +
           AREAS.map((a) => '<details><summary>' + C().worlds[a].icon + ' ' + NAME[a] + '</summary><div class="unitlist">' + C().worlds[a].units.slice().sort((x, y) => x.gi - y.gi || x.index - y.index).map((u) => '<label class="ul"><input type="checkbox" data-unit="' + u.id + '"' + (st.disabled.includes(u.id) ? '' : ' checked') + '> ' + (C().worlds[a].path ? '' : '<small class="ul-g">' + gradeName(u.g) + '</small> ') + u.icon + ' ' + U.esc(u.title) + (u.kind !== 'lesson' ? ' <small>(' + u.kind + ')</small>' : '') + '</label>').join('') + '</div></details>').join('') + '</fieldset>' +
-          '</form>';
+          '</div>' +
+          '<div class="sg" data-g="pet">' +
+          '<fieldset><legend>El drac</legend><label>Nom del drac <input id="s-petname" maxlength="20" value="' + U.esc(OM.petName()) + '"></label>' +
+          '<label>És <select id="s-petgender"><option value="m"' + (!OM.pet().fem ? ' selected' : '') + '>un drac (en ' + U.esc(OM.petName()) + ')</option><option value="f"' + (OM.pet().fem ? ' selected' : '') + '>una dragona (la ' + U.esc(OM.petName()) + ')</option></select></label>' +
+          '<p class="muted small">El nom surt a la pantalla del drac, a la botiga i en el que diu. Si el nom comença per vocal es diu «l\'…».</p></fieldset>' +
+          OM.albumArt.parentsFieldset() +   // v2.14: tema de l'àlbum, equip i carta especial
+          '</div>' +
+          '<div class="sg" data-g="sound">' +
+          '<fieldset><legend>Idioma ' + U.esc(OM.dePet()) + '</legend>' +
+          '<label>' + U.esc(OM.PetArt()) + ' parla en <select id="s-fumetlang"><option value="ca"' + (st.fumetLang !== 'en' ? ' selected' : '') + '>Català</option><option value="en"' + (st.fumetLang === 'en' ? ' selected' : '') + '>Anglès americà (English)</option></select></label>' +
+          '<label>Al món de l\'anglès <select id="s-eninstr"' + (st.fumetLang === 'en' ? ' disabled' : '') + '>' + [['auto', 'Automàtic: més anglès a mesura que avança (recomanat)'], ['ca', 'Sempre en català'], ['en', 'Sempre en anglès (les pistes, en català)']].map(([v, l]) => '<option value="' + v + '"' + (st.enInstr === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
+          '<p class="muted small">L\'idioma ' + U.esc(OM.dePet()) + ' canvia les instruccions, pistes, felicitacions i missatges de tota l\'aplicació (lletres, números, anglès, botiga i jocs). El que s\'aprèn no canvia: les lletres, paraules i contes de lectura continuen en català, i el vocabulari d\'anglès, en anglès. Els menús i aquest panell es mantenen en català. Quan parla en anglès, el món de l\'anglès també és sempre en anglès.</p>' +
+          '<button class="btn sm" id="s-lang-test" type="button">▶ Escoltar un exemple</button></fieldset>' +
+          '<fieldset><legend>So</legend>' + chk('s-sfx', 'Efectes sonors', st.sfx) + chk('s-music', 'Música ambiental', st.music) + chk('s-auto', 'Llegir les instruccions automàticament', st.autoInstructions) +
+          range('s-vol', 'Volum', st.volume, 0, 1, 0.05) + range('s-rca', 'Velocitat de la veu catalana', st.rateCa, 0.6, 1.3, 0.02) + range('s-ren', 'Velocitat de la veu anglesa', st.rateEn, 0.6, 1.3, 0.02) + '</fieldset>' +
+          '<fieldset><legend>Reconeixement de veu (opcional)</legend>' + chk('s-sr', 'Activar el micròfon a «Escolta i repeteix»', st.speechRecognition) +
+          '<p class="muted small">' + (OM.listen.supported ? 'Disponible en aquest navegador.' : 'Aquest navegador no ofereix reconeixement de veu.') + ' Atenció: a Chrome l\'àudio s\'envia als servidors de Google per transcriure\'l, i a Safari als d\'Apple. L\'aplicació no grava ni desa la veu, i el resultat <b>no</b> és una avaluació fiable de la pronunciació.</p></fieldset>' +
+          '</div>' +
+          '<div class="sg" data-g="pin">' +
+          '<fieldset><legend>PIN dels pares</legend><label>PIN nou (4-8 xifres) <input id="s-pin" inputmode="numeric" maxlength="8" placeholder="••••"></label><button class="btn" id="s-pin-save">Desar PIN</button></fieldset>' +
+          '<fieldset><legend>Compartir l\'informe</legend>' + chk('s-share', 'Compartir l\'informe per parades amb qui ha creat aquest compte', st.shareProgress) +
+          '<p class="muted small">Només les dades de joc de cada parada (partides, encerts, pistes, errors i temps), per millorar l\'aplicació. Ni la configuració, ni la casa, ni res més. Es pot desactivar quan es vulgui.</p></fieldset>' +
+          '</div>' +
+          '</form><p class="muted cbox hidden" id="s-none">No s\'ha trobat cap ajust.</p>';
+        // Un grup alhora («Tot» els ensenya tots); en cercar es miren tots i només queden els que hi coincideixen.
+        const showG = () => {
+          const q = norm(U.$('#s-q', b).value.trim()); let any = false;
+          U.$$('.sg', b).forEach((g) => {
+            let n = 0;
+            U.$$('fieldset', g).forEach((f) => { const ok = !q || norm(f.textContent).includes(q); f.classList.toggle('hidden', !ok); if (ok) n++; });
+            g.classList.toggle('hidden', q ? !n : setG !== 'all' && setG !== g.dataset.g); any = any || !!n;
+          });
+          U.$('#s-none', b).classList.toggle('hidden', any);
+        };
+        U.$('#s-q', b).oninput = showG;
+        U.$$('[data-sg]', b).forEach((x) => { x.onclick = () => { setG = x.dataset.sg; U.$('#s-q', b).value = ''; U.$$('[data-sg]', b).forEach((y) => { y.classList.toggle('on', y === x); y.setAttribute('aria-pressed', String(y === x)); }); showG(); }; });
+        showG();
         const save = (fn) => { OM.store.change(fn, { now: true, reason: 'configuració' }); OM.ui.toast('Desat ✔'); };
         OM.albumArt.bindParents(b, save);
         const syncChild = () => { const id = OM.cloud.linkedChildId(); if (id) OM.cloud.updateChild(id, { name: OM.store.state.profile.name, gender: OM.store.state.profile.gender }).catch((er) => OM.ui.toast(er.message)); };
@@ -664,8 +444,8 @@
           '<div class="bkbtns"><button class="btn primary big" id="b-exp">⬇️ Exportar progrés (JSON)</button><button class="btn big" id="b-imp">⬆️ Importar còpia</button><input type="file" id="b-file" accept=".json,application/json" hidden>' +
           '<button class="btn big" id="b-csv">📈 Exportar estadístiques (CSV)</button><button class="btn big" id="b-snap">📸 Crear instantània ara</button></div>' +
           '<h3>Instantànies locals automàtiques</h3><p class="muted small">Es creen en obrir l\'app, després d\'activitats (com a màxim cada 30 min), abans d\'importar, de restablir i de migrar dades. Es conserven les 15 últimes.</p>' +
-          '<div class="scroll"><table class="tbl"><thead><tr><th>Data</th><th>Infant</th><th>Motiu</th><th class="r">Mida</th><th></th></tr></thead><tbody>' +
-          (snaps.length ? snaps.map((x) => '<tr><td>' + U.fmtDate(x.t) + '</td><td>' + U.esc(x.name || '—') + '</td><td>' + U.esc(x.reason) + '</td><td class="r">' + (x.size / 1024).toFixed(1) + ' KB</td><td>' + (ofOther(x.childId) ? '<small class="muted">Trieu primer: ' + U.esc(x.name) + '</small>' : '<button class="btn sm" data-snap="' + x.id + '">Restaurar</button>') + '</td></tr>').join('') : '<tr><td colspan="5" class="muted">Encara no n\'hi ha.</td></tr>') + '</tbody></table></div>' +
+          '<table class="tbl cards"><thead><tr><th>Data</th><th>Infant</th><th>Motiu</th><th class="r">Mida</th><th></th></tr></thead><tbody>' +
+          (snaps.length ? snaps.map((x) => '<tr><td>' + U.fmtDate(x.t) + '</td><td data-l="Infant">' + U.esc(x.name || '—') + '</td><td data-l="Motiu">' + U.esc(x.reason) + '</td><td class="r" data-l="Mida">' + (x.size / 1024).toFixed(1) + ' KB</td><td>' + (ofOther(x.childId) ? '<small class="muted">Trieu primer: ' + U.esc(x.name) + '</small>' : '<button class="btn sm" data-snap="' + x.id + '">Restaurar</button>') + '</td></tr>').join('') : '<tr><td colspan="5" class="muted">Encara no n\'hi ha.</td></tr>') + '</tbody></table>' +
           '<h3>Sincronització al núvol</h3><p class="muted">' + (link.childId ? 'El progrés de ' + U.esc(s.profile.name) + ' també es guarda al núvol.' : 'Ara mateix el progrés només es guarda en aquest dispositiu.') + ' Es gestiona a «☁️ Compte i infants».</p>' +
           '<h3>Zona perillosa</h3><button class="btn danger" id="b-reset">🗑️ Restablir tot el progrés</button>';
         U.$('#b-exp', b).onclick = async () => {
@@ -753,31 +533,25 @@
         }
         const s = OM.store.state, linked = C.linkedChildId();
         const st = C.status;
-        const statusTxt = { idle: '✅ Sincronitzat' + (st.at ? ' (' + U.fmtDate(st.at) + ')' : ''), pending: '⏳ Pendent de pujar', error: '⚠️ ' + (st.msg || 'Error de sincronització'), signedout: '', off: '' }[st.state] || '';
+        const statusTxt = { idle: '✅ Sincronitzat' + (st.at ? ' ' + (U.dayKey(st.at) === U.dayKey() ? 'a les ' + new Date(st.at).toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' }) : ago(st.at)) : ''), pending: '⏳ Pendent de pujar', error: '⚠️ ' + (st.msg || 'Error de sincronització'), signedout: '', off: '' }[st.state] || '';
+        const when = (c) => { const x = c.saved_at ? Date.parse(c.saved_at) || 0 : 0; return x ? 'Últim desament al núvol: ' + ago(x) : 'Encara no ha desat res al núvol'; };
         b.innerHTML = '<h2>Compte i infants</h2>' +
-          '<div class="kpis">' + kpi('Compte', C.user.email) + kpi('En aquest dispositiu juga', linked ? s.profile.name : (C.foreignLink() ? s.profile.name + ' (d\'un altre compte)' : 'Cap infant del compte (dades locals)')) + kpi('Estat', linked ? statusTxt : '—') + (C.isAdmin ? kpi('Rol', 'Superadministrador') : C.isManager ? kpi('Rol', 'Administrador') : '') + '</div>' +
-          '<div id="ac-inst"></div><div class="bkbtns"><button class="btn" id="ac-sync">🔄 Sincronitzar ara</button><button class="btn" id="ac-out">Tancar sessió</button></div>' +
-          '<h3>Dispositius amb la sessió oberta</h3><p class="muted small">Ordinadors, tauletes i mòbils on s\'ha entrat amb aquest compte. Si en tanqueu un, deixarà de sincronitzar en menys d\'una hora. L\'infant hi podrà continuar jugant, però el progrés no es pujarà fins que un adult hi torni a entrar.</p>' +
-          '<div id="sess"><p class="muted">Carregant…</p></div><div class="bkbtns"><button class="btn" id="ac-others">🚪 Tancar la sessió en tots els altres dispositius</button></div>' +
-          '<h3>Infants del compte</h3><div class="scroll"><table class="tbl"><thead><tr><th>Nom</th><th>Nen/nena</th><th>Curs</th><th>Últim desament al núvol</th><th></th></tr></thead><tbody>' +
-          (C.children.length ? C.children.map((c) => '<tr><td><b>' + U.esc(c.name) + '</b>' + (c.id === linked ? ' <span class="chip ok">juga aquí</span>' : '') + '</td><td>' + (c.gender === 'm' ? 'Nen' : 'Nena') + '</td><td>' + gradeName(c.id === linked ? s.profile.grade || c.grade : c.grade) + '</td><td>' + (c.saved_at ? U.fmtDate(Date.parse(c.saved_at)) : '—') + '</td><td class="acts">' +
-            (c.id !== linked ? '<button class="btn sm" data-use="' + c.id + '">▶ Jugar en aquest dispositiu</button><button class="btn sm" data-view="' + c.id + '">👀 Veure progrés</button>' : '') +
-            '<button class="btn sm" data-ren="' + c.id + '">✏️ Canviar</button><button class="btn sm danger" data-del="' + c.id + '">🗑️</button></td></tr>').join('') : '<tr><td colspan="5" class="muted">Encara no hi ha cap infant en aquest compte.</td></tr>') +
-          '</tbody></table></div>' +
-          '<form class="pform" id="addkid"><fieldset><legend>Afegir un infant</legend><label>Nom <input id="ak-name" maxlength="30" required></label>' +
-          '<label>És <select id="ak-g"><option value="f">una nena</option><option value="m">un nen</option></select></label><label>Curs <select id="ak-grade" required>' + gradeOptions('', ['', 'Trieu el curs…']) + '</select></label><button class="btn primary" type="submit">➕ Afegir</button></fieldset></form>' +
           (C.foreignLink() ? '<p class="warnbox">El progrés d\'aquest dispositiu (' + U.esc(s.profile.name) + ') pertany a un altre compte. No es puja ni es modifica en aquest compte.</p>' : '') +
           (!linked && !C.foreignLink() && (s.history.length || s.profile.nameSet) ? '<p class="warnbox">El progrés d\'aquest dispositiu (' + U.esc(s.profile.name) + ', ' + s.history.length + ' activitats) no està al núvol. <button class="btn sm" id="ac-upload">☁️ Pujar-lo com a infant nou</button></p>' : '') +
-          (C.isAdmin ? '<h3>Administració: tots els infants</h3><p class="muted small">Només lectura. Podeu consultar el progrés de qualsevol infant de qualsevol família.</p><div id="adm"><button class="btn" id="adm-load">👀 Carregar la llista</button></div>' : '') +
-          (C.isAdmin || C.isManager ? '<h3>Administració: informe per parades</h3><p class="muted small">' + (C.isAdmin ? 'Què ha fet cada infant a cada parada, de tots els comptes.' : 'Què ha fet a cada parada cada infant dels comptes que heu creat, si la família ho ha permès (Configuració → «Compartir l\'informe per parades»). Només es veuen les dades de joc.') + '</p><div id="repadm"><button class="btn" id="repadm-load">🧭 Carregar l\'informe</button></div>' : '') +
-          (C.isAdmin || C.isManager ? '<h3>Administració: comptes de família</h3><p class="muted small">Podeu afegir comptes de família, canviar-ne el correu i la contrasenya, deshabilitar-los (no poden entrar, però no s\'esborra res) o esborrar-los. ' +
-            (C.isAdmin ? 'Amb 🛡️ podeu fer administrador un compte: podrà crear comptes de família i gestionar només els que hagi creat.' : 'Només veieu els comptes que heu creat vosaltres.') + '</p>' +
-            '<div id="admu"><button class="btn" id="admu-load">👥 Carregar els comptes</button></div>' +
-            '<form class="pform" id="addacc"><fieldset><legend>Afegir un compte de família</legend><label>Correu <input id="aa-email" type="email" autocomplete="off" required></label>' +
-            '<label>Contrasenya <input id="aa-pass" type="text" autocomplete="new-password" minlength="8" maxlength="72" required></label><button class="btn" type="button" id="aa-gen">🎲 Generar</button>' +
-            '<button class="btn primary" type="submit" id="aa-go">➕ Crear el compte</button></fieldset><p class="muted small">Apunteu-vos la contrasenya per donar-la a la família: després no es pot tornar a veure. Mínim 8 caràcters.</p></form>' : '');
+          '<h3>Infants</h3><div class="kidcards">' + (C.children.length ? C.children.map((c) => '<div class="cbox kidcard"><div class="kc-h"><span class="kc-i">' + (c.gender === 'm' ? '👦' : '👧') + '</span><span><b>' + U.esc(c.name) + '</b>' + (c.id === linked ? ' <span class="chip ok">juga aquí</span>' : '') + '<small>' + gradeName(c.id === linked ? s.profile.grade || c.grade : c.grade) + ' · ' + when(c) + '</small></span></div><div class="kc-b">' +
+            (c.id !== linked ? '<button class="btn sm primary" data-use="' + c.id + '">▶ Jugar en aquest dispositiu</button><button class="btn sm" data-view="' + c.id + '">👀 Veure progrés</button>' : '<button class="btn sm" data-own="1">📊 Veure progrés</button>') +
+            '<button class="btn sm" data-ren="' + c.id + '">✏️ Canviar</button><button class="btn sm danger" data-del="' + c.id + '" title="Esborrar l\'infant" aria-label="Esborrar ' + U.esc(c.name) + '">🗑️</button></div></div>').join('') : '<p class="muted">Encara no hi ha cap infant en aquest compte.</p>') + '</div>' +
+          '<details class="cbox more" id="addkid-d"' + (C.children.length ? '' : ' open') + '><summary>➕ Afegir un infant</summary><form class="pform" id="addkid"><div class="frow"><label>Nom <input id="ak-name" maxlength="30" required></label>' +
+          '<label>És <select id="ak-g"><option value="f">una nena</option><option value="m">un nen</option></select></label><label>Curs <select id="ak-grade" required>' + gradeOptions('', ['', 'Trieu el curs…']) + '</select></label></div><button class="btn primary" type="submit">➕ Afegir</button></form></details>' +
+          '<h3>Compte</h3><div class="kpis">' + kpi('Compte', C.user.email) + kpi('En aquest dispositiu juga', linked ? s.profile.name : (C.foreignLink() ? s.profile.name + ' (d\'un altre compte)' : 'Cap infant del compte (dades locals)')) + '<div class="kpi"><span>Estat</span><b id="ac-st">' + U.esc(linked ? statusTxt : '—') + '</b></div>' + (C.isAdmin ? kpi('Rol', 'Superadministrador') : C.isManager ? kpi('Rol', 'Administrador') : '') + '</div>' +
+          '<div id="ac-inst"></div><div class="bkbtns"><button class="btn" id="ac-sync">🔄 Sincronitzar ara</button><button class="btn" id="ac-pass">🔑 Canviar la contrasenya</button><button class="btn" id="ac-out">Tancar sessió</button></div>' +
+          '<h3>Dispositius amb la sessió oberta</h3><p class="muted small">Ordinadors, tauletes i mòbils on s\'ha entrat amb aquest compte. Si en tanqueu un, deixarà de sincronitzar en menys d\'una hora. L\'infant hi podrà continuar jugant, però el progrés no es pujarà fins que un adult hi torni a entrar.</p>' +
+          '<div id="sess"><p class="muted">Carregant…</p></div><div class="bkbtns"><button class="btn" id="ac-others">🚪 Tancar la sessió en tots els altres dispositius</button></div>' +
+          (manages ? '<p class="cbox">🛡️ Els comptes de família, tots els infants i l\'informe per parades ara són a <button class="btn sm" id="ac-adm">Administració</button></p>' : '');
         OM.installTip(U.$('#ac-inst', b));
-        const busy = async (btn, fn) => { const t = btn.textContent; btn.disabled = true; btn.textContent = '…'; try { await fn(); } catch (ex) { OM.ui.toast(ex.message, 4000); } finally { btn.disabled = false; btn.textContent = t; } };
+        const ga = U.$('#ac-adm', b); if (ga) ga.onclick = () => go('admin');
+        U.$$('[data-own]', b).forEach((x) => { x.onclick = () => go('summary'); });
+        U.$('#ac-pass', b).onclick = changePass;
         U.$('#ac-sync', b).onclick = (e) => busy(e.target, async () => { await C.refreshChildren(); const r = await C.syncActive(); await C.flush(); OM.ui.toast({ pulled: 'S\'ha baixat la versió més nova del núvol', pushed: 'Progrés pujat al núvol', same: 'Ja estava sincronitzat', skip: 'Res a sincronitzar', error: C.status.msg }[r] || 'Fet'); draw(); });
         U.$('#ac-out', b).onclick = async () => { const ok = await OM.ui.modal({ title: 'Tancar sessió?', html: '<p>Caldrà tornar a entrar el correu i la contrasenya per jugar en aquest dispositiu. El progrés es manté guardat al dispositiu i al núvol.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Tancar sessió', value: true, cls: 'primary' }], cancelValue: false }); if (ok) { await C.signOut(); OM.ui.go('start'); } };
         // v2.17: dispositius amb la sessió oberta (supabase/v2.17-sessions.sql). Si les funcions no hi són, només queda el botó de tancar-les totes.
@@ -789,10 +563,10 @@
             return;
           }
           if (!sessBox.isConnected) return;
-          sessBox.innerHTML = '<div class="scroll"><table class="tbl"><thead><tr><th>Dispositiu</th><th>Últim ús</th><th>Entrada</th><th></th></tr></thead><tbody>' +
-            list.map((x) => '<tr><td>' + x.device.icon + ' <b>' + U.esc(x.device.name) + '</b>' + (x.is_current ? ' <span class="chip ok">aquest dispositiu</span>' : '') + '</td><td>' + (x.last_seen ? U.fmtDate(Date.parse(x.last_seen)) : '—') + '</td><td>' + (x.created_at ? U.fmtDate(Date.parse(x.created_at)) : '—') + '</td><td class="acts">' +
+          sessBox.innerHTML = '<table class="tbl cards"><thead><tr><th>Dispositiu</th><th>Últim ús</th><th>Entrada</th><th></th></tr></thead><tbody>' +
+            list.map((x) => '<tr><td>' + x.device.icon + ' <b>' + U.esc(x.device.name) + '</b>' + (x.is_current ? ' <span class="chip ok">aquest dispositiu</span>' : '') + '</td><td data-l="Últim ús">' + (x.last_seen ? U.fmtDate(Date.parse(x.last_seen)) : '—') + '</td><td data-l="Entrada">' + (x.created_at ? U.fmtDate(Date.parse(x.created_at)) : '—') + '</td><td class="acts">' +
               (x.is_current ? '' : '<button class="btn sm" data-sout="' + U.esc(x.id) + '">🚪 Tancar</button>') + '</td></tr>').join('') +
-            (list.length ? '' : '<tr><td colspan="4" class="muted">No hi ha cap sessió oberta.</td></tr>') + '</tbody></table></div>';
+            (list.length ? '' : '<tr><td colspan="4" class="muted">No hi ha cap sessió oberta.</td></tr>') + '</tbody></table>';
           U.$$('[data-sout]', sessBox).forEach((y) => {
             y.onclick = async () => {
               const x = list.find((z) => z.id === y.dataset.sout);
@@ -813,7 +587,7 @@
         const up = U.$('#ac-upload', b);
         if (up) up.onclick = (e) => busy(e.target, async () => { await C.uploadLocalAsNew(); OM.ui.toast('Progrés pujat al núvol ✔'); draw(); });
         U.$$('[data-use]', b).forEach((x) => { x.onclick = () => busy(x, async () => { await C.useChild(x.dataset.use); OM.ui.toast('Ara juga ' + OM.store.state.profile.name + ' en aquest dispositiu'); draw(); }); });
-        U.$$('[data-view]', b).forEach((x) => { x.onclick = () => busy(x, async () => { const kid = C.children.find((c) => c.id === x.dataset.view); const st2 = await C.fetchForView(x.dataset.view); if (!st2) throw new Error('Aquest infant encara no té progrés al núvol.'); OM.store.view(st2, kid.name); OM.ui.go('parents', { ok: true, tab: 'summary' }); }); });
+        U.$$('[data-view]', b).forEach((x) => { x.onclick = () => busy(x, () => viewChild(x.dataset.view)); });
         U.$$('[data-ren]', b).forEach((x) => {
           x.onclick = async () => {
             const kid = C.children.find((c) => c.id === x.dataset.ren);
@@ -831,110 +605,20 @@
             busy(x, async () => { await C.deleteChild(kid.id); OM.ui.toast(kid.name + (kid.gender === 'm' ? ' esborrat' : ' esborrada')); draw(); });
           };
         });
-        // v2.22: informe per parades per a l'administrador (i el superadministrador).
-        const rl = U.$('#repadm-load', b);
-        if (rl) rl.onclick = () => busy(rl, async () => {
-          const list = await C.progressReports(), at = (c) => (c.saved_at ? Date.parse(c.saved_at) || 0 : 0);
-          list.sort((x, y) => at(y) - at(x) || String(x.name).localeCompare(String(y.name), 'ca'));
-          const seen = [];
-          U.$('#repadm', b).innerHTML = (list.length ? list.map((c) => {
-            const head = '<b>' + U.esc(c.name) + '</b> <span class="muted small">' + U.esc(c.parent_email) + (c.grade ? ' · ' + U.esc(OM.curriculum.GRADE_NAME[c.grade] || c.grade) : '') + (c.saved_at ? ' · desat ' + U.fmtDate(at(c)) : ' · encara no ha desat') + '</span>';
-            if (!c.data) return '<div class="repadm-kid off">' + head + ' <span class="chip">' + (c.saved_at ? 'la família no ho comparteix' : 'sense dades') + '</span></div>';
-            const reps = OM.practice.reports(c.data), n = reps.reduce((a, r) => a + r.total.sess, 0);
-            seen.push({ who: c.name + ' (' + c.parent_email + ')', reps });
-            return '<details class="repadm-kid"><summary>' + head + ' <span class="chip ' + (n ? 'ok' : '') + '">' + n + ' partides · ' + reps.length + ' mons</span></summary>' +
-              (reps.length ? reps.map((r) => '<details class="repadm-w"><summary>' + r.icon + ' <b>' + U.esc(NAME[r.area] || r.title) + '</b> <span class="muted small">' + r.total.stops + ' parades · ' + r.total.sess + ' partides · ' + OM.practice.pct(r.total) + ' a la primera</span></summary>' + OM.practice.reportHtml(r) + '</details>').join('') : '<p class="muted">Encara no ha jugat.</p>') + '</details>';
-          }).join('') : '<p class="muted">Encara no hi ha cap infant.</p>') +
-            (seen.length ? '<p><button class="btn" id="repadm-csv">⬇️ Baixar-ho tot (CSV)</button></p>' : '');
-          const cs = U.$('#repadm-csv', b);
-          if (cs) cs.onclick = () => U.download('informe-parades-' + U.dayKey() + '.csv', OM.practice.csv(seen), 'text/csv;charset=utf-8');
-        });
-        const al = U.$('#adm-load', b);
-        if (al) al.onclick = () => busy(al, async () => {
-          const list = await C.adminList();
-          // v2.14.2: els que han jugat fa menys temps, a dalt (últim desament més recent); els que no han desat mai, al final.
-          const at = (c) => (c.saved_at ? Date.parse(c.saved_at) || 0 : 0);
-          list.sort((a, b2) => at(b2) - at(a) || String(a.name).localeCompare(String(b2.name), 'ca'));
-          // v2.14.1: configuració principal de cada infant (del progrés al núvol); si falla, la llista es mostra igualment.
-          let cfg = {}, cfgErr = '';
-          try { cfg = await C.adminSettings(list.filter((c) => c.saved_at).map((c) => c.id)); } catch (ex) { cfgErr = ex.message; }
-          U.$('#adm', b).innerHTML = (cfgErr ? '<p class="cbox small">⚠️ No s\'ha pogut llegir la configuració dels infants: ' + U.esc(cfgErr) + '</p>' : '') +
-            '<div class="scroll"><table class="tbl admtbl"><thead><tr><th>Família (correu)</th><th>Infant</th><th>Curs</th><th>Últim desament</th><th></th></tr></thead><tbody>' +
-            (list.length ? list.map((c) => { const k = cfg[c.id]; return '<tr class="adm-kid"><td>' + U.esc(c.parent_email) + '</td><td><b>' + U.esc(c.name) + '</b> ' + (c.gender === 'm' ? '👦' : '👧') + '</td><td>' + gradeName((k && k.profile.grade) || c.grade) + '</td><td>' + (c.saved_at ? U.fmtDate(Date.parse(c.saved_at)) : '—') + '</td><td><button class="btn sm" data-aview="' + c.id + '" data-label="' + U.esc(c.name + ' · ' + c.parent_email) + '"' + (c.saved_at ? '' : ' disabled') + '>👀 Veure progrés</button></td></tr>' +
-              '<tr class="adm-cfg"><td colspan="5">' + kidConfig(k, cfgErr) + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="muted">No hi ha cap infant.</td></tr>') + '</tbody></table></div>';
-          U.$$('[data-aview]', b).forEach((y) => { y.onclick = () => busy(y, async () => { const st2 = await C.fetchForView(y.dataset.aview); if (!st2) throw new Error('Sense progrés al núvol.'); OM.store.view(st2, y.dataset.label); OM.ui.go('parents', { ok: true, tab: 'summary' }); }); });
-        });
-        /* v2.4: comptes de família (Edge Function admin-users). */
-        const genPass = () => { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = new Uint32Array(12); crypto.getRandomValues(r); return Array.from(r, (x) => a[x % a.length]).join(''); };
-        const ag = U.$('#aa-gen', b);
-        if (ag) ag.onclick = () => { U.$('#aa-pass', b).value = genPass(); };
-        const aa = U.$('#addacc', b);
-        if (aa) aa.onsubmit = (e) => { e.preventDefault(); busy(U.$('#aa-go', b), async () => {
-          const email = U.$('#aa-email', b).value.trim();
-          const r = await C.adminUsers('create', { email, password: U.$('#aa-pass', b).value });
-          OM.ui.toast('Compte creat ✔ ' + ((r.user && r.user.email) || email), 4000);
-          U.$('#aa-email', b).value = ''; U.$('#aa-pass', b).value = '';
-          await loadAccounts();
-        }); };
-        let accounts = [];
-        const mBtns = (lbl, cls) => [{ label: 'Cancel·lar', value: false }, { label: lbl, value: true, cls: cls || 'primary' }];
-        async function loadAccounts() {
-          const r = await C.adminUsers('list');
-          // v2.21: `role` i `can_manage` els dona la funció nova; amb la d'abans es dedueixen de `is_admin`.
-          accounts = (r.users || []).map((u) => (u.role ? u : Object.assign({ noRoles: true }, u, { role: u.is_admin ? 'super' : 'family', can_manage: !u.is_admin || u.id === C.user.id })));
-          U.$('#admu', b).innerHTML = '<div class="scroll"><table class="tbl acctbl"><thead><tr><th>Correu</th><th>Infants</th><th>Creat</th><th>Últim accés</th><th></th></tr></thead><tbody>' +
-            (accounts.length ? accounts.map((u) => '<tr' + (u.disabled ? ' class="off"' : '') + '><td><b>' + U.esc(u.email) + '</b>' + ({ super: ' <span class="chip ok">superadministrador</span>', admin: ' <span class="chip mid">🛡️ administrador</span>' }[u.role] || '') + (u.disabled ? ' <span class="chip">deshabilitat</span>' : '') + (C.isAdmin && u.created_by_email && u.created_by_email !== C.user.email ? '<br><span class="muted small">creat per ' + U.esc(u.created_by_email) + '</span>' : '') + '</td><td>' + (u.children && u.children.length ? U.esc(u.children.join(', ')) : '—') + '</td><td>' + (u.created_at ? U.fmtDate(Date.parse(u.created_at)) : '—') + '</td><td>' + (u.last_sign_in_at ? U.fmtDate(Date.parse(u.last_sign_in_at)) : 'Mai') + '</td><td class="acts">' +
-              (!u.can_manage ? '' : '<button class="btn sm ib" data-uemail="' + u.id + '" title="Canviar el correu" aria-label="Canviar el correu">✉️</button><button class="btn sm ib" data-upass="' + u.id + '" title="Canviar la contrasenya" aria-label="Canviar la contrasenya">🔑</button>') +
-              (u.role === 'super' || !u.can_manage ? '' : (u.disabled ? '<button class="btn sm ib" data-uon="' + u.id + '" title="Tornar a habilitar el compte" aria-label="Tornar a habilitar el compte">✅</button>' : '<button class="btn sm ib" data-uoff="' + u.id + '" title="Deshabilitar el compte (sense esborrar res)" aria-label="Deshabilitar el compte">⛔</button>') +
-                (C.isAdmin && !u.noRoles ? '<button class="btn sm ib' + (u.role === 'admin' ? ' primary' : '') + '" data-urole="' + u.id + '" title="' + (u.role === 'admin' ? 'Treure el rol d\'administrador' : 'Fer administrador') + '" aria-label="' + (u.role === 'admin' ? 'Treure el rol d\'administrador' : 'Fer administrador') + '">🛡️</button>' : '') +
-                (u.role === 'admin' ? '' : '<button class="btn sm ib danger" data-udel="' + u.id + '" title="Esborrar el compte" aria-label="Esborrar el compte">🗑️</button>')) + '</td></tr>').join('') : '<tr><td colspan="5" class="muted">No hi ha cap compte.</td></tr>') + '</tbody></table></div>';
-          U.$$('[data-uemail]', b).forEach((y) => { y.onclick = async () => {
-            const u = accounts.find((x) => x.id === y.dataset.uemail);
-            const ok = await OM.ui.modal({ title: 'Canviar el correu', html: '<p>Compte actual: <b>' + U.esc(u.email) + '</b></p><label>Correu nou <input id="ue-email" type="email" autocomplete="off" value="' + U.esc(u.email) + '"></label><p class="muted small">El canvi és immediat i no s\'envia cap correu de confirmació. La família haurà d\'entrar amb el correu nou; la contrasenya no canvia.</p>', buttons: mBtns('Desar'), cancelValue: false });
-            if (!ok) return;
-            const email = String((OM.ui.modalValues || {})['ue-email'] || '').trim();
-            if (!email || email.toLowerCase() === String(u.email).toLowerCase()) return;
-            busy(y, async () => { await C.adminUsers('update', { id: u.id, email }); OM.ui.toast('Correu canviat ✔ ' + email, 4000); await loadAccounts(); });
-          }; });
-          U.$$('[data-upass]', b).forEach((y) => { y.onclick = async () => {
-            const u = accounts.find((x) => x.id === y.dataset.upass);
-            const ok = await OM.ui.modal({ title: 'Canviar la contrasenya', html: '<p>Compte: <b>' + U.esc(u.email) + '</b></p><label>Contrasenya nova <input id="up-pass" type="text" autocomplete="new-password" minlength="8" maxlength="72" value="' + genPass() + '"></label><p class="muted small">Se n\'ha proposat una a l\'atzar; la podeu canviar (mínim 8 caràcters). Apunteu-la per donar-la a la família. Els dispositius on ja s\'havia entrat la demanaran quan caduqui la sessió.</p>', buttons: mBtns('Desar'), cancelValue: false });
-            if (!ok) return;
-            const password = String((OM.ui.modalValues || {})['up-pass'] || '');
-            if (password.length < 8) { OM.ui.toast('La contrasenya ha de tenir com a mínim 8 caràcters.', 4000); return; }
-            busy(y, async () => { await C.adminUsers('update', { id: u.id, password }); OM.ui.toast('Contrasenya canviada ✔', 4000); });
-          }; });
-          U.$$('[data-udel]', b).forEach((y) => { y.onclick = async () => {
-            const u = accounts.find((x) => x.id === y.dataset.udel);
-            const kids = u.children && u.children.length ? '<b>' + U.esc(u.children.join(', ')) + '</b>' : 'cap infant';
-            const ok = await OM.ui.modal({ title: '⚠️ Esborrar el compte?', html: '<p>S\'esborrarà el compte <b>' + U.esc(u.email) + '</b>, els seus infants (' + kids + ') i tot el seu progrés del núvol. <b>No es pot desfer.</b> Les dades que hi hagi als dispositius de la família no s\'esborren. Si només voleu que no hi pugui entrar, feu servir ⛔ (deshabilitar).</p><p>Escriviu <b>ELIMINAR</b> per confirmar:</p><input id="ud-in" autocomplete="off">', buttons: mBtns('Esborrar', 'danger'), cancelValue: false });
-            if (!ok) return;
-            const typed = String((OM.ui.modalValues || {})['ud-in'] || '').trim().toUpperCase();
-            if (typed !== 'ELIMINAR') { OM.ui.toast('No s\'ha esborrat: cal escriure ELIMINAR.', 4000); return; }
-            busy(y, async () => { await C.adminUsers('delete', { id: u.id, confirm: typed }); OM.ui.toast('Compte esborrat: ' + u.email, 4000); await loadAccounts(); });
-          }; });
-          U.$$('[data-urole]', b).forEach((y) => { y.onclick = async () => {
-            const u = accounts.find((x) => x.id === y.dataset.urole), on = u.role !== 'admin';
-            const ok = await OM.ui.modal(on
-              ? { title: 'Fer administrador?', html: '<p><b>' + U.esc(u.email) + '</b> podrà crear comptes de família des de Pares → Compte i infants, i canviar, deshabilitar o esborrar <b>només els que hagi creat</b>. No veurà els altres comptes ni el progrés dels infants d\'altres famílies.</p><p class="muted small">Li sortirà quan torni a obrir l\'aplicació.</p>', buttons: mBtns('Fer administrador'), cancelValue: false }
-              : { title: 'Treure el rol d\'administrador?', html: '<p><b>' + U.esc(u.email) + '</b> tornarà a ser un compte de família normal, amb els seus infants i el seu progrés. Els comptes que ha creat continuen funcionant i els gestionareu vosaltres.</p>', buttons: mBtns('Treure el rol'), cancelValue: false });
-            if (!ok) return;
-            busy(y, async () => { await C.setAccountAdmin(u.id, on); OM.ui.toast((on ? 'Ara és administrador: ' : 'Ja no és administrador: ') + u.email, 4000); await loadAccounts(); });
-          }; });
-          U.$$('[data-uoff]', b).forEach((y) => { y.onclick = async () => {
-            const u = accounts.find((x) => x.id === y.dataset.uoff);
-            const ok = await OM.ui.modal({ title: 'Deshabilitar el compte?', html: '<p><b>' + U.esc(u.email) + '</b> no podrà iniciar sessió. No s\'esborra res: els infants i el progrés es conserven i el podeu tornar a habilitar quan vulgueu. Els dispositius on ja s\'havia entrat deixaran de sincronitzar en caducar la sessió (com a molt, una hora).</p>', buttons: mBtns('Deshabilitar', 'danger'), cancelValue: false });
-            if (!ok) return;
-            busy(y, async () => { await C.adminUsers('disable', { id: u.id }); OM.ui.toast('Compte deshabilitat: ' + u.email, 4000); await loadAccounts(); });
-          }; });
-          U.$$('[data-uon]', b).forEach((y) => { y.onclick = () => busy(y, async () => {
-            const u = accounts.find((x) => x.id === y.dataset.uon);
-            await C.adminUsers('enable', { id: u.id }); OM.ui.toast('Compte habilitat: ' + u.email, 4000); await loadAccounts();
-          }); });
-        }
-        const ul = U.$('#admu-load', b);
-        if (ul) ul.onclick = () => busy(ul, loadAccounts);
-        offCloud = OM.bus.on('cloud', () => { const k = U.$('.kpis', b); if (k && tab === 'account' && document.activeElement && !['INPUT', 'SELECT'].includes(document.activeElement.tagName)) { /* actualitza l'estat sense perdre el que s'està escrivint */ const kp = U.$$('.kpi b', b)[2]; if (kp) kp.textContent = ({ idle: '✅ Sincronitzat', pending: '⏳ Pendent de pujar', error: '⚠️ ' + (C.status.msg || 'Error') })[C.status.state] || '—'; } });
+        offCloud = OM.bus.on('cloud', () => { const k = U.$('#ac-st', b); if (k && C.linkedChildId()) k.textContent = ({ idle: '✅ Sincronitzat', pending: '⏳ Pendent de pujar', error: '⚠️ ' + (C.status.msg || 'Error') })[C.status.state] || '—'; });
+      }
+
+      /** v2.30: la família es pot canviar la contrasenya (fins ara ho havia de demanar a l'administrador). */
+      async function changePass() {
+        const err = (m) => { OM.ui.toast(m, 5000); };
+        const ok = await OM.ui.modal({ title: '🔑 Canviar la contrasenya', html: '<p>Compte: <b>' + U.esc(cl.user.email) + '</b></p><p><label>Contrasenya actual <input id="cp-old" type="password" autocomplete="current-password"></label></p><p><label>Contrasenya nova <input id="cp-new" type="password" autocomplete="new-password" maxlength="72"></label></p><p><label>Un altre cop la nova <input id="cp-rep" type="password" autocomplete="new-password" maxlength="72"></label></p><p class="muted small">Mínim 8 caràcters. Als altres dispositius s\'haurà de tornar a entrar amb la nova.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Canviar-la', value: true, cls: 'primary' }], cancelValue: false });
+        if (!ok) return;
+        const v = OM.ui.modalValues || {}, nw = v['cp-new'] || '';
+        if (nw.length < 8) return err('La contrasenya nova ha de tenir com a mínim 8 caràcters.');
+        if (nw !== v['cp-rep']) return err('Les dues contrasenyes noves no són iguals.');
+        const btn = U.$('#ac-pass', root);
+        const run = async () => { await cl.changePassword(v['cp-old'] || '', nw); OM.ui.toast('Contrasenya canviada ✔', 4000); };
+        if (btn) await busy(btn, run); else await run().catch((ex) => err(ex.message));
       }
 
       function about(b) {
