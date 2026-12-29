@@ -165,6 +165,11 @@ async def review(b):
               if (wide.some((a) => wide.some((c) => c.offsetTop >= a.offsetTop + a.offsetHeight / 2 && c.offsetLeft < a.offsetLeft + a.offsetWidth && a.offsetLeft < c.offsetLeft + c.offsetWidth && c.offsetTop - a.offsetTop - a.offsetHeight < move))) out.push([id, e.kind, 'massa juntes']);
               if (Math.min(99, ...small) < 9.5) out.push([id, e.kind, 'lletra', Math.min(...small).toFixed(1), e.options ? '' : els.length]); } } if (!seen.qmaze || !seen.qpop) out.push(['cap joc mirat', seen]); return out; }""")
         check(name + ': laberints i bombolles, cap resposta en tapa una altra i es llegeixen', not r, r); await pg.context.close()
+    for name, w, h in (('mòbil', 393, 660), ('mòbil girat', 852, 393)):
+        pg = await new(b, w, h)
+        r = await pg.evaluate("""async () => { let worst = 0, n = 0; for (const id of ['m-make10', 'm-double', 'm-sub10', 'm-share5']) { const u = OM.curriculum.unit(id); for (let k = 0, d = 0; k < 60 && d < 5; k++) { const e = OM.variety.apply(Object.assign(OM.gen[u.gen]({ unit: u, concept: u.concept, area: u.area, level: 3, used: new Set() }), { area: u.area, concept: u.concept, level: 3, srcUnit: u.id }), 'alt'); if (!e || e.kind !== 'qpop') continue; d++; n++;
+          const real = OM.Session.prototype.next; OM.Session.prototype.next = function () { this.i++; return e; }; OM.ui.startUnit(u); await OM.util.sleep(120); OM.Session.prototype.next = real; worst = Math.max(worst, document.documentElement.scrollHeight - innerHeight); } } return [n, worst]; }""")
+        check(name + ': les bombolles de números hi caben sense desplaçar', r[0] > 8 and r[1] <= 4, r); await pg.context.close()
     for name, w, h in (('tauleta', 960, 528), ('portàtil', 1280, 720), ('mòbil girat', 852, 393)):
         pg = await new(b, w, h); await pg.evaluate(OPEN, ['m-count100', 5, "ex.targets.length > 1"]); r = await pg.evaluate("document.querySelector('.h100').getBoundingClientRect().bottom - innerHeight"); check(name + ': la taula hi cap amb el comptador', r <= 0, r); await pg.context.close()
     pg = await new(b, 375, 667); ev = pg.evaluate; bad = []
