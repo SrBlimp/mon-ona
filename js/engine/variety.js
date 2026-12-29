@@ -78,9 +78,11 @@
   const tileHtml = (ex, i) => (ex.tilesHtml ? ex.tilesHtml[i] : '<span class="qtile">' + U.esc(shownTile(ex, ex.tiles[i])) + '</span>');
   function shownTile(ex, t) { return ex.lang === 'ca' && OM.text && OM.text.mode && OM.text.mode() === 'upper' ? String(t).toLocaleUpperCase('ca') : String(t); }
 
-  /** Una caixa amb text es diu en tocar-la, com qualsevol resposta escrita. */
+  /** Una caixa amb text es diu en tocar-la, com qualsevol resposta escrita. Si el text no és en l'idioma d'en Marrac, la caixa porta el seu `say`. */
   function binSay(b) {
-    const t = plain(b.html).replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').trim();
+    if (b.say) return b.say;
+    const tpl = document.createElement('template'); tpl.innerHTML = b.html.replace(/</g, ' <');   // «<b>2</b><span>potes</span>» es diu «2 potes»
+    const t = tpl.content.textContent.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/\s+/g, ' ').trim();
     return /\p{L}{2}/u.test(t) ? [/class="[^"]*\ben\b/.test(b.html) ? { text: t, lang: 'en' } : L(t, t)] : undefined;
   }
   function asChoice(ex) {

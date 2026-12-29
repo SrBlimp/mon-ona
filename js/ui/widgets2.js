@@ -16,7 +16,7 @@
 
   /* =====================================================================
    * CLASSIFICAR: arrossegar o tocar cada element i després la caixa.
-   *   ex.bins: [{key, html}], ex.items: [{html, bin, say?}]
+   *   ex.bins: [{key, html, say?}], ex.items: [{html, bin, say?}]
    *   ex.mode: 'classify' (cada element té la seva caixa) | 'share' (repartir a parts iguals: ex.per)
    * ===================================================================== */
   W.sort = function (ex, root, ctl) {

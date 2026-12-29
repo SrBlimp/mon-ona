@@ -370,7 +370,7 @@
     const L = ctx.level;
     const vow = U.sample(['A', 'E', 'I', 'O', 'U'], L <= 2 ? 3 : 4);
     const cons = U.sample(CA().letters.filter((l) => !l.v && l.g <= Math.min(5, L + 2)).map((l) => l.l), L <= 2 ? 3 : 5);
-    return { kind: 'sort', bins: [{ key: 'v', html: '<span class="bin-lbl"><span class="letter syl">' + TC('a e i o u') + '</span><b>' + OM.Lt('Vocals', 'Vowels') + '</b></span>' }, { key: 'c', html: '<span class="bin-lbl"><span class="letter syl">' + TC('m p l') + '</span><b>' + OM.Lt('Consonants', 'Consonants') + '</b></span>' }],
+    return { kind: 'sort', bins: [{ key: 'v', html: '<span class="bin-lbl"><span class="letter syl">' + TC('a e i o u') + '</span><b>' + OM.Lt('Vocals', 'Vowels') + '</b></span>', say: [T('Vocals', 'Vowels')] }, { key: 'c', html: '<span class="bin-lbl"><span class="letter syl">' + TC('m p l') + '</span><b>' + OM.Lt('Consonants', 'Consonants') + '</b></span>', say: [T('Consonants', 'Consonants')] }],
       items: U.shuffle(vow.map((l) => ({ html: '<span class="letter">' + TC(l) + '</span>', bin: 'v', say: [ca(CA().letter(l).name)] })).concat(cons.map((l) => ({ html: '<span class="letter">' + TC(l) + '</span>', bin: 'c', say: [ca(CA().letter(l).name)] })))),
       say: [T('Classifica les lletres: les vocals en una caixa i les consonants en l\'altra.', 'Sort the letters: vowels in one box and consonants in the other.')], hint: [T('Les vocals són a, e, i, o, u.', 'The vowels are a, e, i, o, u.')], praise: [T('Molt ben classificades!', 'Nicely sorted!')] };
   };
@@ -419,7 +419,7 @@
     const fams = U.sample(Object.keys(MO().families), L <= 2 ? 2 : 3);
     let items = [];
     fams.forEach((f) => { items = items.concat(U.sample(MO().families[f].words, L <= 2 ? 3 : 3).map((w) => ({ html: '<span class="opt-word">' + TC(w) + '</span>', bin: f, say: [ca(w)] }))); });
-    return { kind: 'sort', bins: fams.map((f) => ({ key: f, html: '<span class="bin-lbl"><span class="emo">' + MO().families[f].e + '</span><b>' + TC(MO().families[f].ca) + '</b></span>' })), items: U.shuffle(items),
+    return { kind: 'sort', bins: fams.map((f) => ({ key: f, html: '<span class="bin-lbl"><span class="emo">' + MO().families[f].e + '</span><b>' + TC(MO().families[f].ca) + '</b></span>', say: [ca(MO().families[f].ca)] })), items: U.shuffle(items),
       say: [T('Llegeix cada paraula i posa-la a la seva família.', 'Read each word and put it in its family.')], hint: [T('Si no la pots llegir, toca-la i escolta-la.', 'If you cannot read it, click it to hear it.')], praise: [T('Totes a la seva família!', 'All in their families!')] };
   };
   G['r2.sentbuild'] = (ctx) => {

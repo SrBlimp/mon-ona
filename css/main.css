@@ -516,7 +516,7 @@ body.no-mascot #mascot-dock { display: none; }
 .petopt small { font: 600 14px var(--ui); text-align: center; } .petopt .pv-pet { width: 90px; height: 94px; }
 .petopt.on { box-shadow: 0 0 0 5px var(--violet), var(--shadow); }
 .house { display: grid; grid-template-columns: 1fr 320px; gap: 22px; }
-.room { position: relative; aspect-ratio: 16 / 10; border-radius: 34px; overflow: hidden; box-shadow: var(--shadow); cursor: crosshair; }
+.room { position: relative; aspect-ratio: 16 / 10; border-radius: 34px; overflow: hidden; overflow: clip; box-shadow: var(--shadow); cursor: crosshair; }
 .r-wall { position: absolute; inset: 0 0 34% 0; background: var(--wall); }
 .r-win { position: absolute; left: 12%; top: 14%; font-size: 90px; font-family: var(--emoji); }
 .r-floor { position: absolute; inset: 66% 0 0 0; background: var(--floor); box-shadow: inset 0 10px 20px rgba(0, 0, 0, .12); }
@@ -2097,4 +2097,5 @@ body[data-screen="result"] #screen { padding-bottom: 0; } body[data-screen="resu
 .qmcard .effect small { max-width: none; } .qpopbox.wide { row-gap: 26px; } .qpopbox.wide .qo-in { white-space: normal; max-width: 270px; text-align: center; }
 @media (max-width: 700px) { .qmcard > .qo-in { max-width: 128px; } }
 @media (max-width: 700px), (max-height: 500px) { .qmcard .effect .emo, .qmcard .bin-lbl .emo { font-size: 30px; } .qmcard .effect, .qmcard .bin-lbl { gap: 5px; } .qmcard .effect small, .qmcard .bin-lbl b { font-size: 16px; line-height: 1.1; } }
+@media (min-height: 501px) { .act-body.kind-qpop > .qpopbox.wide { row-gap: 26px; } }   /* més que el que es mouen (16 px de surar i 8 de desnivell) */
 @media (orientation: landscape) and (max-height: 500px) { .qbub { --dy: 0px !important; } .act-body.kind-qpop > .qpopbox { row-gap: 24px; } }
