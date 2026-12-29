@@ -41,7 +41,7 @@
     if (isBanned(e)) return 'Aquest compte està deshabilitat. Parleu amb l\'administrador.';
     if (/email not confirmed/i.test(m)) return 'Aquest usuari no està confirmat. A Supabase, en crear-lo, marqueu «Auto Confirm User».';
     if (isNetError(m)) return 'No hi ha connexió amb el servidor. Es continua jugant amb les dades locals.';
-    if (/jwt|token/i.test(m)) return 'La sessió ha caducat. Torneu a iniciar sessió.';
+    if (/jwt|token|session.*(missing|not.?found|not exist)/i.test(m)) return 'La sessió ha caducat. Torneu a iniciar sessió.';
     if (/row-level security|permission/i.test(m)) return 'No hi ha permís per fer aquesta acció.';
     return m || 'Error desconegut.';
   }

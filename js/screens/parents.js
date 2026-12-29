@@ -162,7 +162,7 @@
 
   /* ---------- Panell ---------- */
   let viewFrom = null;   // v2.30: mentre es consulta un infant, d'on es venia i qui és (si és del compte)
-  let setG = 'kid';      // grup obert de la Configuració
+  let setG = 'kid', setQ = '';   // grup obert de la Configuració i text cercat (es mantenen si un canvi la redibuixa)
   OM.screens.parents = {
     noMascot: true,
     render(root, p) {
@@ -171,7 +171,7 @@
         askPin().then((ok) => { if (ok) OM.ui.go('parents', { ok: true, tab: p.tab }); else OM.ui.go('home'); });
         return {};
       }
-      let tab = p.tab || 'summary';
+      let tab = p.tab || 'summary'; setQ = '';
       OM.ui.setTitle('👪 Panell per als pares');
       const viewing = OM.store.readOnly, cl = OM.cloud;
       if (!viewing) viewFrom = null;
@@ -187,7 +187,13 @@
       /** Obre el progrés d'un infant només per mirar-lo; en sortir es torna a la pestanya d'on es venia. */
       const view = (state, label, id) => { viewFrom = { tab: viewing && viewFrom ? viewFrom.tab : tab, id: id || '' }; V.reset(); OM.store.view(state, label); OM.ui.go('parents', { ok: true, tab: 'summary' }); };
       const endView = (to) => { const back = to || (viewFrom && viewFrom.tab) || 'account'; OM.store.endView(); V.reset(); OM.ui.go('parents', { ok: true, tab: back }); };
-      const viewChild = async (id) => { const kid = cl.children.find((c) => c.id === id), st = await cl.fetchForView(id); if (!st) throw new Error('Aquest infant encara no té progrés al núvol.'); view(st, kid.name, id); };
+      let asked = 0;
+      const viewChild = async (id) => {
+        const kid = cl.children.find((c) => c.id === id), here = root.firstElementChild, my = ++asked, st = await cl.fetchForView(id);
+        if (!here.isConnected || my !== asked) return;   // mentre es baixava s'ha anat a una altra pestanya, al joc o a un altre infant
+        if (!st) throw new Error('Aquest infant encara no té progrés al núvol.');
+        view(st, kid.name, id);
+      };
       /** Els infants del compte, per passar d'un a l'altre des de qualsevol pestanya de progrés. */
       function kidBar() {
         const kids = cl.configured && cl.signedIn ? cl.children : [], linked = cl.linkedChildId(), cur = viewing ? viewFrom && viewFrom.id : linked;
@@ -219,7 +225,7 @@
           if (x.dataset.kid === cl.linkedChildId()) endView(tab); else busy(x, () => viewChild(x.dataset.kid));
         }; });
       }
-      function go(t) { tab = t; draw(); window.scrollTo(0, 0); }
+      function go(t) { tab = t; setQ = ''; draw(); window.scrollTo(0, 0); }
 
       /* v2.28: propostes de curs dels mons on s'ha superat tota la prova de nivell */
       const promoBox = () => AREAS.filter((a) => OM.practice.promo(a)).map((a) => {
@@ -244,7 +250,7 @@
         const st = OM.store.state.settings;
         b.innerHTML = '<h2>Configuració</h2><p class="muted">Ajustos ' + U.esc(OM.deName()) + '. Es desen sols en canviar-los.</p><div class="pbar">' +
           chips('sg', [['kid', '👧 Infant i curs'], ['play', '🎮 Joc'], ['pet', '🐲 Drac i àlbum'], ['sound', '🔊 So i idioma'], ['pin', '🔒 PIN i privacitat'], ['all', 'Tot']], setG) +
-          '<input type="search" class="psearch" id="s-q" placeholder="🔎 Cercar un ajust" aria-label="Cercar un ajust"></div><form class="pform" onsubmit="return false">' +
+          '<input type="search" class="psearch" id="s-q" placeholder="🔎 Cercar un ajust" aria-label="Cercar un ajust" value="' + U.esc(setQ) + '"></div><form class="pform" onsubmit="return false">' +
           '<div class="sg" data-g="kid">' +
           '<fieldset><legend>Perfil</legend><label>Nom <input id="s-name" maxlength="30" value="' + U.esc(OM.store.state.profile.name) + '"></label>' +
           '<label>És <select id="s-gender"><option value="f"' + (OM.store.state.profile.gender !== 'm' ? ' selected' : '') + '>una nena</option><option value="m"' + (OM.store.state.profile.gender === 'm' ? ' selected' : '') + '>un nen</option></select></label>' +
@@ -307,8 +313,8 @@
           });
           U.$('#s-none', b).classList.toggle('hidden', any);
         };
-        U.$('#s-q', b).oninput = showG;
-        U.$$('[data-sg]', b).forEach((x) => { x.onclick = () => { setG = x.dataset.sg; U.$('#s-q', b).value = ''; U.$$('[data-sg]', b).forEach((y) => { y.classList.toggle('on', y === x); y.setAttribute('aria-pressed', String(y === x)); }); showG(); }; });
+        U.$('#s-q', b).oninput = (e) => { setQ = e.target.value; showG(); };
+        U.$$('[data-sg]', b).forEach((x) => { x.onclick = () => { setG = x.dataset.sg; U.$('#s-q', b).value = setQ = ''; U.$$('[data-sg]', b).forEach((y) => { y.classList.toggle('on', y === x); y.setAttribute('aria-pressed', String(y === x)); }); showG(); }; });
         showG();
         const save = (fn) => { OM.store.change(fn, { now: true, reason: 'configuració' }); OM.ui.toast('Desat ✔'); };
         OM.albumArt.bindParents(b, save);
@@ -523,7 +529,7 @@
             try {
               await C.signIn(U.$('#lg-email', b).value, U.$('#lg-pass', b).value);
               await afterLogin();
-              draw();
+              if (b.isConnected) OM.ui.go('parents', { ok: true, tab: 'account' });   // de nou: amb la sessió oberta, el menú pot tenir l'administració
             } catch (ex) {
               if (C.blocked && !C.user) { OM.ui.toast(ex.message, 4500); OM.ui.go('start'); return; }
               err.textContent = ex.message; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'Entrar';
@@ -586,7 +592,7 @@
         U.$('#addkid', b).onsubmit = (e) => { e.preventDefault(); busy(e.submitter || U.$('#addkid button', b), async () => { const r = await C.addChild(U.$('#ak-name', b).value, U.$('#ak-g', b).value, U.$('#ak-grade', b).value); OM.ui.toast(r.name + (r.gender === 'm' ? ' afegit ✔' : ' afegida ✔')); draw(); }); };
         const up = U.$('#ac-upload', b);
         if (up) up.onclick = (e) => busy(e.target, async () => { await C.uploadLocalAsNew(); OM.ui.toast('Progrés pujat al núvol ✔'); draw(); });
-        U.$$('[data-use]', b).forEach((x) => { x.onclick = () => busy(x, async () => { await C.useChild(x.dataset.use); OM.ui.toast('Ara juga ' + OM.store.state.profile.name + ' en aquest dispositiu'); draw(); }); });
+        U.$$('[data-use]', b).forEach((x) => { x.onclick = () => busy(x, async () => { await C.useChild(x.dataset.use); V.reset(); OM.ui.toast('Ara juga ' + OM.store.state.profile.name + ' en aquest dispositiu'); draw(); }); });
         U.$$('[data-view]', b).forEach((x) => { x.onclick = () => busy(x, () => viewChild(x.dataset.view)); });
         U.$$('[data-ren]', b).forEach((x) => {
           x.onclick = async () => {
@@ -614,11 +620,13 @@
         const ok = await ask('🔑 Canviar la contrasenya', '<p>Compte: <b>' + U.esc(cl.user.email) + '</b></p><p><label>Contrasenya actual <input id="cp-old" type="password" autocomplete="current-password"></label></p><p><label>Contrasenya nova <input id="cp-new" type="password" autocomplete="new-password" maxlength="72"></label></p><p><label>Un altre cop la nova <input id="cp-rep" type="password" autocomplete="new-password" maxlength="72"></label></p><p class="muted small">Mínim 8 caràcters. Als altres dispositius s\'haurà de tornar a entrar amb la nova.</p>', 'Canviar-la');
         if (!ok) return;
         const v = OM.ui.modalValues || {}, nw = v['cp-new'] || '';
+        OM.ui.modalValues = {};   // que les contrasenyes no hi quedin
         if (nw.length < 8) return err('La contrasenya nova ha de tenir com a mínim 8 caràcters.');
         if (nw !== v['cp-rep']) return err('Les dues contrasenyes noves no són iguals.');
         const btn = U.$('#ac-pass', root);
         const run = async () => { await cl.changePassword(v['cp-old'] || '', nw); OM.ui.toast('Contrasenya canviada ✔', 4000); };
         if (btn) await busy(btn, run); else await run().catch((ex) => err(ex.message));
+        if (cl.blocked && !cl.user) OM.ui.go('start');   // s'ha deshabilitat el compte
       }
 
       function about(b) {

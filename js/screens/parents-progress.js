@@ -146,9 +146,9 @@
   const unitOf = (concept, area) => { const w = C().worlds[area]; return w && w.units.find((u) => u.concept === concept && u.kind === 'lesson'); };
   /** Què li va bé i què li costa, amb les lliçons dels últims 30 dies (com a mínim, 6 exercicis de cada concepte). */
   function insights(s) {
-    const by = {};
+    const by = Object.create(null);
     s.history.forEach((h) => {
-      if (!h.concept || h.t < Date.now() - 30 * 864e5) return;
+      if (!h.concept || !AREAS.includes(h.area) || h.t < Date.now() - 30 * 864e5) return;
       const x = by[h.concept] || (by[h.concept] = { concept: h.concept, area: h.area, n: 0, first: 0, t: 0 });
       x.n += Number(h.n) || 0; x.first += Number(h.first) || 0; x.t = Math.max(x.t, h.t);
     });
@@ -189,15 +189,16 @@
     const recs = OM.adaptive.recommend(6).filter((r) => !ins.hard.some((x) => x.concept === r.unit.concept)).slice(0, 3);
     const idea = ins.hard.length && HOME_IDEA[ins.hard[0].area];
     // Mons: els que ha jugat, amb el que hi ha fet més temps a dalt; els altres, en una línia.
-    const worlds = C().areas().map((a) => {
-      const units = C().units(a), hs = hist.filter((h) => h.area === a);
+    const now = C().areas(), worlds = now.concat(AREAS.filter((a) => !now.includes(a) && hist.some((h) => h.area === a))).map((a) => {   // també els que ha jugat i ara no són al seu curs
+      const hs = hist.filter((h) => h.area === a), units = now.includes(a) ? C().units(a) : C().worlds[a].units.filter((u) => C().unitProgress(u).plays);
       return { a, done: units.filter((u) => C().unitProgress(u).plays).length, of: units.length, ms: month[a] || 0, n: sum(hs, 'n'), first: sum(hs, 'first'), acts: hs.length, weak: C().concepts(a).filter((u) => OM.adaptive.status(u.concept) === 'reforçar').length };
     });
     const played = worlds.filter((x) => x.acts || x.done).sort((x, y) => y.ms - x.ms || y.acts - x.acts), rest = worlds.filter((x) => !played.includes(x));
     b.innerHTML = '<h2>Com va ' + U.esc(OM.artName()) + '</h2>' + ctx.promoBox() +
       '<section class="cbox wk"><p class="wk-t">' + U.esc(weekText(w, U.cap(OM.artName()))) + '</p>' + (trendText(w) ? '<p class="muted">' + U.esc(trendText(w)) + '</p>' : '') +
-      '<div class="wk-days" role="img" aria-label="Minuts de cada dia dels últims 7 dies">' + w.days.map((d, i) => { const m = Math.round(d.ms / 60000); return '<span class="wk-d' + (d.ms ? ' on' : '') + '"><b>' + (m ? m + ' min' : d.ms ? '<1 min' : '') + '</b><i style="height:' + (d.ms ? Math.max(8, Math.round((d.ms / max) * 100)) : 4) + '%"></i><small>' + (i === 6 ? 'avui' : DOW[d.d.getDay()] + ' ' + d.d.getDate()) + '</small></span>'; }).join('') + '</div>' +
+      '<div class="wk-days" role="img" aria-label="Minuts de cada dia: ' + w.days.map((d) => DOW[d.d.getDay()] + ' ' + d.d.getDate() + ', ' + Math.round(d.ms / 60000)).join('; ') + '">' + w.days.map((d, i) => { const m = Math.round(d.ms / 60000); return '<span class="wk-d' + (d.ms ? ' on' : '') + '"><b>' + (m ? m + ' min' : d.ms ? '<1 min' : '') + '</b><i style="height:' + (d.ms ? Math.max(8, Math.round((d.ms / max) * 100)) : 4) + '%"></i><small>' + (i === 6 ? 'avui' : DOW[d.d.getDay()] + ' ' + d.d.getDate()) + '</small></span>'; }).join('') + '</div>' +
       (hist.length ? '<button class="btn sm" id="sum-share">📋 Copiar el resum per enviar-lo</button>' : '') + '</section>' +
+      (!ro && hist.length && !OM.cloud.linkedChildId() && Date.now() - (s.meta.lastExport || 0) > 30 * 864e5 ? '<p class="warnbox">⚠️ El progrés només és en aquest dispositiu i fa temps que no se\'n desa cap còpia. <button class="btn sm" id="sum-bk">💾 Còpies de seguretat</button></p>' : '') +
       '<div class="in-grid">' +
       '<section class="cbox in-good"><h3>💪 Li va bé</h3>' + (ins.good.length ? '<ul>' + ins.good.map((x) => item(x)).join('') + '</ul>' : '<p class="muted">Quan hagi fet unes quantes activitats, aquí sortirà el que més domina.</p>') + '</section>' +
       '<section class="cbox in-hard"><h3>🌱 Li costa una mica</h3>' + (ins.hard.length ? '<ul>' + ins.hard.map((x) => item(x, play(x.unit, 'Practicar'))).join('') + '</ul>' + (idea ? '<p class="in-idea">🏠 <b>A casa:</b> ' + U.esc(idea) + '</p>' : '') : '<p class="muted">' + (ins.good.length ? 'Ara mateix, res en especial.' : 'Encara no hi ha prou activitats per saber-ho.') + '</p>') + '</section>' +
@@ -213,6 +214,7 @@
       '<div><h3>Encerts al primer intent (30 dies)</h3>' + lineChart(trendPoints(s), { label: 'Encerts al primer intent' }) + '</div></div>' +
       logicBox() + typesBox() + '<h3>Calendari d\'activitat (últimes 20 setmanes)</h3>' + heatmap(20) + '<p class="muted small">Més intens = més minuts aquell dia.</p></details>';
     U.$('#sum-more', b).ontoggle = (e) => { sumOpen = e.target.open; };
+    const bk = U.$('#sum-bk', b); if (bk) bk.onclick = () => ctx.go('backup');
     const sh = U.$('#sum-share', b); if (sh) sh.onclick = () => copy(shareText(s));
     U.$$('[data-world]', b).forEach((x) => { x.onclick = () => { repArea = x.dataset.world; ctx.go('stops'); }; });
     U.$$('[data-play]', b).forEach((x) => { x.onclick = () => OM.ui.startUnit(C().unit(x.dataset.play)); });

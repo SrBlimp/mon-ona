@@ -79,9 +79,34 @@ async def admin(br, size, full):
         await pg.click('[data-aview]'); await pg.wait_for_selector('.viewbanner'); await pg.click('.ptab[data-t="endview"]'); await pg.wait_for_selector('#adm'); check('en sortir de la consulta es torna a la llista', await pg.locator('.adm-kid').count() == 6)
         await pg.click('[data-av="rep"]'); await pg.wait_for_selector('.repadm-kid'); check('informe carregat sol', await pg.locator('.repadm-kid').count() == 25)
     check('admin: sense errors', not errs, errs); await ctx.close()
+async def review(br):
+    """Casos trobats en la revisió: canvis de pestanya mentre es baixa, cerca que es manté, sessió caducada, administrador que no és super..."""
+    ctx, pg, errs = await enter(br, 'admin@exemple.cat', 'clauA', (1180, 820)); ev = pg.evaluate
+    await tab(pg, 'account'); await ev("OM.cloud.expired = true"); await tab(pg, 'account'); await pg.fill('#lg-email', 'admin@exemple.cat'); await pg.fill('#lg-pass', 'clauA'); await pg.click('#lg-go'); await pg.wait_for_selector('#ac-out')
+    check('tornar a entrar des del panell: surt l\'administració', await pg.locator('.ptab[data-t="admin"]').count() == 1)
+    await tab(pg, 'settings'); await pg.fill('#s-q', 'curs de cada'); await pg.select_option('[data-agrade="math"]', 'p1'); check('un canvi no esborra la cerca d\'ajustos', await pg.input_value('#s-q') == 'curs de cada' and await pg.locator('[data-agrade="math"]').is_visible())
+    await pg.click('.ptab[data-t="history"]'); await pg.click('.ptab[data-t="settings"]'); check('en tornar-hi, sense cerca', await pg.input_value('#s-q') == '')
+    await ev("(() => { const u = OM.curriculum.worlds.abac.units[0]; OM.store.change((s) => { s.profile.grade = 'i3'; s.settings.showAbac = false; s.history.push({ t: Date.now(), area: 'abac', unit: u.id, kind: 'lesson', concept: '__proto__', dur: 1000, n: 5, first: 5, hints: 0, errors: 0, stars: 3, lv: 1 }, { t: Date.now(), area: 'constructor', unit: 'x', kind: 'lesson', concept: 'constructor', n: 9, first: 9 }); }); })()")
+    await tab(pg, 'summary'); check('resum: surt un món jugat que no és al seu curs, i les dades estranyes no el fan petar', await pg.locator('[data-world="abac"]').count() == 1 and await ev("({}).n === undefined"))
+    # Baixar el progrés d'un infant és lent: si mentrestant es va al joc, no es torna al panell
+    await ev("(() => { const f = OM.cloud.fetchForView.bind(OM.cloud); OM.cloud.fetchForView = async (id) => { await OM.util.sleep(700); return f(id); }; })()")
+    await tab(pg, 'admin'); await pg.click('[data-av="kids"]'); await pg.wait_for_selector('[data-aview]:not([disabled])'); await pg.click('[data-aview]:not([disabled])'); await pg.click('.ptab[data-t="exit"]'); await pg.wait_for_timeout(1100)
+    check('una consulta lenta no torna a obrir el panell', await ev("OM.ui.currentName") == 'home' and not await ev('OM.store.readOnly'), await ev("OM.ui.currentName"))
+    await tab(pg, 'admin'); await pg.click('[data-av="fam"]'); await pg.wait_for_selector('.acctbl'); await pg.click('#newacc > summary'); await pg.fill('#aa-email', 'mig@escrit.cat'); await pg.click('[data-af="week"]'); check('un filtre no esborra el compte a mig escriure', await pg.input_value('#aa-email') == 'mig@escrit.cat')
+    await pg.click('[data-av="rep"]'); await pg.wait_for_selector('#adm-q'); a = await pg.inner_text('#repadm-csv') if await pg.locator('#repadm-csv').count() else ''; await pg.type('#adm-q', 'a'); z = await pg.inner_text('#repadm-csv') if await pg.locator('#repadm-csv').count() else ''
+    check('el CSV diu si només és la cerca', ('tot' in a and 'cerca' in z) or not z, [a, z])
+    check('la sessió perduda s\'explica en català', await ev("(async () => { const c = OM.cloud.client.auth, o = c.updateUser; c.updateUser = async () => ({ error: { message: 'Auth session missing!' } }); try { await OM.cloud.changePassword('clauA', 'nova-clau-1'); } catch (e) { return e.message; } finally { c.updateUser = o; } })()") == 'La sessió ha caducat. Torneu a iniciar sessió.')
+    check('revisió: sense errors', not errs, errs); await ctx.close()
+    # Un administrador (no super): l'activitat és quan han jugat, no quan han entrat
+    ctx, pg, errs = await enter(br, 'pares1@exemple.cat', 'clau1', (1180, 820)); ev = pg.evaluate
+    await ev("""() => { OM.cloud.isManager = true; const old = new Date(Date.now() - 40 * 864e5).toISOString(); OM.cloud.adminUsers = async () => ({ users: [{ id: 'u9', email: 'f9@exemple.cat', role: 'family', can_manage: true, created_at: old, last_sign_in_at: old, children: ['Pep'] }] });
+      OM.cloud.progressReports = async () => { if (window.noSql) throw new Error('Falta un pas.'); return [{ child_id: 'k9', name: 'Pep', grade: 'p1', parent_email: 'f9@exemple.cat', saved_at: new Date().toISOString(), data: null }]; }; }""")
+    await tab(pg, 'admin'); await pg.wait_for_selector('.acctbl'); check('administrador: última activitat, quan ha jugat', 'avui' in await pg.inner_text('.acctbl tbody'), await pg.inner_text('.acctbl'))
+    await ev("window.noSql = true"); await pg.click('#adm-reload'); await pg.wait_for_selector('.acctbl'); t = await pg.inner_text('#adm-body'); check('sense aquesta dada, ho diu', 'Últim accés' in t and 'Falta un pas' in t and 'Última activitat' not in t, t)
+    check('administrador: sense errors', not errs, errs); await ctx.close()
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(**BROWSER)
-        await asyncio.gather(*[f(br, v, i == 0) for f in (family, admin) for i, v in enumerate(VIEWS)]); await br.close()
+        await asyncio.gather(*[f(br, v, i == 0) for f in (family, admin) for i, v in enumerate(VIEWS)], review(br)); await br.close()
     print('FAILS', len(fails), fails)
 asyncio.run(main())

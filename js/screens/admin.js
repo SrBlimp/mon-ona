@@ -85,7 +85,7 @@
   /** Dibuixa l'administració dins de `b`. `ctx.view(estat, etiqueta)` obre el progrés d'un infant en mode consulta. */
   function render(b, ctx) {
     const C = OM.cloud, sup = C.isAdmin;
-    let accounts = null, kids = null, cfg = {}, cfgErr = '', reports = null;
+    let accounts = null, kids = null, cfg = {}, cfgErr = '', reports = null, seenErr = '';
     if (!sup && ui.view === 'kids') ui.view = 'fam';
     const views = [['fam', '👪 Famílies']].concat(sup ? [['kids', '🧒 Infants']] : [], [['rep', '🧭 Informe per parades']]);
     b.innerHTML = '<h2>Administració</h2><p class="muted">' + (sup ? 'Superadministrador: totes les famílies.' : 'Administrador: només els comptes que heu creat.') + '</p>' +
@@ -102,23 +102,23 @@
       accounts = (r.users || []).map((u) => (u.role ? u : Object.assign({ noRoles: true }, u, { role: u.is_admin ? 'super' : 'family', can_manage: !u.is_admin || u.id === C.user.id })));
       joinSeen();
     }
-    /** Última activitat d'un compte: l'últim accés o, si és més recent, l'últim cop que un dels seus infants ha desat (la sessió dura mesos sense tornar a entrar). */
+    /** (Un administrador no té la llista d'infants: els desaments surten de l'informe. Si no es pot llegir, només se sap l'últim accés.)
+     *  Última activitat d'un compte: l'últim accés o, si és més recent, l'últim cop que un dels seus infants ha desat (la sessió dura mesos sense tornar a entrar). */
     function joinSeen() {
       const last = {};
-      (kids || []).forEach((c) => { const e = String(c.parent_email).toLowerCase(); last[e] = Math.max(last[e] || 0, at(c.saved_at)); });
+      (kids || reports || []).forEach((c) => { const e = String(c.parent_email).toLowerCase(); last[e] = Math.max(last[e] || 0, at(c.saved_at)); });
       (accounts || []).forEach((u) => { u.seen = Math.max(at(u.last_sign_in_at), last[String(u.email).toLowerCase()] || 0); });
     }
     const loadKids = async () => { kids = await C.adminList(); joinSeen(); };
     async function loadReports() {
       const list = (await C.progressReports()).sort(byRecent);
-      list.forEach((c) => { if (c.data) c.reps = OM.practice.reports(c.data); });
-      reports = list;
+      reports = list; joinSeen();
     }
     function drawKpis() {
       const box = U.$('#adm-kpis', b);
       if (!box || !accounts && !kids) return;
       const cell = (l, n, v, f) => '<button class="kpi" data-kv="' + v + '" data-kf="' + f + '"><span>' + l + '</span><b>' + n + '</b></button>', n = (l, f) => l.filter(f[1]).length;
-      box.innerHTML = (accounts ? cell('Famílies', accounts.filter((u) => u.role === 'family').length, 'fam', 'all') + cell('Actives els últims 7 dies', n(accounts, FAM_F.week), 'fam', 'week') + cell('No han entrat mai', n(accounts, FAM_F.never), 'fam', 'never') : '') +
+      box.innerHTML = (accounts ? cell('Famílies', accounts.filter((u) => u.role === 'family').length, 'fam', 'all') + cell(seenErr ? 'Han entrat els últims 7 dies' : 'Actives els últims 7 dies', n(accounts, FAM_F.week), 'fam', 'week') + cell('No han entrat mai', n(accounts, FAM_F.never), 'fam', 'never') : '') +
         (kids ? cell('Infants', kids.length, 'kids', 'all') + cell('Han jugat els últims 7 dies', n(kids, KID_F.week), 'kids', 'week') : '') + (accounts && n(accounts, FAM_F.off) ? cell('Deshabilitades', n(accounts, FAM_F.off), 'fam', 'off') : '');
       U.$$('[data-kv]', box).forEach((x) => { x.onclick = () => { ui[x.dataset.kv === 'fam' ? 'fam' : 'kid'] = x.dataset.kf; show(x.dataset.kv); }; });
     }
@@ -145,10 +145,12 @@
     /* ---------- Famílies ---------- */
     let form = false;
     function families() {
+      const typed = form && ['aa-email', 'aa-pass'].map((id) => (U.$('#' + id, body) || {}).value);   // un filtre no esborra el que s'estava escrivint
       body.innerHTML = '<details class="cbox more" id="newacc"' + (form ? ' open' : '') + '><summary>➕ Afegir un compte de família</summary><form class="pform" id="addacc"><div class="frow"><label>Correu <input id="aa-email" type="email" autocomplete="off" required></label>' +
         '<label>Contrasenya <input id="aa-pass" type="text" autocomplete="new-password" minlength="8" maxlength="72" required value="' + genPass() + '"></label><button class="btn sm" type="button" id="aa-gen">🎲 Una altra</button></div>' +
         '<button class="btn primary" type="submit" id="aa-go">➕ Crear el compte</button><p class="muted small">Mínim 8 caràcters. En crear-lo sortirà un missatge a punt per copiar i donar a la família.</p></form></details>' +
-        toolbar(FAM_F, 'fam', accounts, 'Cercar un correu o un infant', true) + '<div id="admu"></div>';
+        (seenErr ? warn('No s\'ha pogut saber quan han jugat els infants (' + seenErr + ') De moment, només es veu l\'últim cop que s\'ha entrat amb cada compte.') : '') + toolbar(FAM_F, 'fam', accounts, 'Cercar un correu o un infant', true) + '<div id="admu"></div>';
+      if (typed && typed[1]) { U.$('#aa-email', body).value = typed[0]; U.$('#aa-pass', body).value = typed[1]; }
       U.$('#newacc', body).ontoggle = (e) => { form = e.target.open; };
       U.$('#aa-gen', body).onclick = () => { U.$('#aa-pass', body).value = genPass(); };
       U.$('#addacc', body).onsubmit = (e) => {
@@ -175,10 +177,10 @@
           (u.disabled ? btn('on', '✅ Tornar a habilitar') : btn('off', '⛔ Deshabilitar')) + (u.role === 'admin' ? '' : btn('del', '🗑️ Esborrar el compte', ' danger'))) + '</div></details>';
     }
     function drawFamilies() {
-      const box = U.$('#admu', body), list = accounts.filter(FAM_F[ui.fam][1]).filter((u) => match(u.email, (u.children || []).join(' '), u.created_by_email || '')).sort(SORT[ui.sort][1]);
-      box.innerHTML = !list.length ? none(accounts.length) : '<table class="tbl cards acctbl"><thead><tr><th>Família</th><th>Infants</th><th>Última activitat</th><th>Alta</th><th></th></tr></thead><tbody>' +
+      const SEEN = seenErr ? 'Últim accés' : 'Última activitat', box = U.$('#admu', body), list = accounts.filter(FAM_F[ui.fam][1]).filter((u) => match(u.email, (u.children || []).join(' '), u.created_by_email || '')).sort(SORT[ui.sort][1]);
+      box.innerHTML = !list.length ? none(accounts.length) : '<table class="tbl cards acctbl"><thead><tr><th>Família</th><th>Infants</th><th>' + SEEN + '</th><th>Alta</th><th></th></tr></thead><tbody>' +
         list.slice(0, ui.n).map((u) => '<tr' + (u.disabled ? ' class="off"' : '') + '><td><b>' + U.esc(u.email) + '</b>' + (ROLE[u.role] || '') + (u.disabled ? ' <span class="chip">deshabilitat</span>' : '') + (sup && u.created_by_email && u.created_by_email !== C.user.email ? '<br><span class="muted small">creat per ' + U.esc(u.created_by_email) + '</span>' : '') +
-          '</td><td data-l="Infants">' + (u.children && u.children.length ? U.esc(u.children.join(', ')) : '—') + '</td><td data-l="Última activitat"' + (u.seen ? ' title="' + U.fmtDate(u.seen) + '"' : '') + '>' + V.ago(u.seen) + '</td><td data-l="Alta">' + (u.created_at ? new Date(at(u.created_at)).toLocaleDateString('ca-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—') + '</td><td class="acts">' + manage(u) + '</td></tr>').join('') + '</tbody></table>';
+          '</td><td data-l="Infants">' + (u.children && u.children.length ? U.esc(u.children.join(', ')) : '—') + '</td><td data-l="' + SEEN + '"' + (u.seen ? ' title="' + U.fmtDate(u.seen) + '"' : '') + '>' + V.ago(u.seen) + '</td><td data-l="Alta">' + (u.created_at ? new Date(at(u.created_at)).toLocaleDateString('ca-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—') + '</td><td class="acts">' + manage(u) + '</td></tr>').join('') + '</tbody></table>';
       more(box, list.length, drawFamilies);
       bindManage(box);
     }
@@ -196,6 +198,7 @@
         const ok = await V.ask('Canviar la contrasenya', '<p>Compte: <b>' + U.esc(u.email) + '</b></p><label>Contrasenya nova <input id="up-pass" type="text" autocomplete="new-password" minlength="8" maxlength="72" value="' + genPass() + '"></label><p class="muted small">Se n\'ha proposat una a l\'atzar; la podeu canviar (mínim 8 caràcters). Els dispositius on ja s\'havia entrat la demanaran quan caduqui la sessió.</p>', 'Desar');
         if (!ok) return;
         const password = val('up-pass');
+        OM.ui.modalValues = {};
         if (password.length < 8) { OM.ui.toast('La contrasenya ha de tenir com a mínim 8 caràcters.', 4000); return; }
         V.busy(y, async () => { await C.adminUsers('update', { id: u.id, password }); await handOver('✅ Contrasenya canviada', u.email, password); });
       });
@@ -234,11 +237,12 @@
         list.slice(0, ui.n).map((c) => { const k = cfg[c.id]; return '<tr class="adm-kid"><td>' + (c.gender === 'm' ? '👦' : '👧') + ' <b>' + U.esc(c.name) + '</b></td><td data-l="Família">' + U.esc(c.parent_email) + '</td><td data-l="Curs">' + gradeName((k && k.profile.grade) || c.grade) + '</td><td data-l="Últim desament"' + (c.saved_at ? ' title="' + U.fmtDate(at(c.saved_at)) + '"' : '') + '>' + V.ago(at(c.saved_at)) + '</td><td class="acts"><button class="btn sm" data-aview="' + U.esc(c.id) + '"' + (c.saved_at ? '' : ' disabled') + '>👀 Veure progrés</button></td></tr>' +
           '<tr class="adm-cfg"><td colspan="5"><details><summary class="small">Configuració</summary>' + kidConfig(k, cfgErr) + '</details></td></tr>'; }).join('') + '</tbody></table>';
       more(box, list.length, drawKids);
-      U.$$('[data-aview]', box).forEach((y) => { y.onclick = () => V.busy(y, async () => { const c = kids.find((x) => x.id === y.dataset.aview), st = await C.fetchForView(c.id); if (!st) throw new Error('Sense progrés al núvol.'); ctx.view(st, c.name + ' · ' + c.parent_email); }); });
+      U.$$('[data-aview]', box).forEach((y) => { y.onclick = () => V.busy(y, async () => { const c = kids.find((x) => x.id === y.dataset.aview), st = await C.fetchForView(c.id); if (!alive() || !y.isConnected) return; if (!st) throw new Error('Sense progrés al núvol.'); ctx.view(st, c.name + ' · ' + c.parent_email); }); });
     }
 
     /* ---------- Informe per parades (v2.22) ---------- */
     function report() {
+      reports.forEach((c) => { if (c.data && !c.reps) c.reps = OM.practice.reports(c.data); });
       body.innerHTML = '<p class="muted small">' + (sup ? 'Què ha fet cada infant a cada parada, de tots els comptes.' : 'Què ha fet a cada parada cada infant dels comptes que heu creat, si la família ho ha permès (Configuració → «Compartir l\'informe per parades»). Només es veuen les dades de joc.') + '</p>' +
         (reports.length ? toolbar(null, '', reports, 'Cercar un infant o un correu') : '') + '<div id="repadm"></div>';
       if (reports.length) bindToolbar('', drawReport, report);
@@ -255,7 +259,7 @@
       }).join('');
       more(box, list.length, drawReport);
       if (!shared.length) return;
-      box.insertAdjacentHTML('beforeend', '<p><button class="btn" id="repadm-csv">⬇️ Baixar-ho tot (CSV)</button></p>');
+      box.insertAdjacentHTML('beforeend', '<p><button class="btn" id="repadm-csv">⬇️ ' + (ui.q.trim() ? 'Baixar els resultats de la cerca (CSV)' : 'Baixar-ho tot (CSV)') + '</button></p>');
       U.$('#repadm-csv', box).onclick = () => U.download('informe-parades-' + U.dayKey() + '.csv', OM.practice.csv(shared.map((c) => ({ who: c.name + ' (' + c.parent_email + ')', reps: c.reps }))), 'text/csv;charset=utf-8');
     }
 
@@ -263,7 +267,8 @@
     (async () => {
       body.innerHTML = '<p class="muted">Carregant…</p>';
       const err = {}, load = (k, p) => p.catch((ex) => { err[k] = ex.message; });
-      await Promise.all([load('fam', loadAccounts()), sup && load('kids', loadKids()), ui.view === 'rep' && load('rep', loadReports())]);
+      await Promise.all([load('fam', loadAccounts()), load(sup ? 'kids' : 'rep', sup ? loadKids() : loadReports()), sup && ui.view === 'rep' && load('rep', loadReports())]);
+      seenErr = err[sup ? 'kids' : 'rep'] || '';
       if (kids && ui.view === 'kids') try { cfg = await C.adminSettings(kids.filter((c) => c.saved_at).map((c) => c.id)); } catch (ex) { cfgErr = ex.message; }
       if (!alive()) return;
       drawKpis();
