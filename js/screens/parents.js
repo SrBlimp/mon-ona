@@ -7,7 +7,7 @@
   const U = OM.util;
   const C = () => OM.curriculum;
   const AREAS = OM.curriculum.AREAS;
-  const { NAME, gradeOptions, gradeName, kpi, busy, chips, norm, ago, offerText, buildCSV } = OM.parentsView;
+  const V = OM.parentsView, { NAME, gradeOptions, gradeName, kpi, busy, ask, chips, norm, ago, offerText, buildCSV } = V;
   /* ---------- Accés amb PIN ---------- */
   async function askPin() {
     const st = OM.store.state.settings;
@@ -185,8 +185,8 @@
       if (!TABS.some(([k]) => k === tab)) tab = viewing || tab !== 'admin' ? 'summary' : 'account';
       let offCloud = null;
       /** Obre el progrés d'un infant només per mirar-lo; en sortir es torna a la pestanya d'on es venia. */
-      const view = (state, label, id) => { viewFrom = { tab: viewing && viewFrom ? viewFrom.tab : tab, id: id || '' }; OM.parentsView.reset(); OM.store.view(state, label); OM.ui.go('parents', { ok: true, tab: 'summary' }); };
-      const endView = (to) => { const back = to || (viewFrom && viewFrom.tab) || 'account'; OM.store.endView(); OM.parentsView.reset(); OM.ui.go('parents', { ok: true, tab: back }); };
+      const view = (state, label, id) => { viewFrom = { tab: viewing && viewFrom ? viewFrom.tab : tab, id: id || '' }; V.reset(); OM.store.view(state, label); OM.ui.go('parents', { ok: true, tab: 'summary' }); };
+      const endView = (to) => { const back = to || (viewFrom && viewFrom.tab) || 'account'; OM.store.endView(); V.reset(); OM.ui.go('parents', { ok: true, tab: back }); };
       const viewChild = async (id) => { const kid = cl.children.find((c) => c.id === id), st = await cl.fetchForView(id); if (!st) throw new Error('Aquest infant encara no té progrés al núvol.'); view(st, kid.name, id); };
       /** Els infants del compte, per passar d'un a l'altre des de qualsevol pestanya de progrés. */
       function kidBar() {
@@ -208,8 +208,8 @@
         }; });
         const body = U.$('.pbody', root);
         if (offCloud) { offCloud(); offCloud = null; }
-        const PV = OM.parentsView, ctx = { promoBox, bindPromo, go, view };
-        ({ summary: PV.summary, concepts: PV.concepts, stops: PV.stops, history: PV.history, settings, goals: OM.bonus.parentsGoals, account, voices, backup, about, admin: OM.admin.render })[tab](body, ctx);
+        const ctx = { promoBox, bindPromo, go, view };
+        ({ summary: V.summary, concepts: V.concepts, stops: V.stops, history: V.history, settings, goals: OM.bonus.parentsGoals, account, voices, backup, about, admin: OM.admin.render })[tab](body, ctx);
         const bar = document.createElement('div');   // fora de `body`: les pestanyes que es redibuixen soles no l'esborren
         bar.className = 'pkids';
         bar.innerHTML = kidBar() + (viewing ? '<p class="viewbanner">👀 Consulta (només lectura): <b>' + U.esc(OM.store.viewLabel) + '</b></p>' : '');
@@ -534,7 +534,7 @@
         const s = OM.store.state, linked = C.linkedChildId();
         const st = C.status;
         const statusTxt = { idle: '✅ Sincronitzat' + (st.at ? ' ' + (U.dayKey(st.at) === U.dayKey() ? 'a les ' + new Date(st.at).toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' }) : ago(st.at)) : ''), pending: '⏳ Pendent de pujar', error: '⚠️ ' + (st.msg || 'Error de sincronització'), signedout: '', off: '' }[st.state] || '';
-        const when = (c) => { const x = c.saved_at ? Date.parse(c.saved_at) || 0 : 0; return x ? 'Últim desament al núvol: ' + ago(x) : 'Encara no ha desat res al núvol'; };
+        const when = (c) => { const x = Date.parse(c.saved_at) || 0; return x ? 'Últim desament al núvol: ' + ago(x) : 'Encara no ha desat res al núvol'; };
         b.innerHTML = '<h2>Compte i infants</h2>' +
           (C.foreignLink() ? '<p class="warnbox">El progrés d\'aquest dispositiu (' + U.esc(s.profile.name) + ') pertany a un altre compte. No es puja ni es modifica en aquest compte.</p>' : '') +
           (!linked && !C.foreignLink() && (s.history.length || s.profile.nameSet) ? '<p class="warnbox">El progrés d\'aquest dispositiu (' + U.esc(s.profile.name) + ', ' + s.history.length + ' activitats) no està al núvol. <button class="btn sm" id="ac-upload">☁️ Pujar-lo com a infant nou</button></p>' : '') +
@@ -611,7 +611,7 @@
       /** v2.30: la família es pot canviar la contrasenya (fins ara ho havia de demanar a l'administrador). */
       async function changePass() {
         const err = (m) => { OM.ui.toast(m, 5000); };
-        const ok = await OM.ui.modal({ title: '🔑 Canviar la contrasenya', html: '<p>Compte: <b>' + U.esc(cl.user.email) + '</b></p><p><label>Contrasenya actual <input id="cp-old" type="password" autocomplete="current-password"></label></p><p><label>Contrasenya nova <input id="cp-new" type="password" autocomplete="new-password" maxlength="72"></label></p><p><label>Un altre cop la nova <input id="cp-rep" type="password" autocomplete="new-password" maxlength="72"></label></p><p class="muted small">Mínim 8 caràcters. Als altres dispositius s\'haurà de tornar a entrar amb la nova.</p>', buttons: [{ label: 'Cancel·lar', value: false }, { label: 'Canviar-la', value: true, cls: 'primary' }], cancelValue: false });
+        const ok = await ask('🔑 Canviar la contrasenya', '<p>Compte: <b>' + U.esc(cl.user.email) + '</b></p><p><label>Contrasenya actual <input id="cp-old" type="password" autocomplete="current-password"></label></p><p><label>Contrasenya nova <input id="cp-new" type="password" autocomplete="new-password" maxlength="72"></label></p><p><label>Un altre cop la nova <input id="cp-rep" type="password" autocomplete="new-password" maxlength="72"></label></p><p class="muted small">Mínim 8 caràcters. Als altres dispositius s\'haurà de tornar a entrar amb la nova.</p>', 'Canviar-la');
         if (!ok) return;
         const v = OM.ui.modalValues || {}, nw = v['cp-new'] || '';
         if (nw.length < 8) return err('La contrasenya nova ha de tenir com a mínim 8 caràcters.');

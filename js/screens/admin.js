@@ -8,6 +8,8 @@
   const V = OM.parentsView, { NAME, gradeName } = V;
   const DAY = 864e5, PAGE = 25;
   const at = (t) => (t ? Date.parse(t) || 0 : 0);
+  /** v2.14.2: els que han jugat fa menys temps, a dalt; els que no han desat mai, al final. */
+  const byRecent = (x, y) => at(y.saved_at) - at(x.saved_at) || String(x.name).localeCompare(String(y.name), 'ca');
 
   /* v2.14.1: resum de la configuració d'un infant per a la llista d'administració (només lectura).
    * `k` = { profile, settings, pet, app } de cloud.adminSettings (undefined si encara no té progrés al núvol). */
@@ -71,7 +73,6 @@
     email: ['Correu (A–Z)', (x, y) => String(x.email).localeCompare(String(y.email), 'ca')],
   };
   const genPass = () => { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint32Array(12); crypto.getRandomValues(r); return Array.from(r, (x) => a[x % a.length]).join(''); };
-  const mBtns = (lbl, cls) => [{ label: 'Cancel·lar', value: false }, { label: lbl, value: true, cls: cls || 'primary' }];
   const warn = (m) => '<p class="cbox small">⚠️ ' + U.esc(m) + '</p>';
 
   /** El que s'ha de donar a la família: l'adreça, el correu i la contrasenya, a punt per copiar. No s'envia res des d'aquí. */
@@ -90,7 +91,8 @@
     b.innerHTML = '<h2>Administració</h2><p class="muted">' + (sup ? 'Superadministrador: totes les famílies.' : 'Administrador: només els comptes que heu creat.') + '</p>' +
       '<div id="adm-kpis" class="kpis"></div><div class="pbar">' + V.chips('av', views, ui.view) + '<button class="btn sm" id="adm-reload">🔄 Actualitzar</button></div><div id="adm-body"></div>';
     const body = U.$('#adm-body', b), alive = () => b.isConnected && U.$('#adm-body', b) === body;
-    U.$$('[data-av]', b).forEach((x) => { x.onclick = () => { ui.view = x.dataset.av; ui.q = ''; ui.n = PAGE; render(b, ctx); }; });
+    const show = (view) => { ui.view = view; ui.q = ''; ui.n = PAGE; render(b, ctx); };
+    U.$$('[data-av]', b).forEach((x) => { x.onclick = () => show(x.dataset.av); });
     U.$('#adm-reload', b).onclick = () => render(b, ctx);
 
     /* ---------- Dades ---------- */
@@ -107,13 +109,18 @@
       (accounts || []).forEach((u) => { u.seen = Math.max(at(u.last_sign_in_at), last[String(u.email).toLowerCase()] || 0); });
     }
     const loadKids = async () => { kids = await C.adminList(); joinSeen(); };
+    async function loadReports() {
+      const list = (await C.progressReports()).sort(byRecent);
+      list.forEach((c) => { if (c.data) c.reps = OM.practice.reports(c.data); });
+      reports = list;
+    }
     function drawKpis() {
       const box = U.$('#adm-kpis', b);
       if (!box || !accounts && !kids) return;
       const cell = (l, n, v, f) => '<button class="kpi" data-kv="' + v + '" data-kf="' + f + '"><span>' + l + '</span><b>' + n + '</b></button>', n = (l, f) => l.filter(f[1]).length;
       box.innerHTML = (accounts ? cell('Famílies', accounts.filter((u) => u.role === 'family').length, 'fam', 'all') + cell('Actives els últims 7 dies', n(accounts, FAM_F.week), 'fam', 'week') + cell('No han entrat mai', n(accounts, FAM_F.never), 'fam', 'never') : '') +
         (kids ? cell('Infants', kids.length, 'kids', 'all') + cell('Han jugat els últims 7 dies', n(kids, KID_F.week), 'kids', 'week') : '') + (accounts && n(accounts, FAM_F.off) ? cell('Deshabilitades', n(accounts, FAM_F.off), 'fam', 'off') : '');
-      U.$$('[data-kv]', box).forEach((x) => { x.onclick = () => { ui.view = x.dataset.kv; ui.q = ''; ui.n = PAGE; ui[ui.view === 'fam' ? 'fam' : 'kid'] = x.dataset.kf; render(b, ctx); }; });
+      U.$$('[data-kv]', box).forEach((x) => { x.onclick = () => { ui[x.dataset.kv === 'fam' ? 'fam' : 'kid'] = x.dataset.kf; show(x.dataset.kv); }; });
     }
 
     /** Barra de cerca, filtres i ordre; en escriure només es refà la llista, i no es perd el cursor. */
@@ -180,13 +187,13 @@
       const val = (id) => String((OM.ui.modalValues || {})[id] || '');
       const run = (y, action, payload, msg) => V.busy(y, async () => { await C.adminUsers(action, payload); OM.ui.toast(msg, 4000); await reload(); });
       on('email', async (u, y) => {
-        const ok = await OM.ui.modal({ title: 'Canviar el correu', html: '<p>Compte actual: <b>' + U.esc(u.email) + '</b></p><label>Correu nou <input id="ue-email" type="email" autocomplete="off" value="' + U.esc(u.email) + '"></label><p class="muted small">El canvi és immediat i no s\'envia cap correu de confirmació. La família haurà d\'entrar amb el correu nou; la contrasenya no canvia.</p>', buttons: mBtns('Desar'), cancelValue: false });
+        const ok = await V.ask('Canviar el correu', '<p>Compte actual: <b>' + U.esc(u.email) + '</b></p><label>Correu nou <input id="ue-email" type="email" autocomplete="off" value="' + U.esc(u.email) + '"></label><p class="muted small">El canvi és immediat i no s\'envia cap correu de confirmació. La família haurà d\'entrar amb el correu nou; la contrasenya no canvia.</p>', 'Desar');
         const email = val('ue-email').trim();
         if (!ok || !email || email.toLowerCase() === String(u.email).toLowerCase()) return;
         run(y, 'update', { id: u.id, email }, 'Correu canviat ✔ ' + email);
       });
       on('pass', async (u, y) => {
-        const ok = await OM.ui.modal({ title: 'Canviar la contrasenya', html: '<p>Compte: <b>' + U.esc(u.email) + '</b></p><label>Contrasenya nova <input id="up-pass" type="text" autocomplete="new-password" minlength="8" maxlength="72" value="' + genPass() + '"></label><p class="muted small">Se n\'ha proposat una a l\'atzar; la podeu canviar (mínim 8 caràcters). Els dispositius on ja s\'havia entrat la demanaran quan caduqui la sessió.</p>', buttons: mBtns('Desar'), cancelValue: false });
+        const ok = await V.ask('Canviar la contrasenya', '<p>Compte: <b>' + U.esc(u.email) + '</b></p><label>Contrasenya nova <input id="up-pass" type="text" autocomplete="new-password" minlength="8" maxlength="72" value="' + genPass() + '"></label><p class="muted small">Se n\'ha proposat una a l\'atzar; la podeu canviar (mínim 8 caràcters). Els dispositius on ja s\'havia entrat la demanaran quan caduqui la sessió.</p>', 'Desar');
         if (!ok) return;
         const password = val('up-pass');
         if (password.length < 8) { OM.ui.toast('La contrasenya ha de tenir com a mínim 8 caràcters.', 4000); return; }
@@ -194,7 +201,7 @@
       });
       on('del', async (u, y) => {
         const kidsTxt = u.children && u.children.length ? '<b>' + U.esc(u.children.join(', ')) + '</b>' : 'cap infant';
-        const ok = await OM.ui.modal({ title: '⚠️ Esborrar el compte?', html: '<p>S\'esborrarà el compte <b>' + U.esc(u.email) + '</b>, els seus infants (' + kidsTxt + ') i tot el seu progrés del núvol. <b>No es pot desfer.</b> Les dades que hi hagi als dispositius de la família no s\'esborren. Si només voleu que no hi pugui entrar, feu servir «Deshabilitar».</p><p>Escriviu <b>ELIMINAR</b> per confirmar:</p><input id="ud-in" autocomplete="off">', buttons: mBtns('Esborrar', 'danger'), cancelValue: false });
+        const ok = await V.ask('⚠️ Esborrar el compte?', '<p>S\'esborrarà el compte <b>' + U.esc(u.email) + '</b>, els seus infants (' + kidsTxt + ') i tot el seu progrés del núvol. <b>No es pot desfer.</b> Les dades que hi hagi als dispositius de la família no s\'esborren. Si només voleu que no hi pugui entrar, feu servir «Deshabilitar».</p><p>Escriviu <b>ELIMINAR</b> per confirmar:</p><input id="ud-in" autocomplete="off">', 'Esborrar', 'danger');
         if (!ok) return;
         const typed = val('ud-in').trim().toUpperCase();
         if (typed !== 'ELIMINAR') { OM.ui.toast('No s\'ha esborrat: cal escriure ELIMINAR.', 4000); return; }
@@ -202,14 +209,14 @@
       });
       on('role', async (u, y) => {
         const make = u.role !== 'admin';
-        const ok = await OM.ui.modal(make
-          ? { title: 'Fer administrador?', html: '<p><b>' + U.esc(u.email) + '</b> podrà crear comptes de família des de Pares → Administració, i canviar, deshabilitar o esborrar <b>només els que hagi creat</b>. No veurà els altres comptes ni el progrés dels infants d\'altres famílies.</p><p class="muted small">Li sortirà quan torni a obrir l\'aplicació.</p>', buttons: mBtns('Fer administrador'), cancelValue: false }
-          : { title: 'Treure el rol d\'administrador?', html: '<p><b>' + U.esc(u.email) + '</b> tornarà a ser un compte de família normal, amb els seus infants i el seu progrés. Els comptes que ha creat continuen funcionant i els gestionareu vosaltres.</p>', buttons: mBtns('Treure el rol'), cancelValue: false });
+        const ok = await (make
+          ? V.ask('Fer administrador?', '<p><b>' + U.esc(u.email) + '</b> podrà crear comptes de família des de Pares → Administració, i canviar, deshabilitar o esborrar <b>només els que hagi creat</b>. No veurà els altres comptes ni el progrés dels infants d\'altres famílies.</p><p class="muted small">Li sortirà quan torni a obrir l\'aplicació.</p>', 'Fer administrador')
+          : V.ask('Treure el rol d\'administrador?', '<p><b>' + U.esc(u.email) + '</b> tornarà a ser un compte de família normal, amb els seus infants i el seu progrés. Els comptes que ha creat continuen funcionant i els gestionareu vosaltres.</p>', 'Treure el rol'));
         if (!ok) return;
         V.busy(y, async () => { await C.setAccountAdmin(u.id, make); OM.ui.toast((make ? 'Ara és administrador: ' : 'Ja no és administrador: ') + u.email, 4000); await reload(); });
       });
       on('off', async (u, y) => {
-        const ok = await OM.ui.modal({ title: 'Deshabilitar el compte?', html: '<p><b>' + U.esc(u.email) + '</b> no podrà iniciar sessió. No s\'esborra res: els infants i el progrés es conserven i el podeu tornar a habilitar quan vulgueu. Els dispositius on ja s\'havia entrat deixaran de sincronitzar en caducar la sessió (com a molt, una hora).</p>', buttons: mBtns('Deshabilitar', 'danger'), cancelValue: false });
+        const ok = await V.ask('Deshabilitar el compte?', '<p><b>' + U.esc(u.email) + '</b> no podrà iniciar sessió. No s\'esborra res: els infants i el progrés es conserven i el podeu tornar a habilitar quan vulgueu. Els dispositius on ja s\'havia entrat deixaran de sincronitzar en caducar la sessió (com a molt, una hora).</p>', 'Deshabilitar', 'danger');
         if (ok) run(y, 'disable', { id: u.id }, 'Compte deshabilitat: ' + u.email);
       });
       on('on', (u, y) => run(y, 'enable', { id: u.id }, 'Compte habilitat: ' + u.email));
@@ -222,10 +229,9 @@
       drawKids();
     }
     function drawKids() {
-      // v2.14.2: els que han jugat fa menys temps, a dalt; els que no han desat mai, al final.
-      const box = U.$('#adm', body), list = kids.filter(KID_F[ui.kid][1]).filter((c) => match(c.name, c.parent_email)).sort((x, y) => at(y.saved_at) - at(x.saved_at) || String(x.name).localeCompare(String(y.name), 'ca'));
+      const box = U.$('#adm', body), list = kids.filter(KID_F[ui.kid][1]).filter((c) => match(c.name, c.parent_email)).sort(byRecent);
       box.innerHTML = !list.length ? none(kids.length) : '<table class="tbl cards admtbl"><thead><tr><th>Infant</th><th>Família</th><th>Curs</th><th>Últim desament</th><th></th></tr></thead><tbody>' +
-        list.slice(0, ui.n).map((c) => { const k = cfg[c.id]; return '<tr class="adm-kid"><td>' + (c.gender === 'm' ? '👦' : '👧') + ' <b>' + U.esc(c.name) + '</b></td><td data-l="Família">' + U.esc(c.parent_email) + '</td><td data-l="Curs">' + V.gradeName((k && k.profile.grade) || c.grade) + '</td><td data-l="Últim desament"' + (c.saved_at ? ' title="' + U.fmtDate(at(c.saved_at)) + '"' : '') + '>' + V.ago(at(c.saved_at)) + '</td><td class="acts"><button class="btn sm" data-aview="' + U.esc(c.id) + '"' + (c.saved_at ? '' : ' disabled') + '>👀 Veure progrés</button></td></tr>' +
+        list.slice(0, ui.n).map((c) => { const k = cfg[c.id]; return '<tr class="adm-kid"><td>' + (c.gender === 'm' ? '👦' : '👧') + ' <b>' + U.esc(c.name) + '</b></td><td data-l="Família">' + U.esc(c.parent_email) + '</td><td data-l="Curs">' + gradeName((k && k.profile.grade) || c.grade) + '</td><td data-l="Últim desament"' + (c.saved_at ? ' title="' + U.fmtDate(at(c.saved_at)) + '"' : '') + '>' + V.ago(at(c.saved_at)) + '</td><td class="acts"><button class="btn sm" data-aview="' + U.esc(c.id) + '"' + (c.saved_at ? '' : ' disabled') + '>👀 Veure progrés</button></td></tr>' +
           '<tr class="adm-cfg"><td colspan="5"><details><summary class="small">Configuració</summary>' + kidConfig(k, cfgErr) + '</details></td></tr>'; }).join('') + '</tbody></table>';
       more(box, list.length, drawKids);
       U.$$('[data-aview]', box).forEach((y) => { y.onclick = () => V.busy(y, async () => { const c = kids.find((x) => x.id === y.dataset.aview), st = await C.fetchForView(c.id); if (!st) throw new Error('Sense progrés al núvol.'); ctx.view(st, c.name + ' · ' + c.parent_email); }); });
@@ -239,39 +245,30 @@
       drawReport();
     }
     function drawReport() {
-      const box = U.$('#repadm', body), list = reports.filter((c) => match(c.name, c.parent_email)), seen = [];
+      const box = U.$('#repadm', body), list = reports.filter((c) => match(c.name, c.parent_email)), shared = list.filter((c) => c.data);
       box.innerHTML = !list.length ? none(reports.length) : list.slice(0, ui.n).map((c) => {
         const head = '<b>' + U.esc(c.name) + '</b> <span class="muted small">' + U.esc(c.parent_email) + (c.grade ? ' · ' + U.esc(OM.curriculum.GRADE_NAME[c.grade] || c.grade) : '') + (c.saved_at ? ' · desat ' + V.ago(at(c.saved_at)) : ' · encara no ha desat') + '</span>';
         if (!c.data) return '<div class="repadm-kid off">' + head + ' <span class="chip">' + (c.saved_at ? 'la família no ho comparteix' : 'sense dades') + '</span></div>';
         const reps = c.reps, n = reps.reduce((a, r) => a + r.total.sess, 0);
         return '<details class="repadm-kid"><summary>' + head + ' <span class="chip ' + (n ? 'ok' : '') + '">' + V.plural(n, 'partida', 'partides') + ' · ' + V.plural(reps.length, 'món', 'mons') + '</span></summary>' +
-          (reps.length ? reps.map((r) => '<details class="repadm-w"><summary>' + r.icon + ' <b>' + U.esc(V.NAME[r.area] || r.title) + '</b> <span class="muted small">' + V.plural(r.total.stops, 'parada', 'parades') + ' · ' + V.plural(r.total.sess, 'partida', 'partides') + ' · ' + OM.practice.pct(r.total) + ' a la primera</span></summary>' + OM.practice.reportHtml(r) + '</details>').join('') : '<p class="muted">Encara no ha jugat.</p>') + '</details>';
+          (reps.length ? reps.map((r) => '<details class="repadm-w"><summary>' + r.icon + ' <b>' + U.esc(NAME[r.area] || r.title) + '</b> <span class="muted small">' + V.plural(r.total.stops, 'parada', 'parades') + ' · ' + V.plural(r.total.sess, 'partida', 'partides') + ' · ' + OM.practice.pct(r.total) + ' a la primera</span></summary>' + OM.practice.reportHtml(r) + '</details>').join('') : '<p class="muted">Encara no ha jugat.</p>') + '</details>';
       }).join('');
-      list.forEach((c) => { if (c.data) seen.push({ who: c.name + ' (' + c.parent_email + ')', reps: c.reps }); });
       more(box, list.length, drawReport);
-      if (!seen.length) return;
+      if (!shared.length) return;
       box.insertAdjacentHTML('beforeend', '<p><button class="btn" id="repadm-csv">⬇️ Baixar-ho tot (CSV)</button></p>');
-      U.$('#repadm-csv', box).onclick = () => U.download('informe-parades-' + U.dayKey() + '.csv', OM.practice.csv(seen), 'text/csv;charset=utf-8');
+      U.$('#repadm-csv', box).onclick = () => U.download('informe-parades-' + U.dayKey() + '.csv', OM.practice.csv(shared.map((c) => ({ who: c.name + ' (' + c.parent_email + ')', reps: c.reps }))), 'text/csv;charset=utf-8');
     }
 
     /* ---------- Càrrega: els comptes i els infants alhora; si una llista falla, l'altra surt igualment ---------- */
     (async () => {
       body.innerHTML = '<p class="muted">Carregant…</p>';
-      let accErr = '', kidErr = '', repErr = '';
-      await Promise.all([
-        loadAccounts().catch((ex) => { accErr = ex.message; }),
-        sup ? loadKids().catch((ex) => { kidErr = ex.message; }) : null,
-        ui.view === 'rep' ? C.progressReports().then((l) => {
-          reports = l.sort((x, y) => at(y.saved_at) - at(x.saved_at) || String(x.name).localeCompare(String(y.name), 'ca'));
-          reports.forEach((c) => { if (c.data) c.reps = OM.practice.reports(c.data); });
-        }).catch((ex) => { reports = null; repErr = ex.message; }) : null,
-      ]);
+      const err = {}, load = (k, p) => p.catch((ex) => { err[k] = ex.message; });
+      await Promise.all([load('fam', loadAccounts()), sup && load('kids', loadKids()), ui.view === 'rep' && load('rep', loadReports())]);
       if (kids && ui.view === 'kids') try { cfg = await C.adminSettings(kids.filter((c) => c.saved_at).map((c) => c.id)); } catch (ex) { cfgErr = ex.message; }
       if (!alive()) return;
       drawKpis();
-      if (ui.view === 'fam') { if (accounts) families(); else body.innerHTML = warn(accErr); }
-      else if (ui.view === 'kids') { if (kids) children(); else body.innerHTML = warn(kidErr); }
-      else if (reports) report(); else body.innerHTML = warn(repErr);
+      const [data, draw] = { fam: [accounts, families], kids: [kids, children], rep: [reports, report] }[ui.view];
+      if (data) draw(); else body.innerHTML = warn(err[ui.view]);
     })();
   }
 
