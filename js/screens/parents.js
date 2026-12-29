@@ -641,9 +641,10 @@
       /** v2.30: la família es pot canviar la contrasenya (fins ara ho havia de demanar a l'administrador). */
       async function changePass() {
         const field = (id, label, auto, v) => '<p><label>' + label + ' <input id="' + id + '" type="password" autocomplete="' + auto + '" maxlength="72" value="' + U.esc(v || '') + '"></label></p>';
+        const email = cl.user.email;   // la sessió es pot tancar des d'una altra pestanya mentre la finestra és oberta
         let v = {}, err = '';
         for (;;) {   // si alguna cosa no és bona, la finestra torna a sortir amb el que s'havia escrit i el motiu
-          const ok = await ask('🔑 Canviar la contrasenya', '<p>Compte: <b>' + U.esc(cl.user.email) + '</b></p>' + (err ? '<p class="warnbox cp-err" role="alert">' + U.esc(err) + '</p>' : '') +
+          const ok = await ask('🔑 Canviar la contrasenya', '<p>Compte: <b>' + U.esc(email) + '</b></p>' + (err ? '<p class="warnbox cp-err" role="alert">' + U.esc(err) + '</p>' : '') +
             field('cp-old', 'Contrasenya actual', 'current-password', v['cp-old']) + field('cp-new', 'Contrasenya nova', 'new-password', v['cp-new']) + field('cp-rep', 'Un altre cop la nova', 'new-password', v['cp-rep']) +
             '<p class="muted small">Mínim 8 caràcters. Als altres dispositius s\'haurà de tornar a entrar amb la nova.</p>', 'Canviar-la');
           v = OM.ui.modalValues || {};
@@ -656,7 +657,7 @@
           if (btn) btn.disabled = true;
           try { await cl.changePassword(v['cp-old'] || '', nw); OM.ui.toast('Contrasenya canviada ✔', 4000); return; } catch (ex) { err = ex.message; } finally { if (btn) btn.disabled = false; }
           if (cl.blocked && !cl.user) { OM.ui.toast(err, 5000); OM.ui.go('start'); return; }   // s'ha deshabilitat el compte
-          if (!root.querySelector('.parents') || !cl.user) return;
+          if (!root.querySelector('.parents') || !cl.user) { OM.ui.toast(err, 5000); return; }
         }
       }
 

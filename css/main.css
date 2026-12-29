@@ -2173,7 +2173,7 @@ button.kpi { text-align: left; font: inherit; color: inherit; } button.kpi:hover
   .pform select { max-width: 100%; } .bkbtns .btn { flex: 1 1 100%; }
 }
 .pt-cur { align-items: center; } .pt-cur span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.acctbl td:first-child, .admtbl td { white-space: normal; overflow-wrap: anywhere; } .tbl td.acts .btn { white-space: nowrap; } .acctbl td:nth-child(2) { white-space: normal; }
+.admtbl td { white-space: normal; } .acctbl td:first-child, .admtbl td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; } .tbl td.acts .btn { white-space: nowrap; } .acctbl td:nth-child(2) { white-space: normal; }
 .pform label.chk { flex-wrap: nowrap; } .pform label.chk input { flex: none; }
 .vgrid select { min-height: 44px; max-width: 100%; padding: 6px 10px; border: 2px solid #d9d4ee; border-radius: 10px; background: #fff; font: inherit; } .vgrid .btn { margin-top: 8px; }
 #s-none .btn { margin: 4px 0; }
