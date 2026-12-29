@@ -70,7 +70,7 @@ Autor/propietari: Josep Rius (usuari GitHub `beprius`). Idioma de treball: **cat
   criden `ctl.answer(correct, {el, silent})`. Helpers exportats de `widgets.js`: `_promptBox`, `_hit`, `_okBtn`.
 - **Respondre (v2.29):** tocar tria i ✔ respon. Tot component amb respostes per triar fa servir `W._chooser(root, els, {say, answer})` (o `W._okFix(root, fn)` si ja té selecció pròpia); mai `ctl.answer` directament en tocar. Només són directes els jocs pas a pas (classificar, parelles, memòria, laberints, trencaclosques, pintar, fletxes).
   `W._optionSay` diu l'opció tocada tret que doni la resposta (`_saysAnswer`). Amb `settings.confirmTap === false` es respon en tocar.
-- **Ajuda per llegir (v2.29):** `js/ui/readhelp.js` (`OM.readHelp.attach`) posa el botó als textos que en Marrac no diu, fins a 2n. `aided` a `Session.record`: estrella sí, pujar de nivell no.
+- **Ajuda per llegir (v2.29):** `js/ui/readhelp.js` (`OM.readHelp.attach`) posa el botó als textos que en Marrac no diu, fins a 2n. Les opcions amb `say` es diuen en tocar-les, tret que això resolgui l'exercici (`givesAway` a widgets.js). `aided` a `Session.record`: estrella sí, pujar de nivell no.
 - **Varietat a «Els números» (v2.29):** una parada nova de temps, mesura, posició o formes s'ha d'afegir a `NOT_NUM` (`variety.js`), o sortirà enmig de les sumes.
 - **La casa (v2.29):** `merge.js` ajunta `house.items` peça a peça i `schema.js` (`recoverHouse`) hi torna el que consta a `owned`/`egg.hatched` i no hi és. Per això de la casa no se'n treu mai res: si algun dia es poden vendre o llençar mobles, s'han de canviar totes dues coses.
 - **Varietat (v2.9):** `js/engine/variety.js` fa el pla de cada sessió (`base`/`maze`/`alt`) i transforma exercicis en laberint (`qmaze`)

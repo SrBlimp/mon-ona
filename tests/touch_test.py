@@ -126,6 +126,39 @@ async def small(b):
     await pg.context.close()
 
 
+async def review(b):
+    print('Explicar el ✔, opcions que parlen, classificar i laberints')
+    pg = await new(b); ev = pg.evaluate; await ev("(() => { const say0 = OM.speech.say; window.all = []; OM.speech.say = (l) => { all.push([].concat(l || []).map((x) => x.text || x).join(' ')); return say0(l); }; })()")
+    await ev("OM.store.change((s) => { s.history = Array.from({ length: 30 }, () => ({ t: 1, area: 'math', unit: 'm-count', kind: 'lesson', concept: 'math.count', dur: 1, n: 1, first: 1, hints: 0, errors: 0, stars: 1, lv: 1 })); s.meta.okTold = 0; })")
+    r = []
+    for i in range(4):
+        await ev('all.length = 0'); await ev(OPEN, ['m-count', 1, "ex.kind === 'choice'"]); r.append('botó verd' in await ev("all.join(' ')")); await ev('undoRec()')
+    n = await ev('OM.store.state.meta.okTold'); check('el ✔ s\'explica també a qui ja jugava, i no per sempre', r[0] and n == 3 and not r[3], [r, n])
+    r = await ev("""() => { const G = OM.widgets._givesAway, L = (t) => [{ text: t, lang: 'ca' }], q = (area, say, good, bad) => G({ area, say: L(say), answer: 1, options: [{ value: 1, say: L(good) }, { value: 2, say: L(bad) }] });
+      return [q('math', 'Quan vas néixer: ahir o fa molt de temps?', 'fa molt de temps', 'ahir'), q('art', 'Quina cançó parla de quan plou i fa sol?', 'plou i fa sol', 'el gall'), q('math', 'Toca el set.', 'set', 'nou'), q('read', 'On posa MA?', 'ma', 'me')]; }""")
+    check('només callen les opcions que donarien la resposta', r == [False, False, True, True], r)
+    r = await ev("""async () => { const h = document.createElement('div'); document.body.appendChild(h); const a = [], q = (s) => [...h.querySelectorAll(s)], it = (x, b) => ({ html: x, bin: b });
+      OM.widgets.sort({ bins: [{ key: 'a', html: 'A' }, { key: 'b', html: 'B' }], items: [it('1', 'a'), it('2', 'a'), it('3', 'b')] }, h, { answer: (c) => a.push(c), say() {} });
+      q('.sbin')[1].click(); const n0 = [a.length, q('.sbin .sitem').length]; q('.sitem')[0].click(); q('.sbin')[0].click(); q('.sitem[data-i="1"]')[0].click(); q('.sbin .sitem')[0].click(); const n1 = [a.length, q('.sbin .sitem').length]; h.remove(); return [n0, n1]; }""")
+    check('classificar: una caixa sense res triat no respon, i es pot tocar damunt d\'una peça col·locada', r == [[0, 0], [0, 2]], r)
+    r = await ev("""() => { const h = document.createElement('div'); document.body.appendChild(h); const a = [], L = (t) => [{ text: t, lang: 'ca' }], o = (v, t) => ({ value: v, html: '<span class="opt-word">' + t + '</span>', say: L(t) }); said.length = 0;
+      const w = OM.widgets.qmaze({ exits: true, area: 'feel', level: 1, prompt: {}, say: L('Què pots fer?'), answer: 1, targets: [o(1, 'explicar-ho a algú de casa')], decoys: [o(2, 'trencar un dibuix')] }, h, { answer: (c) => a.push(c), say() {} });
+      h.querySelector('.qmcard').click(); const s = said.slice(), n = a.length; w.destroy(); h.remove(); return [s, n]; }""")
+    check('laberint: tocar una resposta escrita la llegeix', r == [['explicar-ho a algú de casa'], 0], r)
+    check('mai «la esquerra»', not await ev("""(() => { const bad = []; ['lg-lr', 'lg-lrmaze', 'lg-lrmaze2'].forEach((id) => { for (let L = 1; L <= 5; L++) for (let k = 0; k < 40; k++) { const u = OM.curriculum.unit(id), e = OM.gen[u.gen]({ unit: u, concept: u.concept, area: u.area, level: L, used: new Set() }); if (e && /la esquerra|undefined/.test(JSON.stringify(e))) bad.push(id); } }); return bad.length; })()"""))
+    await pg.context.close()
+    for name, w, h in (('tauleta', 960, 528), ('portàtil', 1280, 720), ('mòbil girat', 852, 393)):
+        pg = await new(b, w, h); await pg.evaluate(OPEN, ['m-count100', 5, "ex.targets.length > 1"]); r = await pg.evaluate("document.querySelector('.h100').getBoundingClientRect().bottom - innerHeight"); check(name + ': la taula hi cap amb el comptador', r <= 0, r); await pg.context.close()
+    pg = await new(b, 375, 667); ev = pg.evaluate; bad = []
+    for u, l in (('r-sentence', 1), ('m-count', 4), ('m-count', 2)):
+        await ev(OPEN, [u, l, "ex.kind === 'choice'"]); k = await ev("OM._dbg.ex.options.length")
+        for i in range(k):
+            await ev(f"document.querySelector('.opt[data-i=\"{i}\"]').click()"); await pg.wait_for_timeout(350)
+            if await ev(f"(() => {{ const r = document.querySelector('.opt[data-i=\"{i}\"]').getBoundingClientRect(), k = document.querySelector('.okfix').getBoundingClientRect(); return r.right > k.left && r.bottom > k.top && r.top < k.bottom; }})()"): bad.append([u, l, i])
+        await ev('undoRec()')
+    check('mòbil petit: el ✔ no tapa la resposta triada', not bad, bad); await pg.context.close()
+
+
 async def reading(b):
     print('Ajuda per llegir')
     pg = await new(b); ev = pg.evaluate
@@ -171,7 +204,7 @@ async def screens(b):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(**BROWSER)
-        await asyncio.gather(answers(b), small(b), reading(b), screens(b)); await b.close()
+        await asyncio.gather(answers(b), small(b), review(b), reading(b), screens(b)); await b.close()
     print('FAILS', len(fails), fails); return len(fails)
 
 if __name__ == '__main__':

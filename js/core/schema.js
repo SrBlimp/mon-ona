@@ -76,7 +76,7 @@
       cloud: { childId: '', parentId: '' },   // vinculació amb un infant del núvol (Supabase)
       // v2.27: `epoch`, últim cop que s'ha restablert, restaurat o importat el progrés (js/core/merge.js). No té valor inicial, i no és dins de `meta`
       // perquè la 2.26 hi deixa sempre el valor local: no agafaria mai el segon i es descartaria el que s'hi jugués.
-      meta: { sessions: 0, lastSession: 0, lastExport: 0, lastSnapshot: 0, days: [], recovered: '',
+      meta: { sessions: 0, lastSession: 0, lastExport: 0, lastSnapshot: 0, days: [], recovered: '', okTold: 0 /* v2.29: partides en què s'ha explicat el botó ✔ */,
         up: {} },             // v2.27: última pujada de cada dispositiu que ja és dins d'aquest estat (dispositiu -> saved_at)
     };
   }

@@ -201,6 +201,7 @@
     out.meta.sessions = cnt(ma.sessions, mb.sessions, mz.sessions);
     out.meta.lastSession = Math.max(num(ma.lastSession), num(mb.lastSession));
     out.meta.lastExport = Math.max(num(ma.lastExport), num(mb.lastExport));
+    out.meta.okTold = Math.max(num(ma.okTold), num(mb.okTold));
     out.meta.days = [...new Set([...(ma.days || []), ...(mb.days || [])])].sort();
     out.meta.up = map(ma.up, mb.up, null, (x, y) => Math.max(num(x), num(y)));
     if (out.meta.days.length > 800) out.meta.days = out.meta.days.slice(-800);

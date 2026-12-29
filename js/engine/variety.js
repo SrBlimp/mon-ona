@@ -300,7 +300,7 @@
   /* ---------- v2.16: sí o no (és aquesta la resposta?) ---------- */
   function tfFrom(ex) {
     const c = asChoice(ex);
-    if (!c || c.options.length < 2) return null;
+    if (!c || c.options.length < 2 || c.options.some((o) => o.value === 'yes' || o.value === 'no')) return null;   // si ja és de sí o no, seria una pregunta sobre una pregunta
     const good = c.options.find((o) => o.value === c.answer);
     const yes = Math.random() < 0.5;
     const cand = yes ? good : U.pick(c.options.filter((o) => o !== good));

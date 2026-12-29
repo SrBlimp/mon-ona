@@ -519,7 +519,7 @@
     { e: '🐿️', f: '🌰', ca: 'l\'esquirol', fca: 'la castanya', en: 'the squirrel', fen: 'the chestnut' },
     { e: '🐧', f: '🐟', ca: 'el pingüí', fca: 'el peix', en: 'the penguin', fen: 'the fish' },
   ];
-  const SIDE = { left: ['esquerra', 'left', '⬅️'], right: ['dreta', 'right', '➡️'] };
+  const SIDE = { left: ['esquerra', 'left', '⬅️', 'l\'esquerra'], right: ['dreta', 'right', '➡️', 'la dreta'] };
   const sideOpts = () => ['left', 'right'].map((d) => ({ value: d, html: (d === 'left' ? emo(SIDE[d][2]) : '') + '<span class="opt-word">' + U.esc(OM.Lt(SIDE[d][0], SIDE[d][1])) + '</span>' + (d === 'right' ? emo(SIDE[d][2]) : ''), say: [T(SIDE[d][0], SIDE[d][1])] }));
   const lrHint = (d) => T('Aixeca la mà ' + SIDE[d][0] + ' i mira cap a quin costat queda.', 'Raise your ' + SIDE[d][1] + ' hand and see which side it is on.');
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -537,7 +537,7 @@
       const pos = d === 'left' ? (second ? 1 : 0) : (second ? n - 2 : n - 1);
       return {
         kind: 'choice', layout: 'row', mode: 'lr-row',
-        say: [second ? T('Quin és el segon de la fila, començant per la ' + SIDE[d][0] + '?', 'Which one is second in the row, starting from the ' + SIDE[d][1] + '?') : T('Toca el que és a la punta de la ' + SIDE[d][0] + ' de la fila.', 'Click the one at the ' + SIDE[d][1] + ' end of the row.')],
+        say: [second ? T('Quin és el segon de la fila, començant per ' + SIDE[d][3] + '?', 'Which one is second in the row, starting from the ' + SIDE[d][1] + '?') : T('Toca el que és a la punta de ' + SIDE[d][3] + ' de la fila.', 'Click the one at the ' + SIDE[d][1] + ' end of the row.')],
         prompt: { html: lrBar() },
         options: items.map((e) => ({ value: e, html: emo(e) })), answer: items[pos],
         hint: [lrHint(d)], praise: [T('Molt bé! Ho has trobat.', 'Great! You found it.')],
@@ -553,7 +553,7 @@
         kind: 'choice', layout: 'row', mode: 'lr-side',
         say: [T('On és ' + o[1] + ': a la dreta o a l\'esquerra ' + c[1] + '?', 'Where is ' + o[2] + ': to the right or to the left of ' + c[2] + '?')],
         prompt: { html: scene }, options: sideOpts(), answer: d,
-        hint: [lrHint(d)], praise: [T(cap(o[1]) + ' és a la ' + SIDE[d][0] + '!', cap(o[2]) + ' is on the ' + SIDE[d][1] + '!')],
+        hint: [lrHint(d)], praise: [T(cap(o[1]) + ' és a ' + SIDE[d][3] + '!', cap(o[2]) + ' is on the ' + SIDE[d][1] + '!')],
       };
     }
     // Cap a on ha d'anar l'animal per trobar el seu menjar?
@@ -570,7 +570,7 @@
       say: [T('Cap a on ha d\'anar ' + f.ca + ' per trobar ' + f.fca + ': cap a la dreta o cap a l\'esquerra?', 'Which way does ' + f.en + ' go to find ' + f.fen + ': right or left?')],
       prompt: { html: '<div class="lrscene">' + cells.map((c) => '<span class="lr-slot">' + c + '</span>').join('') + '</div>' },
       options: sideOpts(), answer: d,
-      hint: [lrHint(d)], praise: [T('Cap a la ' + SIDE[d][0] + '! Molt bé!', 'To the ' + SIDE[d][1] + '! Well done!')],
+      hint: [lrHint(d)], praise: [T('Cap a ' + SIDE[d][3] + '! Molt bé!', 'To the ' + SIDE[d][1] + '! Well done!')],
     };
   };
 
@@ -743,10 +743,10 @@
       return {
         kind: 'route', mode: 'lr-maze', w, h, walls, start, goal, prompt: { html: lrBar() }, hero: f.e, goalIcon: box, wallIcon: U.pick(['🌳', '🌲', '🌵']),
         decoys: [Object.assign({ icon: box }, decoy)],
-        decoySay: ['Aquesta caixa és a la ' + SIDE[other][0] + '. Busca la de la ' + SIDE[d][0] + '!', 'This box is on the ' + SIDE[other][1] + '. Find the one on the ' + SIDE[d][1] + '!'],
-        say: [T('Hi ha dues caixes iguals. ' + cap(f.fca) + ' és a la caixa de la ' + SIDE[d][0] + '. Porta ' + f.ca + ' fins a la caixa de la ' + SIDE[d][0] + '.', 'There are two boxes that look the same. ' + cap(f.fen) + ' is in the box on the ' + SIDE[d][1] + '. Take ' + f.en + ' to the box on the ' + SIDE[d][1] + '.')],
+        decoySay: ['Aquesta caixa és a ' + SIDE[other][3] + '. Busca la de ' + SIDE[d][3] + '!', 'This box is on the ' + SIDE[other][1] + '. Find the one on the ' + SIDE[d][1] + '!'],
+        say: [T('Hi ha dues caixes iguals. ' + cap(f.fca) + ' és a la caixa de ' + SIDE[d][3] + '. Porta ' + f.ca + ' fins a la caixa de ' + SIDE[d][3] + '.', 'There are two boxes that look the same. ' + cap(f.fen) + ' is in the box on the ' + SIDE[d][1] + '. Take ' + f.en + ' to the box on the ' + SIDE[d][1] + '.')],
         hint: [lrHint(d)],
-        praise: [T('Has trobat ' + f.fca + '! Era a la ' + SIDE[d][0] + '.', 'You found ' + f.fen + '! It was on the ' + SIDE[d][1] + '.')],
+        praise: [T('Has trobat ' + f.fca + '! Era a ' + SIDE[d][3] + '.', 'You found ' + f.fen + '! It was on the ' + SIDE[d][1] + '.')],
       };
     }
     return G['lg.maze'](ctx);

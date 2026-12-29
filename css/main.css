@@ -1365,6 +1365,7 @@ button { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { .qbub, .qmi { animation: none; } }
 .qmi.door { background: #fef3c7; font-family: var(--emoji); }
 .qmcard { position: absolute; left: calc(var(--c) * var(--w) + 16px); top: calc(var(--y) * var(--c) + var(--c) / 2 - var(--ch, 72px) / 2); width: var(--cw, 200px); height: var(--ch, 72px); display: grid; place-items: center; overflow: hidden; padding: 4px 8px; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 rgba(43, 33, 71, .15), var(--shadow); cursor: pointer; z-index: 1; }
+.qmcard > .qo-in { white-space: normal; max-width: max(150px, calc(var(--cw, 200px) - 16px)); text-align: center; }
 .qmcard::before { content: ''; position: absolute; left: -12px; top: 50%; border: 8px solid transparent; border-right-color: #fff; transform: translateY(-50%); }
 .qmcard.tried, .qmi.door.tried { opacity: .3; }
 .qmcard.got { background: #dcfce7; box-shadow: 0 0 0 4px var(--ok); animation: joy .6s ease; }
@@ -2021,7 +2022,7 @@ button.stk { cursor: pointer; }
 /* ---------------- v2.29: tocs per a mans petites, ajuda per llegir i res fora de pantalla ---------------- */
 /* Botó ✔ de les preguntes: sempre al mateix lloc, sense haver de desplaçar-se. */
 .btn.okfix { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 24; width: 104px; height: 104px; min-height: 0; padding: 0; border-radius: 50%; font-size: 52px; box-shadow: 0 7px 0 #17824f, 0 0 0 6px #fff, 0 12px 26px rgba(43, 33, 71, .3); }
-.btn.okfix:disabled { background: #e4e0ef; color: #a9a3bf; box-shadow: 0 0 0 6px #fff; }
+.btn.okfix:disabled { opacity: 1; background: #e4e0ef; color: #a9a3bf; box-shadow: 0 0 0 6px #fff; }
 .act-body { animation-name: fadeIn; } @keyframes fadeIn { from { opacity: 0; } }   /* sense `transform`: el ✔ és fix a la pantalla */
 .opt.sel { box-shadow: 0 0 0 7px var(--violet), 0 8px 0 rgba(43, 33, 71, .14); background: #f1eeff; transform: translateY(-3px); }
 .qbub.sel { box-shadow: 0 0 0 7px var(--violet), 0 0 26px rgba(124, 108, 255, .6); animation-play-state: paused; }
@@ -2058,6 +2059,10 @@ body[data-screen="result"] #screen { padding-bottom: 0; } body[data-screen="resu
   .rbtns.stick .btn.big { min-height: 48px; font-size: 14px; padding: 6px 10px; gap: 4px; white-space: nowrap; }
 }
 @media (orientation: landscape) and (max-width: 1100px) and (max-height: 780px) and (min-height: 501px) { .lay-letters, .lay-nums { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); } .lay-letters .opt, .lay-nums .opt { min-height: 104px; } }
+@media (max-width: 700px) and (max-height: 740px) and (orientation: portrait) {
+  /* Mòbils baixos: l'enunciat escrit ocupa menys, perquè les respostes quedin per sobre del ✔. */
+  .act-body { gap: 10px; } .readsentence { font-size: 38px; padding: 8px 18px; } .readsent { font-size: 25px; padding: 8px 16px; } .tf-cand { padding: 6px 14px; }
+}
 @media (max-width: 700px) and (max-height: 700px) { .result { gap: 10px; } .rstar { font-size: 64px; } .result .gain { padding: 6px 14px; font-size: 20px; } }
 @media (orientation: landscape) and (max-height: 780px) and (min-height: 501px) {
   /* Portàtils: les respostes en fila tampoc no surten de la pantalla quan van al costat del dibuix (abans només es feia amb pantalla tàctil). */
@@ -2069,10 +2074,11 @@ body[data-screen="result"] #screen { padding-bottom: 0; } body[data-screen="resu
   #screen:has(.okfix) { padding-right: calc(112px + env(safe-area-inset-right)); }
   .rbtns.stick .btn.huge { min-height: 62px; font-size: 24px; padding: 8px 26px; } .rbtns.stick .btn.big { min-height: 52px; font-size: 19px; padding: 6px 18px; }
 }
-/* Taula del 100: hi cap sencera també a les pantalles baixes. */
-@media (orientation: landscape) and (max-height: 780px) { .h100 { width: min(760px, 100%); gap: 3px; padding: 6px; } .h-c { aspect-ratio: auto; height: min(56px, calc((100vh - 190px) / 10)); font-size: min(22px, 4.4vh); } .h-c.sel { transform: scale(1.3); } }
+/* Taula del 100: hi cap sencera també a les pantalles baixes (`--cnt`: el comptador, quan n'hi ha més d'un per trobar). */
+.h100box:has(.spot-count) { --cnt: 58px; }
+@media (orientation: landscape) and (max-height: 780px) { .h100 { width: min(760px, 100%); gap: 3px; padding: 6px; } .h-c { aspect-ratio: auto; height: min(56px, calc((100vh - 190px - var(--cnt, 0px)) / 10)); font-size: min(22px, 4.4vh); } .h-c.sel { transform: scale(1.3); } }
 @media (orientation: landscape) and (max-height: 500px) {
-  .h100 { gap: 2px; padding: 4px; } .h-c { height: calc((100vh - 140px) / 10); font-size: 14px; border-radius: 5px; }
+  .h100 { gap: 2px; padding: 4px; } .h-c { height: calc((100vh - 140px - var(--cnt, 0px)) / 10); font-size: 14px; border-radius: 5px; }
   .btn.okfix { width: 70px; height: 70px; font-size: 36px; }
   /* Mòbil girat: l'enunciat al costat de les bombolles, com a les preguntes de triar. */
   .act-body.kind-qpop { flex-direction: row; align-items: center; justify-content: center; gap: 14px; }
@@ -2083,3 +2089,5 @@ body[data-screen="result"] #screen { padding-bottom: 0; } body[data-screen="resu
   .rbtns.stick { padding: 8px 0 8px 84px; flex-wrap: nowrap; }
   .result { gap: 8px; } .result h1 { font-size: 26px; } .rstar { font-size: 56px; } .gain { padding: 5px 14px; font-size: 18px; }
 }
+/* El ✔ apagat, petit als mòbils: no tapa cap resposta mentre no fa falta. */
+@media (max-width: 700px) { .btn.okfix:disabled { width: 52px; height: 52px; font-size: 26px; } }

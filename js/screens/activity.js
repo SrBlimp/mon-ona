@@ -23,7 +23,7 @@
         (unit.kind === 'gate' ? '<div class="gatebar"><span class="gate-door">🚪</span><span class="gate-txt">Resol els reptes per obrir la porta!</span></div>' : '') +
         '<div class="act-body"></div></div>';
       const body = U.$('.act-body', root), dots = U.$$('.progress i', root);
-      let ex = null, w = null, st = null, busy = false, alive = true, help = null, told = false;
+      let ex = null, w = null, st = null, busy = false, alive = true, help = null, told = false, okTold = false;
 
       const ctl = {
         say: (items) => OM.ui.say(items),
@@ -85,7 +85,7 @@
         // En Marrac explica un cop per partida com es respon i, si n'hi ha, el botó d'ajuda per llegir.
         let say = ex.say;
         if (!told && help) { told = true; say = [].concat(say || [], OM.L('Si et costa, toca l\'orella i t\'ajudo a llegir.', 'If it is hard, click the ear and I will help you read.')); }
-        if (sess.i === 1 && U.$('.okfix', body) && OM.store.state.history.length < 8) say = [].concat(say || [], OM.L('Toca la resposta i després el botó verd.', 'Click the answer, then the green button.'));
+        if (!okTold && OM.store.state.settings.autoInstructions && OM.widgets._okNew() && U.$('.okfix', body)) { okTold = true; say = [].concat(say || [], OM.L('Toca la resposta i després el botó verd.', 'Click the answer, then the green button.')); OM.store.change((s) => { s.meta.okTold = (+s.meta.okTold || 0) + 1; }); }
         OM.ui.lastSay = ex.say;
         OM._dbg = { ex, w, sess };   // ganxo per a les proves automàtiques
         if (OM.store.state.settings.autoInstructions) OM.speech.say(say);

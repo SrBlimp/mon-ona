@@ -35,7 +35,7 @@
       pool.appendChild(b);
       b.onclick = () => {
         if (b._suppressClick || done) return;
-        if (place[i] >= 0) { if (share) { move(i, -1); } return; }
+        if (place[i] >= 0) { if (share && sel == null) move(i, -1); return; }
         sel = sel === i ? null : i;
         els.forEach((e, k) => e.classList.toggle('sel', k === sel));
         OM.sound.play('click');
@@ -44,7 +44,14 @@
       draggable(b, { targets: '.sortbox .sbin', onDrop: (t) => { sel = i; drop(+t.dataset.b); } });
       return b;
     });
-    bins.forEach((bn, k) => { bn.onclick = (e) => { if (e.target.closest('.sitem')) return; if (sel == null) { const f = place.indexOf(-1); if (f < 0) return; sel = f; } drop(k); }; });
+    bins.forEach((bn, k) => { bn.onclick = (e) => { 
+      if (done || (share && sel == null && e.target.closest('.sitem'))) return;
+      if (sel != null) { drop(k); return; }
+      // v2.29: tocar una caixa sense haver triat res no és cap resposta.
+      if (!place.includes(-1)) return;
+      els.forEach((x, i) => { if (place[i] < 0) flash(x, 'glow', 900); });
+      sayL('Primer toca una cosa i després la seva caixa.', 'First click a thing, then its box.');
+    }; });
     function move(i, k) {
       place[i] = k;
       const el = els[i];

@@ -134,9 +134,27 @@
   function okFix(root, fn) {
     if (OM.store.state.settings.confirmTap === false) return null;
     const b = U.h('<button class="btn ok okfix nav-item" data-ok disabled aria-label="' + OM.Lt('Comprovar', 'Check') + '">✔</button>');
-    b.onclick = () => fn();
+    let timer = null;
+    b.onclick = () => { clearTimeout(timer); fn(); };
     root.appendChild(b);
-    return { el: b, on(v) { b.disabled = !v; } };
+    return {
+      el: b,
+      /** S'encén quan hi ha una resposta triada (`picked`: el seu element, que no pot quedar sota el botó). */
+      on(v, picked) {
+        b.disabled = !v; clearTimeout(timer);
+        if (!v) return;
+        if (picked) uncover(picked, b);
+        // Qui encara no hi està avesat i es queda esperant: se li recorda.
+        if (okNew()) timer = setTimeout(() => { if (b.isConnected && !b.disabled) OM.speech.say([L('Ara toca el botó verd!', 'Now click the green button!')]); }, 6000);
+      },
+    };
+  }
+  /** Encara s'ha d'explicar el ✔: les tres primeres partides en què surt. */
+  const okNew = () => (+OM.store.state.meta.okTold || 0) < 3;
+  /** Si `el` queda sota el botó fix (mòbils petits), mou la pantalla perquè es vegi sencer. */
+  function uncover(el, b) {
+    const r = el.getBoundingClientRect(), k = b.getBoundingClientRect();
+    if (r.right > k.left && r.left < k.right && r.bottom > k.top && r.top < k.bottom) window.scrollBy({ top: r.bottom - k.top + 14, behavior: 'smooth' });
   }
   /** Tria d'una resposta entre els botons `els`, comuna a tots els components: tocar tria, ✔ o Enter responen.
    *  opts: { say(i): què es diu en triar, answer(i, el), locked(): ja està resolt } */
@@ -145,7 +163,7 @@
     const set = (i) => {
       sel = i;
       els.forEach((x, k) => { x.classList.toggle('sel', k === i); x.setAttribute('aria-pressed', String(k === i)); });
-      ok.on(i != null);
+      ok.on(i != null, els[i]);
     };
     const ok = okFix(root, () => { const i = sel; set(null); opts.answer(i, els[i]); });
     return {
@@ -180,8 +198,16 @@
   function optionSay(ex, o) {
     if (o.hear) return o.hear;   // «Ajuda'm a llegir» (readhelp.js)
     if (!o.say) return null;
+    return o.speaker || !givesAway(ex) ? o.say : null;
+  }
+  /** Dir les opcions resoldria l'exercici? Sí si l'enunciat diu la bona i es tracta de trobar-la escrita («On posa MA?»,
+   *  «Toca el set»). Fora de lectura i anglès, no si és una frase o si l'enunciat també en diu una altra («ahir o avui?»). */
+  function givesAway(ex) {
+    const text = (o) => (o.say || []).map((x) => x.text).join(' ');
     const good = ex.options.find((x) => String(x.value) === String(ex.answer));
-    return o.speaker || !(good && good.say && saysAnswer(ex, good.say.map((x) => x.text).join(' '))) ? o.say : null;
+    if (!good || !good.say || !saysAnswer(ex, text(good))) return false;
+    if (ex.area === 'read' || ex.area === 'en') return true;
+    return plainWords(text(good)).trim().split(' ').length === 1 && !ex.options.some((o) => o !== good && o.say && saysAnswer(ex, text(o)));
   }
 
   /* ---------- Triar una opció ---------- */
@@ -646,5 +672,5 @@
   OM.widgets._promptBox = promptBox;
   OM.widgets._hit = hit;
   OM.widgets._okBtn = okBtn;
-  Object.assign(OM.widgets, { _okFix: okFix, _chooser: chooser, _optionSay: optionSay, _saysAnswer: saysAnswer, _spoken: spoken, _plainWords: plainWords });
+  Object.assign(OM.widgets, { _okFix: okFix, _okNew: okNew, _chooser: chooser, _optionSay: optionSay, _givesAway: givesAway, _saysAnswer: saysAnswer, _spoken: spoken, _plainWords: plainWords });
 })();
