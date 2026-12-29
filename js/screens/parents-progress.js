@@ -190,7 +190,7 @@
     const idea = ins.hard.length && HOME_IDEA[ins.hard[0].area];
     // Mons: els que ha jugat, amb el que hi ha fet més temps a dalt; els altres, en una línia.
     const now = C().areas(), worlds = now.concat(AREAS.filter((a) => !now.includes(a) && hist.some((h) => h.area === a))).map((a) => {   // també els que ha jugat i ara no són al seu curs
-      const hs = hist.filter((h) => h.area === a), units = now.includes(a) ? C().units(a) : C().worlds[a].units.filter((u) => C().unitProgress(u).plays);
+      const hs = hist.filter((h) => h.area === a), mine = now.includes(a) ? C().units(a) : [], units = mine.concat(C().worlds[a].units.filter((u) => C().unitProgress(u).plays && !mine.includes(u)));   // les fetes en un altre curs també compten
       return { a, done: units.filter((u) => C().unitProgress(u).plays).length, of: units.length, ms: month[a] || 0, n: sum(hs, 'n'), first: sum(hs, 'first'), acts: hs.length, weak: C().concepts(a).filter((u) => OM.adaptive.status(u.concept) === 'reforçar').length };
     });
     const played = worlds.filter((x) => x.acts || x.done).sort((x, y) => y.ms - x.ms || y.acts - x.acts), rest = worlds.filter((x) => !played.includes(x));
@@ -314,8 +314,8 @@
         const rows = shown.filter((x) => x.a === a);
         if (!rows.length) return '';
         const open = first || shown.length <= 15; first = false;
-        return '<details class="cbox con"' + (open ? ' open' : '') + '><summary>' + C().worlds[a].icon + ' ' + NAME[a] + ' <span class="muted small">' + rows.length + '</span></summary><table class="tbl cards"><thead><tr><th>Concepte</th><th>Estat</th><th class="r">Nivell</th><th class="r">Domini</th><th class="r">Exercicis</th><th class="r">Primer intent</th><th class="r">Amb ajuda</th><th>Últim cop</th></tr></thead><tbody>' +
-          rows.map(({ title, m, st }) => '<tr><td>' + U.esc(title) + '</td><td><span class="chip ' + STATUS[st][0] + '">' + STATUS[st][1] + '</span></td>' + (m && m.n ? td('Nivell', U.esc(m.level) + ' / 5') + td('Domini', Math.round(m.p * 100) + '%') + td('Exercicis', U.esc(m.n)) + td('Primer intent', pct(m.first, m.n)) + td('Amb ajuda', U.esc(m.hinted + m.fails)) + '<td data-l="Últim cop">' + ago(m.lastSeen) + '</td>' : '<td class="nil" colspan="6"></td>') + '</tr>').join('') + '</tbody></table></details>';
+        return '<details class="cbox con"' + (open ? ' open' : '') + '><summary>' + C().worlds[a].icon + ' ' + NAME[a] + ' <span class="muted small">' + rows.length + '</span></summary><table class="tbl cards"><thead><tr><th>Concepte</th><th>Estat</th><th class="r">Nivell</th><th class="r">Domini</th><th class="r">Exercicis</th><th class="r">Primer intent</th><th class="r">Amb ajuda o errats</th><th>Últim cop</th></tr></thead><tbody>' +
+          rows.map(({ title, m, st }) => '<tr><td>' + U.esc(title) + '</td><td><span class="chip ' + STATUS[st][0] + '">' + STATUS[st][1] + '</span></td>' + (m && m.n ? td('Nivell', U.esc(m.level) + ' / 5') + td('Domini', Math.round(m.p * 100) + '%') + td('Exercicis', U.esc(m.n)) + td('Primer intent', pct(m.first, m.n)) + td('Amb ajuda o errats', U.esc(m.hinted + m.fails)) + '<td data-l="Últim cop">' + ago(m.lastSeen) + '</td>' : '<td class="nil" colspan="6"></td>') + '</tr>').join('') + '</tbody></table></details>';
       }).join('') || '<p class="muted cbox">' + (q ? 'No s\'ha trobat cap concepte amb «' + U.esc(conQ.trim()) + '».' : NONE[conFilter] || 'Cap concepte en aquest estat.') + '</p>';
     };
     b.innerHTML = '<h2>Conceptes</h2><p class="muted">Què ha treballat i com ho porta. El nivell (1–5) és la dificultat dels exercicis, que s\'adapta sola.</p><div class="pbar">' +

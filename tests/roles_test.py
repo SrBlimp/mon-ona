@@ -101,7 +101,7 @@ async def main():
             s.history.push({ t: Date.now(), area: 'math', unit: 'm-add10', kind: 'lesson', concept: 'math.add10', dur: 60000, n: 6, first: 6, hints: 0, errors: 0, stars: 3, lv: 1 }); }, { now: true })""")
         await pg.click('.ptab[data-t="settings"]'); await pg.click('[data-sg="all"]'); await pg.check('#s-share')
         await pg.click('.ptab[data-t="stops"]'); await pg.click('[data-rep="abac"]'); await pg.wait_for_selector('.rep')
-        check('stops tab: per-stop report', await pg.locator('[data-rep]').count() == 2 and '1 de 37 parades' in await pg.inner_text('.rep-sum') and '83 %' in await pg.inner_text('.rep tbody tr:nth-child(2)'), await pg.inner_text('.rep-sum'))
+        check('stops tab: per-stop report', await pg.locator('[data-rep]').count() == 2 and '1 de 37 parades' in await pg.inner_text('.rep-sum') and '83%' in await pg.inner_text('.rep tbody tr:nth-child(2)'), await pg.inner_text('.rep-sum'))
         await shot(pg, '3b-informe-pares', '.pbody')
         await pg.click('.ptab[data-t="account"]'); await pg.wait_for_selector('#ac-sync'); await pg.click('#ac-sync'); await pg.wait_for_timeout(1200)
         await leave(ctx, pg)

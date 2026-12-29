@@ -148,11 +148,11 @@
     },
     /** Informes de tots els mons amb alguna activitat. */
     reports(st) { return C().AREAS.map((a) => P.report(st, a)).filter((r) => r.total.sess || r.total.stops); },
-    pct(r) { return r.n ? Math.round((r.first / r.n) * 100) + ' %' : '–'; },
+    pct(r) { return r.n ? Math.round((r.first / r.n) * 100) + '%' : '–'; },
     mins(ms) { return ms ? Math.max(1, Math.round(ms / 60000)) + ' min' : '–'; },
     summary(rep) {
       const t = rep.total;
-      return '<b>' + t.stops + '</b> de ' + t.of + ' parades · <b>' + t.sess + '</b> partides · <b>' + t.n + '</b> exercicis, <b>' + P.pct(t) + '</b> a la primera · ' + t.hints + ' pistes · ' + t.errors + ' errors · ' + P.mins(t.dur) +
+      return '<b>' + t.stops + '</b> de ' + t.of + ' parades de tots els cursos · <b>' + t.sess + '</b> partides · <b>' + t.n + '</b> exercicis, <b>' + P.pct(t) + '</b> a la primera · ' + t.hints + ' pistes · ' + t.errors + ' errors · ' + P.mins(t.dur) +
         (t.last ? ' · última: ' + U.fmtDate(t.last) : '') + (rep.start ? ' · comença més endavant (prova de nivell o pares)' : '');
     },
     /** Taula de l'informe d'un món (per al panell de pares i per a l'administrador). */

@@ -22,7 +22,7 @@ SEED = """() => { const C = OM.curriculum, U = OM.util; OM.store.change((s) => {
       s.mastery[u.concept] = { p: f / 7, level: 2, n: 7, first: f, hinted: 0, fails: 7 - f, recent: [], needs: a === 'read', lastSeen: t }; });
     s.stats.daily[U.dayKey(t)] = day; s.meta.days.push(U.dayKey(t)); } }, { now: true }); }"""
 FAMILIES = """() => { const d = JSON.parse(localStorage.MOCKDB), st = OM.util.clone(OM.store.state); d.users.find((u) => u.id === 'u-parent1').pw = 'clau1';
-  for (let i = 0; i < 40; i++) { const u = 'u-f' + i; d.users.push({ id: u, email: 'familia' + i + '@exemple.cat', pw: 'x', created_at: '2026-11-05T00:00:00Z', disabled: i === 5 }); d.children.push({ id: 'kk' + i, parent_id: u, name: i === 7 ? 'Núria' : 'Pau', gender: 'f', grade: 'p1' });
+  for (let i = 0; i < 40; i++) { const u = 'u-f' + i; d.users.push({ id: u, email: 'familia' + i + (i === 1 ? '-amb-un-correu-llarguissim-que-no-hi-cap-enlloc-de-cap-manera' : '') + '@exemple.cat', pw: 'x', created_at: '2026-11-05T00:00:00Z', disabled: i === 5 }); d.children.push({ id: 'kk' + i, parent_id: u, name: i === 7 ? 'Núria' : 'Pau', gender: 'f', grade: 'p1' });
     if (i % 4) d.progress.push({ child_id: 'kk' + i, saved_at: new Date(Date.now() - i * 864e5).toISOString(), schema_version: 3, checksum: '', state: st }); } localStorage.MOCKDB = JSON.stringify(d); }"""
 async def enter(br, email, pw, size):
     ctx = await br.new_context(viewport={'width': size[0], 'height': size[1]}); await ctx.add_init_script(MOCK + "\nwindow.OM_NO_SW = true;")
@@ -62,11 +62,15 @@ async def family(br, size, full):
     await tab(pg, 'history'); await pg.click('[data-kid]:has-text("Pau")'); await pg.wait_for_selector('.viewbanner'); check('canvi d\'infant: només lectura', await pg.evaluate("OM.store.readOnly && OM.store.state.wallet.stars === 7") and await pg.locator('[data-play]').count() == 0)
     await pg.click('[data-kid]:has-text("Júlia")'); await pg.wait_for_timeout(200); check('i es torna a qui juga', await pg.evaluate("!OM.store.readOnly && OM.store.state.profile.name === 'Júlia'"))
     # Contrasenya pròpia
+    kept = []
     async def change(old, new, rep):
-        await tab(pg, 'account'); await pg.click('#ac-pass'); await pg.fill('#cp-old', old); await pg.fill('#cp-new', new); await pg.fill('#cp-rep', rep); await pg.click('.modal .btn.primary'); await pg.wait_for_timeout(400); return await pg.inner_text('#toast')
+        await tab(pg, 'account'); await pg.click('#ac-pass'); await pg.fill('#cp-old', old); await pg.fill('#cp-new', new); await pg.fill('#cp-rep', rep); await pg.click('.modal .btn.primary'); await pg.wait_for_timeout(400); t = await pg.inner_text('.cp-err') if await pg.locator('.cp-err').count() else await pg.inner_text('#toast')
+        if await pg.locator('.cp-err').count(): kept.append(await pg.input_value('#cp-new') == new); await pg.click('.modal .btn:not(.primary)')
+        return t
     pw = "JSON.parse(localStorage.MOCKDB).users.find((u) => u.id === 'u-parent1').pw"
     check('contrasenya: l\'actual ha de ser bona', 'incorrecta' in await change('dolenta', 'nova-clau-1', 'nova-clau-1')); check('contrasenya: les dues iguals', 'iguals' in await change('clau1', 'nova-clau-1', 'nova-clau-2'))
     check('contrasenya: mínim 8', '8' in await change('clau1', 'curta', 'curta')); check('i no ha canviat', await pg.evaluate(pw) == 'clau1'); check('contrasenya canviada', 'canviada' in await change('clau1', 'nova-clau-1', 'nova-clau-1') and await pg.evaluate(pw) == 'nova-clau-1'); check('la sessió continua oberta', await pg.evaluate('!!OM.cloud.user'))
+    check('si no és bona, la finestra es queda amb el que s\'havia escrit', kept == [True] * 3, kept)
     check('família: sense errors', not errs, errs); await ctx.close()
 async def admin(br, size, full):
     ctx, pg, errs = await enter(br, 'admin@exemple.cat', 'clauA', size); await pg.evaluate(FAMILIES); await tab(pg, 'admin'); await pg.wait_for_selector('.acctbl')
@@ -88,6 +92,9 @@ async def review(br):
     await pg.click('.ptab[data-t="history"]'); await pg.click('.ptab[data-t="settings"]'); check('en tornar-hi, sense cerca', await pg.input_value('#s-q') == '')
     await ev("(() => { const u = OM.curriculum.worlds.abac.units[0]; OM.store.change((s) => { s.profile.grade = 'i3'; s.settings.showAbac = false; s.history.push({ t: Date.now(), area: 'abac', unit: u.id, kind: 'lesson', concept: '__proto__', dur: 1000, n: 5, first: 5, hints: 0, errors: 0, stars: 3, lv: 1 }, { t: Date.now(), area: 'constructor', unit: 'x', kind: 'lesson', concept: 'constructor', n: 9, first: 9 }); }); })()")
     await tab(pg, 'summary'); check('resum: surt un món jugat que no és al seu curs, i les dades estranyes no el fan petar', await pg.locator('[data-world="abac"]').count() == 1 and await ev("({}).n === undefined"))
+    await ev("OM.store.change((s) => { s.settings.startAt = { math: OM.curriculum.units('math')[3].id }; s.settings.placeTop = {}; })"); await tab(pg, 'settings'); await pg.fill('#s-name', 'Júlia M'); await pg.press('#s-name', 'Enter')
+    check('Enter al nom només desa el nom', await ev("OM.store.state.profile.name === 'Júlia M' && !!OM.store.state.settings.startAt.math")); await pg.fill('#s-q', 'contrasenya'); await pg.click('[data-else="account"]'); check('la cerca porta a la pestanya on és', await pg.locator('#ac-pass').count() == 1)
+    await pg.click('.ptab[data-t="concepts"]'); check('el focus es queda al menú', await ev("document.activeElement.dataset.t") == 'concepts'); await pg.click('.ptab[data-t="history"]'); await pg.click('[data-his="abac"]'); await pg.wait_for_timeout(50); check('i al filtre triat', await ev("document.activeElement.dataset.his") == 'abac')
     # Baixar el progrés d'un infant és lent: si mentrestant es va al joc, no es torna al panell
     await ev("(() => { const f = OM.cloud.fetchForView.bind(OM.cloud); OM.cloud.fetchForView = async (id) => { await OM.util.sleep(700); return f(id); }; })()")
     await tab(pg, 'admin'); await pg.click('[data-av="kids"]'); await pg.wait_for_selector('[data-aview]:not([disabled])'); await pg.click('[data-aview]:not([disabled])'); await pg.click('.ptab[data-t="exit"]'); await pg.wait_for_timeout(1100)

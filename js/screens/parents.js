@@ -213,6 +213,12 @@
           go(b.dataset.t);
         }; });
         const body = U.$('.pbody', root);
+        // En triar un filtre es redibuixa la llista: el focus torna al mateix botó.
+        root.firstElementChild.addEventListener('click', (e) => {
+          const c = e.target.closest('.pchip'); if (!c) return;
+          const k = Object.keys(c.dataset)[0], v = c.dataset[k];
+          setTimeout(() => { if (document.activeElement === document.body) { const n = U.$$('.pchip', root).find((x) => x.dataset[k] === v); if (n) n.focus({ preventScroll: true }); } }, 0);
+        });
         if (offCloud) { offCloud(); offCloud = null; }
         const ctx = { promoBox, bindPromo, go, view };
         ({ summary: V.summary, concepts: V.concepts, stops: V.stops, history: V.history, settings, goals: OM.bonus.parentsGoals, account, voices, backup, about, admin: OM.admin.render })[tab](body, ctx);
@@ -225,7 +231,11 @@
           if (x.dataset.kid === cl.linkedChildId()) endView(tab); else busy(x, () => viewChild(x.dataset.kid));
         }; });
       }
-      function go(t) { tab = t; setQ = ''; draw(); window.scrollTo(0, 0); }
+      function go(t) {
+        tab = t; setQ = ''; draw(); window.scrollTo(0, 0);
+        const on = U.$('.ptab.on', root), f = on && on.offsetParent ? on : U.$('.pt-cur', root);   // amb teclat, no es torna a començar des de dalt
+        if (f) f.focus({ preventScroll: true });
+      }
 
       /* v2.28: propostes de curs dels mons on s'ha superat tota la prova de nivell */
       const promoBox = () => AREAS.filter((a) => OM.practice.promo(a)).map((a) => {
@@ -244,6 +254,9 @@
         U.$$('[data-promono]', b).forEach((x) => { x.onclick = () => answer(x.dataset.promono, false); });
       };
 
+      /** El que es pot buscar a Configuració i és en una altra pestanya. */
+      const ELSE = [['account', 'contrasenya correu compte sessio dispositiu dispositius infant infants afegir esborrar sincronitzar nuvol'], ['goals', 'premi premis objectiu objectius'], ['voices', 'veu veus'],
+        ['backup', 'copia copies exportar importar restaurar restablir csv'], ['about', 'privacitat dades'], ['admin', 'administracio administrador familia families']];
       function settings(b) {
         if (p.group) { setG = p.group; p.group = ''; }
         const ahead = AREAS.filter((a) => OM.practice.fromGroup(a) > 0 || C().startsAbove(a));   // mons que comencen més endavant, o amb tot el curs obert
@@ -303,15 +316,26 @@
           '<p class="muted small">Només les dades de joc de cada parada (partides, encerts, pistes, errors i temps), per millorar l\'aplicació. Ni la configuració, ni la casa, ni res més. Es pot desactivar quan es vulgui.</p></fieldset>' +
           '</div>' +
           '</form><p class="muted cbox hidden" id="s-none">No s\'ha trobat cap ajust.</p>';
+        // Enter en un camp desa aquell camp i prou. Sense això premia el primer botó del formulari, encara que fos amagat («Tornar tots els mons al principi»).
+        U.$$('.pform button:not([type])', b).forEach((x) => { x.type = 'button'; });
+        U.$('.pform', b).onkeydown = (e) => {
+          if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+          e.preventDefault();
+          if (e.target.id === 's-pin') U.$('#s-pin-save', b).click(); else e.target.blur();
+        };
         // Un grup alhora («Tot» els ensenya tots); en cercar es miren tots i només queden els que hi coincideixen.
         const showG = () => {
           const q = norm(U.$('#s-q', b).value.trim()); let any = false;
           U.$$('.sg', b).forEach((g) => {
-            let n = 0;
-            U.$$('fieldset', g).forEach((f) => { const ok = !q || norm(f.textContent).includes(q); f.classList.toggle('hidden', !ok); if (ok) n++; });
+            let n = 0; const all = q && norm(U.$('[data-sg="' + g.dataset.g + '"]', b).textContent).includes(q);   // el nom del grup també compta
+            U.$$('fieldset', g).forEach((f) => { const ok = !q || all || norm(f.textContent).includes(q); f.classList.toggle('hidden', !ok); if (ok) n++; });
             g.classList.toggle('hidden', q ? !n : setG !== 'all' && setG !== g.dataset.g); any = any || !!n;
           });
-          U.$('#s-none', b).classList.toggle('hidden', any);
+          const els = q.length < 3 ? [] : ELSE.filter(([k, words]) => TABS.some(([t]) => t === k) && words.split(' ').some((w) => w.startsWith(q) || q.split(/\s+/).includes(w)));
+          const none = U.$('#s-none', b);
+          none.classList.toggle('hidden', any && !els.length);
+          none.innerHTML = (any ? '' : 'No s\'ha trobat cap ajust. ') + (els.length ? 'També ho podeu mirar a: ' + els.map(([k]) => '<button class="btn sm" data-else="' + k + '">' + TABS.find(([t]) => t === k)[1] + '</button>').join(' ') : '');
+          U.$$('[data-else]', none).forEach((x) => { x.onclick = () => go(x.dataset.else); });
         };
         U.$('#s-q', b).oninput = (e) => { setQ = e.target.value; showG(); };
         U.$$('[data-sg]', b).forEach((x) => { x.onclick = () => { setG = x.dataset.sg; U.$('#s-q', b).value = setQ = ''; U.$$('[data-sg]', b).forEach((y) => { y.classList.toggle('on', y === x); y.setAttribute('aria-pressed', String(y === x)); }); showG(); }; });
@@ -382,7 +406,7 @@
         b.innerHTML = '<h2>Veus</h2>' +
           '<div class="vgrid"><div class="cbox"><h3>Català (ca-ES) <span data-vok="ca"></span></h3>' + (caNames.length ? '<label>Veu <select id="v-ca">' + opts(caNames, st.voiceCa) + '</select></label>' : '<p>No s\'ha trobat cap veu catalana al dispositiu. Podeu baixar la veu «Ona» aquí sota; si no, l\'aplicació mostrarà el text en pantalla i no farà servir cap veu d\'una altra llengua.</p>') + '<button class="btn" id="t-ca">▶ Provar</button><div id="v-ona"></div></div>' +
           '<div class="cbox"><h3>Anglès americà (en-US) <span data-vok="en"></span></h3>' + (vs.enList.length ? '<label>Veu <select id="v-en">' + opts(vs.enList, st.voiceEn) + '</select></label>' : '<p>No s\'ha trobat cap veu en-US.</p>') + '<button class="btn" id="t-en">▶ Provar</button> <button class="btn" id="t-en-s">🐢 Provar lent</button></div></div>' +
-          '<p><button class="btn" id="v-refresh">🔄 Tornar a buscar veus</button> <button class="btn primary" id="v-help">❓ Com instal·lar les veus (iPad, Android, Mac, Windows)</button></p>' +
+          '<p class="kc-b"><button class="btn" id="v-refresh">🔄 Tornar a buscar veus</button> <button class="btn primary" id="v-help">❓ Com instal·lar les veus (iPad, Android, Mac, Windows)</button></p>' +
           '<p class="muted">La pronunciació depèn de la veu del sistema. La síntesi de veu no pronuncia bé fonemes aïllats; per això l\'aplicació ensenya el so de les lletres amb síl·labes i paraules.</p>';
         // Veu «Ona»: es baixa un sol cop, en segon pla, i es pot continuar fent servir l'app mentrestant.
         const mb = Math.round(ona.TOTAL / 1e6) + ' MB';
@@ -616,17 +640,24 @@
 
       /** v2.30: la família es pot canviar la contrasenya (fins ara ho havia de demanar a l'administrador). */
       async function changePass() {
-        const err = (m) => { OM.ui.toast(m, 5000); };
-        const ok = await ask('🔑 Canviar la contrasenya', '<p>Compte: <b>' + U.esc(cl.user.email) + '</b></p><p><label>Contrasenya actual <input id="cp-old" type="password" autocomplete="current-password"></label></p><p><label>Contrasenya nova <input id="cp-new" type="password" autocomplete="new-password" maxlength="72"></label></p><p><label>Un altre cop la nova <input id="cp-rep" type="password" autocomplete="new-password" maxlength="72"></label></p><p class="muted small">Mínim 8 caràcters. Als altres dispositius s\'haurà de tornar a entrar amb la nova.</p>', 'Canviar-la');
-        if (!ok) return;
-        const v = OM.ui.modalValues || {}, nw = v['cp-new'] || '';
-        OM.ui.modalValues = {};   // que les contrasenyes no hi quedin
-        if (nw.length < 8) return err('La contrasenya nova ha de tenir com a mínim 8 caràcters.');
-        if (nw !== v['cp-rep']) return err('Les dues contrasenyes noves no són iguals.');
-        const btn = U.$('#ac-pass', root);
-        const run = async () => { await cl.changePassword(v['cp-old'] || '', nw); OM.ui.toast('Contrasenya canviada ✔', 4000); };
-        if (btn) await busy(btn, run); else await run().catch((ex) => err(ex.message));
-        if (cl.blocked && !cl.user) OM.ui.go('start');   // s'ha deshabilitat el compte
+        const field = (id, label, auto, v) => '<p><label>' + label + ' <input id="' + id + '" type="password" autocomplete="' + auto + '" maxlength="72" value="' + U.esc(v || '') + '"></label></p>';
+        let v = {}, err = '';
+        for (;;) {   // si alguna cosa no és bona, la finestra torna a sortir amb el que s'havia escrit i el motiu
+          const ok = await ask('🔑 Canviar la contrasenya', '<p>Compte: <b>' + U.esc(cl.user.email) + '</b></p>' + (err ? '<p class="warnbox cp-err" role="alert">' + U.esc(err) + '</p>' : '') +
+            field('cp-old', 'Contrasenya actual', 'current-password', v['cp-old']) + field('cp-new', 'Contrasenya nova', 'new-password', v['cp-new']) + field('cp-rep', 'Un altre cop la nova', 'new-password', v['cp-rep']) +
+            '<p class="muted small">Mínim 8 caràcters. Als altres dispositius s\'haurà de tornar a entrar amb la nova.</p>', 'Canviar-la');
+          v = OM.ui.modalValues || {};
+          OM.ui.modalValues = {};   // que les contrasenyes no hi quedin
+          if (!ok) return;
+          const nw = v['cp-new'] || '';
+          err = nw.length < 8 ? 'La contrasenya nova ha de tenir com a mínim 8 caràcters.' : nw !== v['cp-rep'] ? 'Les dues contrasenyes noves no són iguals.' : '';
+          if (err) continue;
+          const btn = U.$('#ac-pass', root);
+          if (btn) btn.disabled = true;
+          try { await cl.changePassword(v['cp-old'] || '', nw); OM.ui.toast('Contrasenya canviada ✔', 4000); return; } catch (ex) { err = ex.message; } finally { if (btn) btn.disabled = false; }
+          if (cl.blocked && !cl.user) { OM.ui.toast(err, 5000); OM.ui.go('start'); return; }   // s'ha deshabilitat el compte
+          if (!root.querySelector('.parents') || !cl.user) return;
+        }
       }
 
       function about(b) {
@@ -642,13 +673,13 @@
           '<p class="cbox">' + estat + '</p>' +
           '<h3>On es desa el progrés</h3><ul class="plist">' +
           li('Primer sempre <b>en aquest navegador</b> (IndexedDB amb còpia a localStorage i instantànies automàtiques). L\'aplicació funciona igual sense connexió.') +
-          li('Si s\'inicia sessió amb un <b>compte de família</b>, el progrés de l\'infant enllaçat també es puja a una base de dades privada (Supabase) uns segons després de cada activitat. Si no hi ha connexió, queda pendent i es torna a provar sol. Si s\'ha jugat en dos dispositius, guanya l\'últim que ha desat.') +
+          li('Si s\'inicia sessió amb un <b>compte de família</b>, el progrés de l\'infant enllaçat també es puja a una base de dades privada (Supabase) uns segons després de cada activitat. Si no hi ha connexió, queda pendent i es torna a provar sol. Si s\'ha jugat en dos dispositius, s\'ajunta el que s\'ha fet a tots dos.') +
           li('Al núvol hi va: el nom i si és nen o nena, el progrés i les estadístiques d\'aprenentatge, les recompenses i la configuració pedagògica. <b>No hi va</b>: el PIN, les veus triades, la velocitat de la veu, el volum ni els sons i la música (són de cada dispositiu).') +
           li('Els comptes de família els crea un administrador (des d\'aquest panell o a Supabase); no hi ha registre públic. El correu i la contrasenya els gestiona el servei d\'autenticació de Supabase; l\'aplicació no desa la contrasenya.') +
           '</ul><h3>Qui ho pot veure</h3><ul class="plist">' +
           li('Cada família només pot llegir i modificar els seus infants: ho imposa la base de dades amb regles d\'accés per fila (RLS), no només l\'aplicació.') +
           li('El superadministrador del projecte pot <b>consultar</b> (només lectura) la llista d\'infants amb el correu de la família i el seu progrés; no el pot modificar. També pot crear comptes de família, canviar-ne el correu i la contrasenya, deshabilitar-los i esborrar-los (amb els seus infants i el progrés), i nomenar administradors.') +
-          li('Un administrador només gestiona els comptes de família que ha creat ell: en veu el correu, els noms dels infants i les dates d\'alta i d\'últim accés, i en pot canviar el correu i la contrasenya, deshabilitar-los o esborrar-los. La llista no mostra el progrés dels infants.') +
+          li('Un administrador només gestiona els comptes de família que ha creat ell: en veu el correu, els noms dels infants i les dates d\'alta i d\'últim accés, i en pot canviar el correu i la contrasenya, deshabilitar-los o esborrar-los. La llista no mostra el progrés dels infants; l\'informe per parades, només si la família el comparteix (Configuració → PIN i privacitat).') +
           li('Podeu esborrar un infant del núvol des de «Compte i infants», i exportar-ne una còpia (JSON o CSV) des de «Còpies de seguretat».') +
           '</ul><h3>Què no fa l\'aplicació</h3><ul class="plist">' +
           li('No hi ha publicitat, rastrejadors, analítica, galetes de tercers, compres, subscripcions ni funcions socials.') +

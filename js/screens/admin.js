@@ -53,7 +53,7 @@
   /* ---------- Estat de la pantalla (es manté mentre no es tanca l'app) ---------- */
   const ui = { view: 'fam', q: '', fam: 'all', kid: 'all', sort: 'seen', n: PAGE };
   const FAM_F = {
-    all: ['Totes', () => true],
+    all: ['Tots els comptes', () => true],
     week: ['Actives (7 dies)', (u) => u.seen > Date.now() - 7 * DAY],
     idle: ['Fa més de 14 dies', (u) => u.seen && u.seen < Date.now() - 14 * DAY],
     never: ['No han entrat mai', (u) => !u.seen],
@@ -89,7 +89,7 @@
     if (!sup && ui.view === 'kids') ui.view = 'fam';
     const views = [['fam', '👪 Famílies']].concat(sup ? [['kids', '🧒 Infants']] : [], [['rep', '🧭 Informe per parades']]);
     b.innerHTML = '<h2>Administració</h2><p class="muted">' + (sup ? 'Superadministrador: totes les famílies.' : 'Administrador: només els comptes que heu creat.') + '</p>' +
-      '<div id="adm-kpis" class="kpis"></div><div class="pbar">' + V.chips('av', views, ui.view) + '<button class="btn sm" id="adm-reload">🔄 Actualitzar</button></div><div id="adm-body"></div>';
+      '<div id="adm-kpis" class="kpis scroll"></div><div class="pbar">' + V.chips('av', views, ui.view) + '<button class="btn sm" id="adm-reload">🔄 Actualitzar</button></div><div id="adm-body"></div>';
     const body = U.$('#adm-body', b), alive = () => b.isConnected && U.$('#adm-body', b) === body;
     const show = (view) => { ui.view = view; ui.q = ''; ui.n = PAGE; render(b, ctx); };
     U.$$('[data-av]', b).forEach((x) => { x.onclick = () => show(x.dataset.av); });
