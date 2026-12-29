@@ -135,6 +135,11 @@
     if (OM.store.state.settings.confirmTap === false) return null;
     const b = U.h('<button class="btn ok okfix nav-item" data-ok disabled aria-label="' + OM.Lt('Comprovar', 'Check') + '">✔</button>');
     let timer = null;
+    const remind = () => {
+      if (!b.isConnected || b.disabled) return;
+      if (OM.speech.speaking) timer = setTimeout(remind, 3000);   // no talla el que s'estigui dient
+      else OM.speech.say([OM.L('Ara toca el botó verd!', 'Now click the green button!')]);
+    };
     b.onclick = () => { clearTimeout(timer); fn(); };
     root.appendChild(b);
     return {
@@ -145,7 +150,7 @@
         if (!v) return;
         if (picked) uncover(picked, b);
         // Qui encara no hi està avesat i es queda esperant: se li recorda.
-        if (okNew()) timer = setTimeout(() => { if (b.isConnected && !b.disabled) OM.speech.say([L('Ara toca el botó verd!', 'Now click the green button!')]); }, 6000);
+        if (OM.store.state.settings.autoInstructions && okNew()) timer = setTimeout(remind, 6000);
       },
     };
   }
@@ -201,13 +206,13 @@
     return o.speaker || !givesAway(ex) ? o.say : null;
   }
   /** Dir les opcions resoldria l'exercici? Sí si l'enunciat diu la bona i es tracta de trobar-la escrita («On posa MA?»,
-   *  «Toca el set»). Fora de lectura i anglès, no si és una frase o si l'enunciat també en diu una altra («ahir o avui?»). */
+   *  «Toca el set»). Fora de lectura i anglès, no si té més de dues paraules (sense comptar l'article) o si l'enunciat també en diu una altra («ahir o avui?»). */
   function givesAway(ex) {
-    const text = (o) => (o.say || []).map((x) => x.text).join(' ');
+    const text = (o) => (o.say || []).map((x) => x.text).join(' ').replace(/^(?:l'|(?:el|la|els|les|un|una|the|an?) )/i, '');
     const good = ex.options.find((x) => String(x.value) === String(ex.answer));
     if (!good || !good.say || !saysAnswer(ex, text(good))) return false;
     if (ex.area === 'read' || ex.area === 'en') return true;
-    return plainWords(text(good)).trim().split(' ').length === 1 && !ex.options.some((o) => o !== good && o.say && saysAnswer(ex, text(o)));
+    return plainWords(text(good)).trim().split(' ').length <= 2 && !ex.options.some((o) => o !== good && o.say && saysAnswer(ex, text(o)));
   }
 
   /* ---------- Triar una opció ---------- */

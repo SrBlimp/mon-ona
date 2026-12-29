@@ -199,7 +199,7 @@
       const t = e.target.closest('.qmc, .qmi, .qmcard');
       if (!t) return;
       const c = t.classList.contains('qmcard') && all[+t.dataset.i];
-      if (c && c.o.say && !c.heard && !quiet) { c.heard = true; fl(c, 'glow', 900); OM.speech.say(c.o.say); return; }   // v2.29: el primer toc llegeix la resposta; el segon hi va
+      if (c && c.o.say && !c.heard && !quiet && !done) { c.heard = true; fl(c, 'glow', 900); OM.speech.say(c.o.say); return; }   // v2.29: el primer toc llegeix la resposta; el segon hi va
       walkTo(+t.dataset.x, +t.dataset.y);
     });
     U.$$('.ak', wrap).forEach((b) => { b.onclick = () => { walking++; const d = { up: DIRS[0], down: DIRS[1], left: DIRS[2], right: DIRS[3] }[b.dataset.d]; step(d[0], d[1], d[2]); }; });

@@ -134,9 +134,11 @@ async def review(b):
     for i in range(4):
         await ev('all.length = 0'); await ev(OPEN, ['m-count', 1, "ex.kind === 'choice'"]); r.append('botó verd' in await ev("all.join(' ')")); await ev('undoRec()')
     n = await ev('OM.store.state.meta.okTold'); check('el ✔ s\'explica també a qui ja jugava, i no per sempre', r[0] and n == 3 and not r[3], [r, n])
+    await ev("OM.store.change((s) => { s.meta.okTold = 0; })"); await ev(OPEN, ['m-count', 1, "ex.kind === 'choice'"]); await pg.tap('.opt[data-i="0"]'); await ev('all.length = 0'); await pg.wait_for_timeout(6400)
+    check('qui tria i es queda esperant, sent que ha de tocar el botó', await ev('all') == ['Ara toca el botó verd!'], await ev('all')); await ev('undoRec()')
     r = await ev("""() => { const G = OM.widgets._givesAway, L = (t) => [{ text: t, lang: 'ca' }], q = (area, say, good, bad) => G({ area, say: L(say), answer: 1, options: [{ value: 1, say: L(good) }, { value: 2, say: L(bad) }] });
-      return [q('math', 'Quan vas néixer: ahir o fa molt de temps?', 'fa molt de temps', 'ahir'), q('art', 'Quina cançó parla de quan plou i fa sol?', 'plou i fa sol', 'el gall'), q('math', 'Toca el set.', 'set', 'nou'), q('read', 'On posa MA?', 'ma', 'me')]; }""")
-    check('només callen les opcions que donarien la resposta', r == [False, False, True, True], r)
+      return [q('math', 'Quan vas néixer: ahir o fa molt de temps?', 'fa molt de temps', 'ahir'), q('art', 'Quina cançó parla de quan plou i fa sol?', 'plou i fa sol', 'el gall'), q('math', 'Toca el set.', 'set', 'nou'), q('read', 'On posa MA?', 'ma', 'me'), q('art', 'On és la trompeta?', 'la trompeta', 'el banjo'), q('art', 'On és la línia corba?', 'línia corba', 'línia recta')]; }""")
+    check('només callen les opcions que donarien la resposta', r == [False, False, True, True, True, True], r)
     r = await ev("""async () => { const h = document.createElement('div'); document.body.appendChild(h); const a = [], q = (s) => [...h.querySelectorAll(s)], it = (x, b) => ({ html: x, bin: b });
       OM.widgets.sort({ bins: [{ key: 'a', html: 'A' }, { key: 'b', html: 'B' }], items: [it('1', 'a'), it('2', 'a'), it('3', 'b')] }, h, { answer: (c) => a.push(c), say() {} });
       q('.sbin')[1].click(); const n0 = [a.length, q('.sbin .sitem').length]; q('.sitem')[0].click(); q('.sbin')[0].click(); q('.sitem[data-i="1"]')[0].click(); q('.sbin .sitem')[0].click(); const n1 = [a.length, q('.sbin .sitem').length]; h.remove(); return [n0, n1]; }""")
