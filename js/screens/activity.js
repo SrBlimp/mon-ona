@@ -85,7 +85,11 @@
         // En Marrac explica un cop per partida com es respon i, si n'hi ha, el botó d'ajuda per llegir.
         let say = ex.say;
         if (!told && help) { told = true; say = [].concat(say || [], OM.L('Si et costa, toca l\'orella i t\'ajudo a llegir.', 'If it is hard, click the ear and I will help you read.')); }
-        if (!okTold && OM.store.state.settings.autoInstructions && OM.widgets._okNew() && U.$('.okfix', body)) { okTold = true; say = [].concat(say || [], OM.L('Toca la resposta i després el botó verd.', 'Click the answer, then the green button.')); OM.store.change((s) => { s.meta.okTold = (+s.meta.okTold || 0) + 1; }); }
+        if (!okTold && OM.store.state.settings.autoInstructions && OM.widgets._okNew() && U.$('.okfix', body)) {
+          okTold = true;
+          say = [].concat(say || [], OM.L('Toca la resposta i després el botó verd.', 'Click the answer, then the green button.'));
+          OM.store.change((s) => { s.meta.okTold = (+s.meta.okTold || 0) + 1; });
+        }
         OM.ui.lastSay = ex.say;
         OM._dbg = { ex, w, sess };   // ganxo per a les proves automàtiques
         if (OM.store.state.settings.autoInstructions) OM.speech.say(say);

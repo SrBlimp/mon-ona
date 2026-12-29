@@ -154,7 +154,9 @@
   function recoverHouse(s) {
     const items = s.inventory.house.items = s.inventory.house.items.filter((it) => it && typeof it === 'object');
     const have = new Set(items.map((it) => it.id));
-    s.inventory.owned.filter((id) => /^furn-[ls]?\d+$/.test(id)).concat(Object.keys(s.egg.hatched).filter((id) => /^cr\d+$/.test(id)).map((id) => 'crea-' + id)).sort().forEach((id) => {
+    const furn = s.inventory.owned.filter((id) => /^furn-[ls]?\d+$/.test(id));
+    const born = Object.keys(s.egg.hatched).filter((id) => /^cr\d+$/.test(id)).map((id) => 'crea-' + id);
+    furn.concat(born).sort().forEach((id) => {
       if (have.has(id)) return;
       const k = have.size;
       have.add(id);

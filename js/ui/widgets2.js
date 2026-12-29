@@ -44,7 +44,7 @@
       draggable(b, { targets: '.sortbox .sbin', onDrop: (t) => { sel = i; drop(+t.dataset.b); } });
       return b;
     });
-    bins.forEach((bn, k) => { bn.onclick = (e) => { 
+    bins.forEach((bn, k) => { bn.onclick = (e) => {
       if (done || (share && sel == null && e.target.closest('.sitem'))) return;
       if (sel != null) { drop(k); return; }
       // v2.29: tocar una caixa sense haver triat res no és cap resposta.

@@ -194,6 +194,7 @@
         await U.sleep(110);
       }
     }
+    const quiet = exits && W._givesAway({ area: ex.area, say: ex.say, prompt: ex.prompt, answer: ex.answer, options: all.map((it) => it.o) });
     grid.addEventListener('click', (e) => {
       const t = e.target.closest('.qmc, .qmi, .qmcard');
       if (!t) return;
@@ -202,7 +203,6 @@
       walkTo(+t.dataset.x, +t.dataset.y);
     });
     U.$$('.ak', wrap).forEach((b) => { b.onclick = () => { walking++; const d = { up: DIRS[0], down: DIRS[1], left: DIRS[2], right: DIRS[3] }[b.dataset.d]; step(d[0], d[1], d[2]); }; });
-    const quiet = exits && OM.widgets._givesAway({ area: ex.area, say: ex.say, prompt: ex.prompt, answer: ex.answer, options: all.map((it) => it.o) });
     const goalItem = () => all.find((it) => it.target && it.state !== 'got' && (!ex.ordered || it.ord === next));
     return {
       key(e) {

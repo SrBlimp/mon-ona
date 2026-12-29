@@ -41,14 +41,14 @@
    *  els seus, l'ordre no coincidiria mai i es pujaria la còpia sense parar. */
   function mergeItems(a, b, z, hasBase, pick) {
     const byId = (l) => { const m = new Map(); l.forEach((it) => { if (!m.has(it.id)) m.set(it.id, []); m.get(it.id).push(it); }); return m; };
-    const ma = byId(a), mb = byId(b), mz = byId(z);
+    const ma = byId(a), mb = byId(b), mz = byId(z), of = (m, id) => m.get(id) || [];
     // Quants del mateix tipus són el mateix objecte a totes dues bandes. La criatura del mateix ou, nascuda a tots dos llocs, només és una.
-    const same = (id) => (hasBase ? Math.max((mz.get(id) || []).length, /^crea-/.test(id) ? 1 : 0) : Infinity);
+    const same = (id) => (hasBase ? Math.max(of(mz, id).length, /^crea-/.test(id) ? 1 : 0) : Infinity);
     /** Passa per la llista amb el número d'ordre de cada objecte dins del seu tipus. */
     const each = (l, fn) => { const n = new Map(); l.forEach((it) => { const k = n.get(it.id) || 0; n.set(it.id, k + 1); fn(it, k); }); };
     const out = [];
-    each(b, (it, k) => { const x = (ma.get(it.id) || [])[k]; out.push(x && k < same(it.id) ? pick(x, it, (mz.get(it.id) || [])[k], hasBase) : U.clone(it)); });
-    each(a, (it, k) => { if (k >= Math.min((mb.get(it.id) || []).length, same(it.id))) out.push(U.clone(it)); });
+    each(b, (it, k) => { const x = of(ma, it.id)[k]; out.push(x && k < same(it.id) ? pick(x, it, of(mz, it.id)[k], hasBase) : U.clone(it)); });
+    each(a, (it, k) => { if (k >= Math.min(of(mb, it.id).length, same(it.id))) out.push(U.clone(it)); });
     return out;
   }
 
