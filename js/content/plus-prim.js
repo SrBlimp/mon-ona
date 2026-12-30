@@ -67,7 +67,7 @@
     ['Té agulles però no cus: fa tic-tac. Què és?', '', ['el rellotge', ''], [['l\'eriçó', ''], ['el pi', ''], ['la màquina de cosir', '']], '⏱️'],
     ['Té dents però no menja: serveix per pentinar. Què és?', '', ['la pinta', ''], [['el gos', ''], ['la boca', ''], ['la forquilla', '']], '💇'],
   ], hint: ['Llegeix totes les pistes i pensa què les compleix totes.', 'Read all the clues and think what fits them all.'] };
-  P['r1-gender'] = { k: 'sort', wca: true, q: ['Va amb «el» o amb «la»?', 'Does it go with "el" or "la"?'],
+  P['r1-gender'] = { k: 'sort', wca: true, binsCa: true, q: ['Va amb «el» o amb «la»?', 'Does it go with "el" or "la"?'],
     bins: [['m', '👦', 'el', 'el'], ['f', '👧', 'la', 'la']],
     items: [['🐱', 'gat', 'cat', 'm'], ['🍞', 'pa', 'bread', 'm'], ['☀️', 'sol', 'sun', 'm'], ['🚂', 'tren', 'train', 'm'], ['🍦', 'gelat', 'ice cream', 'm'], ['🐸', 'gripau', 'toad', 'm'],
       ['🌙', 'lluna', 'moon', 'f'], ['🏠', 'casa', 'house', 'f'], ['🍎', 'poma', 'apple', 'f'], ['🐮', 'vaca', 'cow', 'f'], ['⚽', 'pilota', 'ball', 'f'], ['🪑', 'cadira', 'chair', 'f']] };

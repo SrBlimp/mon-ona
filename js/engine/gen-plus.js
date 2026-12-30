@@ -77,7 +77,8 @@
   }
 
   /* ---------- sort: classificar ----------
-   * b.bins = [[clau, emoji, ca, en], ...]; b.items = [[emoji, ca, en, clau], ...] */
+   * b.bins = [[clau, emoji, ca, en], ...]; b.items = [[emoji, ca, en, clau], ...]
+   * b.binsCa: les caixes són paraules catalanes que s'aprenen («el», «la») i sempre es diuen en català */
   function sort(ctx, b) {
     const L = ctx.level;
     const nb = Math.min(b.bins.length, L <= 2 ? 2 : L <= 4 ? 3 : 4);
@@ -86,7 +87,7 @@
     const pick = bins.flatMap((bn) => U.sample(b.items.filter((x) => x[3] === bn[0]), per));
     const showTxt = b.en ? L >= 3 : !b.noText;
     return {
-      kind: 'sort', bins: bins.map((bn) => ({ key: bn[0], html: binLbl(bn[1], bn[2], bn[3]) })),
+      kind: 'sort', bins: bins.map((bn) => ({ key: bn[0], html: binLbl(bn[1], bn[2], bn[3]), say: b.binsCa ? [{ text: bn[2], lang: 'ca' }] : undefined })),
       items: U.shuffle(pick).map((x) => ({ html: effect(x[0], showTxt ? lblB(x, b) : ''), bin: x[3], say: [sayOf(x, b)] })),
       ask: [T(b.q[0], b.q[1])], say: [T(b.q[0], b.q[1])], hint: [hintOf(b, T('Mira cada targeta i pensa a quina caixa va.', 'Look at each card and think about which box it goes in.'))],
       praise: [b.praise ? T(b.praise[0], b.praise[1]) : T('Ho has classificat tot molt bé!', 'You sorted everything very well!')],

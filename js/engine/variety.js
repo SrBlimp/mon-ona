@@ -82,8 +82,8 @@
   function binSay(b) {
     if (b.say) return b.say;
     const tpl = document.createElement('template'); tpl.innerHTML = b.html.replace(/</g, ' <');   // «<b>2</b><span>potes</span>» es diu «2 potes»
-    const t = tpl.content.textContent.replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/\s+/g, ' ').trim();
-    return /\p{L}{2}/u.test(t) ? [/class="[^"]*\ben\b/.test(b.html) ? { text: t, lang: 'en' } : L(t, t)] : undefined;
+    const t = tpl.content.textContent.replace(/\p{Extended_Pictographic}|[\uFE0F\u200D•]/gu, '').replace(/\s+/g, ' ').trim();
+    return /\p{L}{2}/u.test(t) ? [tpl.content.querySelector('.en') ? { text: t, lang: 'en' } : L(t, t)] : undefined;
   }
   function asChoice(ex) {
     if (ex.kind === 'choice') {
@@ -158,7 +158,7 @@
   function mazeFromChoice(ex, c) {
     if (c.options.length > 4) return null;
     // v2.29: amb dibuix i text, sempre en targetes: dins d'una casella la lletra quedava massa petita.
-    const exits = !fits(c.options, LIM_MAZE) || (fits(c.options, LIM_EXIT) && c.options.some((o) => /class="(effect|bin-lbl)/.test(o.html) && /\p{L}{3}/u.test(plain(o.html))));
+    const exits = !fits(c.options, LIM_MAZE) || (fits(c.options, LIM_EXIT) && c.options.some((o) => /"(?:effect|bin-lbl)\b/.test(o.html) && /\p{L}{3}/u.test(plain(o.html))));
     if (exits && !fits(c.options, LIM_EXIT)) return null;
     const goal = c.options.find((o) => o.value === c.answer);
     return keep(ex, {
