@@ -656,8 +656,10 @@
           const btn = U.$('#ac-pass', root);
           if (btn) btn.disabled = true;
           try { await cl.changePassword(v['cp-old'] || '', nw); OM.ui.toast('Contrasenya canviada ✔', 4000); return; } catch (ex) { err = ex.message; } finally { if (btn) btn.disabled = false; }
-          if (cl.blocked && !cl.user) { OM.ui.toast(err, 5000); OM.ui.go('start'); return; }   // s'ha deshabilitat el compte
-          if (!root.querySelector('.parents') || !cl.user) { OM.ui.toast(err, 5000); return; }
+          const here = root.querySelector('.parents');
+          if (!cl.user && (here || cl.blocked)) { OM.ui.toast(err, 5000); OM.ui.go('start'); return; }   // compte deshabilitat o sessió tancada des d'una altra pestanya
+          if (!here) { OM.ui.toast(err, 5000); return; }
+          if (cl.expired) { OM.ui.toast(err, 5000); go('account'); return; }   // hi surt el formulari per tornar a entrar
         }
       }
 

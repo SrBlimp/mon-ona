@@ -104,6 +104,14 @@ async def review(br):
     check('el CSV diu si només és la cerca', ('tot' in a and 'cerca' in z) or not z, [a, z])
     check('la sessió perduda s\'explica en català', await ev("(async () => { const c = OM.cloud.client.auth, o = c.updateUser; c.updateUser = async () => ({ error: { message: 'Auth session missing!' } }); try { await OM.cloud.changePassword('clauA', 'nova-clau-1'); } catch (e) { return e.message; } finally { c.updateUser = o; } })()") == 'La sessió ha caducat. Torneu a iniciar sessió.')
     check('revisió: sense errors', not errs, errs); await ctx.close()
+    # La sessió es perd amb la finestra de la contrasenya oberta: caducada → formulari per tornar a entrar; tancada en una altra pestanya → inici
+    for how in ('caducada', 'tancada'):
+        ctx, pg, errs = await enter(br, 'pares1@exemple.cat', 'clau1', (1180, 820)); await tab(pg, 'account'); await pg.click('#ac-pass')
+        for k, v in (('old', 'clau1'), ('new', 'nova-clau-1'), ('rep', 'nova-clau-1')): await pg.fill('#cp-' + k, v)
+        if how == 'caducada': await pg.evaluate("OM.cloud.client.auth.updateUser = async () => ({ error: { message: 'Auth session missing!' } })")
+        else: await pg.evaluate("(() => { const k = Object.keys(localStorage).find((x) => { try { const v = JSON.parse(localStorage[x]); return v && v.email && v.id && !v.users; } catch (e) { return false; } }); localStorage.removeItem(k); window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: null })); })()")
+        await pg.click('.modal .btn.primary'); await pg.wait_for_timeout(500); t = await pg.inner_text('#toast'); r = await pg.evaluate("[document.querySelectorAll('#cp-old').length, !!OM.cloud.user, OM.cloud.expired, OM.ui.currentName, !!document.querySelector('.parents #lg-pass')]")
+        check('contrasenya amb la sessió ' + how, 'la sessió' in t.lower() and (r == [0, True, True, 'parents', True] if how == 'caducada' else r[:3] == [0, False, False] and r[3] != 'parents'), [t, r]); check('sessió ' + how + ': sense errors', not errs, errs); await ctx.close()
     # Un administrador (no super): l'activitat és quan han jugat, no quan han entrat
     ctx, pg, errs = await enter(br, 'pares1@exemple.cat', 'clau1', (1180, 820)); ev = pg.evaluate
     await ev("""() => { OM.cloud.isManager = true; const old = new Date(Date.now() - 40 * 864e5).toISOString(); OM.cloud.adminUsers = async () => ({ users: [{ id: 'u9', email: 'f9@exemple.cat', role: 'family', can_manage: true, created_at: old, last_sign_in_at: old, children: ['Pep'] }] });

@@ -297,8 +297,10 @@
     },
     /** v2.30: canvia la contrasenya del compte obert. Abans es comprova l'actual: la sessió dura mesos i el dispositiu el fa servir un infant. */
     async changePassword(current, next) {
+      if (!this.user) throw new Error('La sessió s\'ha tancat. Torneu a iniciar sessió.');   // s'ha tancat des d'una altra pestanya
       await this.checkPassword(this.user.email, current);
       const { error } = await this.client.auth.updateUser({ password: next });
+      if (error && /jwt|session/i.test(error.message)) { this._sessionLost(); this.setStatus(this.user ? 'pending' : 'signedout', this.offlineMsg()); }   // sense sessió no s'hi pot fer res: cal tornar a entrar
       if (error) throw new Error(/different from the old/i.test(error.message) ? 'La contrasenya nova ha de ser diferent de l\'actual.' : isNetError(error) ? 'Per canviar la contrasenya cal connexió a Internet.' : friendlyError(error));
     },
     /* v2.17: sessions obertes del compte en altres dispositius.

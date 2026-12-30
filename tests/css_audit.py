@@ -6,7 +6,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IGNORE = {'m-', 'nav-item', 'd', 'k-', 'lay-', 'mood-', 'more', 'paid', 'cols', 'play', 'shape', 'coin', 'modal-body', 'm-hat', 'm-head',
           'balloons', 'maze', 'g-rep', 'gate-txt', 'ly-t', 'lg-err', 'pin-err', 'clock', 'ck-bg', 'ck-c', 'ck-h', 'ck-m', 'ck-n', 'ck-t',
           # v2.0: ganxos per a JavaScript (els botons ja tenen l'estil .btn) i prefixos dinàmics
-          'b10-t', 'b10-u', 'crun', 'cs-clock', 'fit-placed', 'fit-rot', 'iso', 'mode-', 'n', 'p-', 'pk-go', 'pready', 'sc-found', 'sm-show'}
+          'b10-t', 'b10-u', 'crun', 'cs-clock', 'fit-placed', 'fit-rot', 'iso', 'mode-', 'n', 'p-', 'pk-go', 'pready', 'sc-found', 'sm-show',
+          # v2.30: ganxos del panell de pares (l'estil el porten les altres classes de l'element o els seus fills)
+          'cp-err', 'his', 'in-good', 'in-hard', 'in-next', 'wk', 'wr-p'}
 css = open(os.path.join(ROOT, 'css/main.css')).read()
 sel = set(re.findall(r'\.([a-zA-Z][\w-]*)', css))
 miss = {}
